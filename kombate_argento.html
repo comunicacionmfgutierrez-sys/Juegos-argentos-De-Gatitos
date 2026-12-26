@@ -333,11 +333,12 @@
         };
         img.src = candidates[idx];
       }
+
       tryNext();
       return null;
     }
 
-    // Pre-carga de retratos con respaldo directo a GitHub
+    // Pre-carga de retratos y spritesheets de cuerpo entero (2x4) con respaldo directo a GitHub
     const fighterSprites = {};
     FIGHTERS.forEach(f => {
       const p = new Image();
@@ -348,7 +349,17 @@
         }
       };
       p.src = f.img;
-      fighterSprites[f.id] = { portrait: p };
+
+      const s = new Image();
+      s.onerror = () => {
+        if (!s.dataset.fallback) {
+          s.dataset.fallback = '1';
+          s.src = RAW_BASE + encodeURIComponent(f.sheet);
+        }
+      };
+      s.src = f.sheet;
+
+      fighterSprites[f.id] = { portrait: p, sheet: s };
     });
 
     // --- ESTADO DEL JUEGO ---
@@ -673,10 +684,34 @@
       ctx.scale(f.facing, 1);
       if (f.hurtTimer > 0) ctx.globalAlpha = 0.72;
 
-      const dw = f.crouching ? 150 : 140;
-      const dh = f.crouching ? 135 : 190;
+      const dw = f.crouching ? 175 : 165;
+      const dh = f.crouching ? 155 : 220;
 
-      if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
+      if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
+        // Grilla de 2 columnas x 4 filas = 8 cuadros
+        const cols = 2;
+        const rows = 4;
+        const fw = sp.sheet.naturalWidth / cols;
+        const fh = sp.sheet.naturalHeight / rows;
+
+        // Selección de cuadro según el estado del luchador
+        let frame = 0; // quieto (idle)
+        if (f.hurtTimer > 0) {
+          frame = 6; // golpeado
+        } else if (f.blocking) {
+          frame = 7; // bloqueo
+        } else if (f.attackTimer > 0) {
+          frame = f.attackType === 'kick' ? 5 : 4; // patada o piña
+        } else if (f.y < 0) {
+          frame = 3; // salto
+        } else if (isMoving) {
+          frame = Math.floor(t * 8) % 2; // caminar alternando cuadros 0 y 1
+        }
+
+        const col = frame % cols;
+        const row = Math.floor(frame / cols);
+        ctx.drawImage(sp.sheet, col * fw, row * fh, fw, fh, -dw / 2, -dh, dw, dh);
+      } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         ctx.save();
         ctx.beginPath();
         ctx.roundRect(-dw / 2, -dh, dw, dh, 20);
