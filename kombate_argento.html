@@ -348,9 +348,17 @@
 
     const stageBgCache = {};
     STAGES.forEach((s) => {
-      const img = new Image();
-      img.onload = () => { stageBgCache[s.name] = img; };
-      img.src = s.bg;
+      const base = s.bg.replace(/\.(jpg|jpeg|png)$/i, '');
+      const exts = ['.jpg', '.png', '.jpeg', '.JPG', '.PNG'];
+      let i = 0;
+      const tryNext = () => {
+        if (i >= exts.length) return;
+        const img = new Image();
+        img.onload = () => { stageBgCache[s.name] = img; };
+        img.onerror = () => { i++; tryNext(); };
+        img.src = base + exts[i];
+      };
+      tryNext();
     });
 
     const TOWERS = [4, 6, 8];
