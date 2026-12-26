@@ -336,29 +336,21 @@
     ];
 
     const STAGES = [
-      { name: 'Shopping en Navidad', bg: './escenario_shopping.jpg', sky1: '#2b0f1e', sky2: '#6e1d2f', ground: '#3b2e35', accent: '#f5c542' },
-      { name: 'Parque Rivadavia', bg: './escenario_parque.jpg', sky1: '#1d4e89', sky2: '#7bdff2', ground: '#2d6a4f', accent: '#52b788' },
-      { name: 'Cancha de Fútbol', bg: './escenario_cancha.jpg', sky1: '#0b132b', sky2: '#1c2541', ground: '#1b4332', accent: '#74c69d' },
-      { name: 'Estudio de TV', bg: './escenario_estudio.jpg', sky1: '#141428', sky2: '#2e294e', ground: '#22223b', accent: '#e63946' },
-      { name: 'El Obelisco', bg: './escenario_obelisco.jpg', sky1: '#0f172a', sky2: '#334155', ground: '#1e293b', accent: '#38bdf8' },
-      { name: 'Calle Corrientes', bg: './escenario_corrientes.jpg', sky1: '#1a1025', sky2: '#4c1d95', ground: '#1f1b24', accent: '#f472b6' },
-      { name: 'Purmamarca', bg: './escenario_purmamarca.jpg', sky1: '#e07a5f', sky2: '#f2cc8f', ground: '#8d5524', accent: '#c97b63' },
-      { name: 'Bariloche', bg: './escenario_bariloche.jpg', sky1: '#1d3557', sky2: '#a8dadc', ground: '#dceefb', accent: '#457b9d' }
+      { name: 'Shopping en Navidad', bg: './escenario_shopping.jpg?v=2', sky1: '#2b0f1e', sky2: '#6e1d2f', ground: '#3b2e35', accent: '#f5c542' },
+      { name: 'Parque Rivadavia', bg: './escenario_parque.jpg?v=2', sky1: '#1d4e89', sky2: '#7bdff2', ground: '#2d6a4f', accent: '#52b788' },
+      { name: 'Cancha de Fútbol', bg: './escenario_cancha.jpg?v=2', sky1: '#0b132b', sky2: '#1c2541', ground: '#1b4332', accent: '#74c69d' },
+      { name: 'Estudio de TV', bg: './escenario_estudio.jpg?v=2', sky1: '#141428', sky2: '#2e294e', ground: '#22223b', accent: '#e63946' },
+      { name: 'El Obelisco', bg: './escenario_obelisco.jpg?v=2', sky1: '#0f172a', sky2: '#334155', ground: '#1e293b', accent: '#38bdf8' },
+      { name: 'Calle Corrientes', bg: './escenario_corrientes.jpg?v=2', sky1: '#1a1025', sky2: '#4c1d95', ground: '#1f1b24', accent: '#f472b6' },
+      { name: 'Purmamarca', bg: './escenario_purmamarca.jpg?v=2', sky1: '#e07a5f', sky2: '#f2cc8f', ground: '#8d5524', accent: '#c97b63' },
+      { name: 'Bariloche', bg: './escenario_bariloche.jpg?v=2', sky1: '#1d3557', sky2: '#a8dadc', ground: '#dceefb', accent: '#457b9d' }
     ];
 
     const stageBgCache = {};
     STAGES.forEach((s) => {
-      const base = s.bg.replace(/\.(jpg|jpeg|png)$/i, '');
-      const exts = ['.jpg', '.png', '.jpeg', '.JPG', '.PNG'];
-      let i = 0;
-      const tryNext = () => {
-        if (i >= exts.length) return;
-        const img = new Image();
-        img.onload = () => { stageBgCache[s.name] = img; };
-        img.onerror = () => { i++; tryNext(); };
-        img.src = base + exts[i];
-      };
-      tryNext();
+      const img = new Image();
+      img.onload = () => { stageBgCache[s.name] = img; };
+      img.src = s.bg;
     });
 
     const TOWERS = [4, 6, 8];
@@ -474,7 +466,6 @@
       img.onerror = () => {
         console.warn('No se encontró el spritesheet:', `./${id}_sheet.png`);
       };
-      // Si el sheet de Moria tiene otro nombre en tu GitHub, cambialo acá:
       img.src = id === 'moria' ? './moria_sheet.png' : `./${id}_sheet.png`;
       return null;
     }
@@ -950,357 +941,20 @@
       ctx.save();
 
       if (name === 'Shopping en Navidad') {
-        // Techo de galería con vigas y luces cálidas
         ctx.fillStyle = 'rgba(20, 8, 16, 0.55)';
         ctx.fillRect(0, 0, 1280, 160);
-        for (let i = 0; i < 8; i++) {
-          ctx.fillStyle = 'rgba(245, 197, 66, 0.14)';
-          ctx.beginPath();
-          ctx.moveTo(80 + i * 165, 40);
-          ctx.lineTo(10 + i * 165, 540);
-          ctx.lineTo(150 + i * 165, 540);
-          ctx.closePath();
-          ctx.fill();
-        }
-        // Vidrieras de locales iluminadas con toldos
         for (let i = 0; i < 6; i++) {
           const x = 36 + i * 206;
-          const wg = ctx.createLinearGradient(x, 290, x, 540);
-          wg.addColorStop(0, 'rgba(255, 224, 150, 0.42)');
-          wg.addColorStop(1, 'rgba(120, 45, 65, 0.25)');
-          ctx.fillStyle = wg;
+          ctx.fillStyle = 'rgba(255, 224, 150, 0.32)';
           roundRectPath(x, 295, 168, 245, 8);
           ctx.fill();
-          ctx.strokeStyle = 'rgba(245, 197, 66, 0.55)';
-          ctx.lineWidth = 3;
-          ctx.stroke();
-          // Toldo
-          ctx.fillStyle = i % 2 === 0 ? '#7f1d1d' : '#14532d';
-          ctx.fillRect(x - 6, 282, 180, 22);
-          // Estantes/maniquíes silueta
-          ctx.fillStyle = 'rgba(25, 10, 18, 0.35)';
-          ctx.fillRect(x + 28, 360, 42, 180);
-          ctx.fillRect(x + 96, 390, 46, 150);
         }
-        // Guirnaldas de luces arriba
-        ctx.strokeStyle = 'rgba(255, 230, 140, 0.35)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let x = 0; x <= 1280; x += 160) {
-          ctx.moveTo(x, 70);
-          ctx.quadraticCurveTo(x + 80, 145, x + 160, 70);
-        }
-        ctx.stroke();
-        for (let x = 20; x < 1280; x += 40) {
-          const glow = 0.6 + Math.sin(t * 4 + x * 0.1) * 0.4;
-          ctx.fillStyle = x % 80 === 20 ? `rgba(255,215,90,${glow})` : `rgba(255,100,120,${glow})`;
-          ctx.beginPath();
-          ctx.arc(x, 75 + Math.sin((x % 160) / 160 * Math.PI) * 32, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        // Árbol gigante con capas y brillo
-        const treeGrad = ctx.createLinearGradient(540, 150, 740, 540);
-        treeGrad.addColorStop(0, '#2e7d32');
-        treeGrad.addColorStop(0.5, '#1b5e20');
-        treeGrad.addColorStop(1, '#0d3b12');
-        ctx.fillStyle = treeGrad;
-        for (let layer = 0; layer < 4; layer++) {
-          const topY = 145 + layer * 75;
-          const botY = topY + 135;
-          const halfW = 55 + layer * 32;
-          ctx.beginPath();
-          ctx.moveTo(640, topY);
-          ctx.lineTo(640 - halfW, botY);
-          ctx.lineTo(640 + halfW, botY);
-          ctx.closePath();
-          ctx.fill();
-        }
-        // Estrella brillante
-        ctx.save();
-        ctx.fillStyle = '#fde047';
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 24;
-        ctx.beginPath(); ctx.arc(640, 142, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        const colors = ['#ff595e', '#ffca3a', '#38bdf8', '#f472b6'];
-        for (let i = 0; i < 28; i++) {
-          const blink = 0.55 + Math.sin(t * 5 + i) * 0.45;
-          ctx.globalAlpha = blink;
-          ctx.fillStyle = colors[i % colors.length];
-          ctx.beginPath();
-          ctx.arc(545 + ((i * 43) % 190), 210 + ((i * 31) % 300), 5.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-
       } else if (name === 'Parque Rivadavia') {
-        // Nubes suaves
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        [[210, 110, 58], [260, 100, 72], [320, 115, 50], [880, 130, 62], [940, 120, 76], [1005, 135, 48]].forEach(([x, y, r]) => {
+        [[210, 110, 58], [260, 100, 72], [880, 130, 62]].forEach(([x, y, r]) => {
           ctx.beginPath(); ctx.arc(x + Math.sin(t * 0.25 + x) * 10, y, r, 0, Math.PI * 2); ctx.fill();
         });
-        // Sol cálido de tarde
-        ctx.save();
-        ctx.fillStyle = '#fef08a';
-        ctx.shadowColor = '#fde047';
-        ctx.shadowBlur = 45;
-        ctx.beginPath(); ctx.arc(1060, 110, 48, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        // Edificios porteños suaves al fondo
-        ctx.fillStyle = 'rgba(30, 64, 90, 0.25)';
-        for (let i = 0; i < 10; i++) {
-          const bh = 160 + ((i * 47) % 140);
-          ctx.fillRect(i * 135, 540 - bh, 110, bh);
-        }
-        // Puestos de libros usados verdes característicos
-        for (let i = 0; i < 3; i++) {
-          const px = 160 + i * 380;
-          ctx.fillStyle = '#1b4332';
-          roundRectPath(px, 415, 150, 125, 6);
-          ctx.fill();
-          ctx.fillStyle = '#2d6a4f';
-          ctx.fillRect(px - 10, 405, 170, 18);
-          ctx.fillStyle = '#fef3c7';
-          for (let b = 0; b < 5; b++) ctx.fillRect(px + 14 + b * 25, 445, 18, 28);
-        }
-        // Árboles frondosos con profundidad
-        for (let i = 0; i < 7; i++) {
-          const x = 60 + i * 195;
-          ctx.fillStyle = '#4e342e';
-          ctx.fillRect(x - 12, 365, 24, 175);
-          ctx.fillStyle = '#1b4332';
-          ctx.beginPath(); ctx.arc(x - 18, 340, 58, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = i % 2 === 0 ? '#2d6a4f' : '#40916c';
-          ctx.beginPath(); ctx.arc(x + 8, 315, 68, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#74c69d';
-          ctx.beginPath(); ctx.arc(x + 22, 295, 36, 0, Math.PI * 2); ctx.fill();
-        }
-        // Camino de baldosa
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.32)';
-        ctx.fillRect(0, 558, 1280, 58);
-
-      } else if (name === 'Cancha de Fútbol') {
-        // Estrellas en cielo nocturno
-        for (let i = 0; i < 40; i++) {
-          ctx.fillStyle = `rgba(255,255,255,${0.3 + Math.sin(t * 2 + i) * 0.25})`;
-          ctx.beginPath(); ctx.arc((i * 97) % 1280, (i * 53) % 170, 1.8, 0, Math.PI * 2); ctx.fill();
-        }
-        // Tribunas en escalones con hinchada animada
-        const tribGrad = ctx.createLinearGradient(0, 210, 0, 540);
-        tribGrad.addColorStop(0, '#0f172a');
-        tribGrad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = tribGrad;
-        ctx.fillRect(0, 220, 1280, 320);
-        for (let r = 0; r < 6; r++) {
-          const ry = 250 + r * 44;
-          ctx.fillStyle = 'rgba(255,255,255,0.06)';
-          ctx.fillRect(0, ry, 1280, 6);
-          for (let c = 0; c < 42; c++) {
-            const hx = 14 + c * 30 + (r % 2) * 10;
-            const bounce = Math.sin(t * 7 + c * 0.6 + r) * 3;
-            ctx.fillStyle = (c + r) % 3 === 0 ? '#38bdf8' : ((c + r) % 3 === 1 ? '#ffffff' : '#f5c542');
-            ctx.beginPath(); ctx.arc(hx, ry - 8 + bounce, 6, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-        // Torres de reflectores con haz de luz
-        [140, 1140].forEach(lx => {
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(lx - 8, 95, 16, 200);
-          ctx.save();
-          const beam = ctx.createRadialGradient(lx, 95, 10, lx, 95, 280);
-          beam.addColorStop(0, 'rgba(255, 255, 220, 0.85)');
-          beam.addColorStop(0.25, 'rgba(255, 255, 200, 0.18)');
-          beam.addColorStop(1, 'rgba(255, 255, 200, 0)');
-          ctx.fillStyle = beam;
-          ctx.beginPath(); ctx.arc(lx, 95, 280, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-          ctx.fillStyle = '#fffce0';
-          roundRectPath(lx - 34, 78, 68, 30, 6); ctx.fill();
-        });
-        // Franjas del césped y líneas
-        for (let i = 0; i < 8; i++) {
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)';
-          ctx.fillRect(i * 160, 540, 160, 180);
-        }
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-        ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(640, 540); ctx.lineTo(640, 720); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(640, 615, 125, 30, 0, 0, Math.PI * 2); ctx.stroke();
-
-      } else if (name === 'Estudio de TV') {
-        // Reflectores del techo con conos de luz
-        [240, 640, 1040].forEach((sx, idx) => {
-          const lg = ctx.createLinearGradient(sx, 0, sx, 540);
-          lg.addColorStop(0, idx === 1 ? 'rgba(245, 197, 66, 0.35)' : 'rgba(56, 189, 248, 0.28)');
-          lg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = lg;
-          ctx.beginPath();
-          ctx.moveTo(sx - 40, 0); ctx.lineTo(sx + 40, 0);
-          ctx.lineTo(sx + 210, 540); ctx.lineTo(sx - 210, 540);
-          ctx.closePath(); ctx.fill();
-        });
-        // Pantallas gigantes LED con marcos
-        [[110, 190, 300, 175, '#0284c7'], [470, 155, 340, 215, '#be123c'], [870, 190, 300, 175, '#0284c7']].forEach(([x, y, w, h, c]) => {
-          ctx.fillStyle = c;
-          ctx.globalAlpha = 0.32;
-          roundRectPath(x, y, w, h, 10); ctx.fill();
-          ctx.globalAlpha = 1;
-          ctx.strokeStyle = c;
-          ctx.lineWidth = 4;
-          roundRectPath(x, y, w, h, 10); ctx.stroke();
-          // Líneas de monitor
-          ctx.fillStyle = 'rgba(255,255,255,0.08)';
-          for (let ly = y + 18; ly < y + h - 10; ly += 18) ctx.fillRect(x + 12, ly, w - 24, 3);
-        });
-        // Cartel EN VIVO
-        const blink = 0.65 + Math.sin(t * 6) * 0.35;
-        ctx.fillStyle = `rgba(220, 38, 38, ${blink})`;
-        roundRectPath(580, 105, 120, 36, 8); ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = '900 18px Segoe UI, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('● EN VIVO', 640, 129);
-        // Escritorio del conductor
-        const deskG = ctx.createLinearGradient(0, 455, 0, 540);
-        deskG.addColorStop(0, '#334155');
-        deskG.addColorStop(1, '#0f172a');
-        ctx.fillStyle = deskG;
-        roundRectPath(450, 455, 380, 85, 8); ctx.fill();
-        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
-        ctx.strokeRect(465, 470, 350, 10);
-
-      } else if (name === 'El Obelisco') {
-        // Estrellas
-        for (let i = 0; i < 45; i++) {
-          ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.sin(t * 2 + i) * 0.2})`;
-          ctx.beginPath(); ctx.arc((i * 113) % 1280, (i * 47) % 210, 1.7, 0, Math.PI * 2); ctx.fill();
-        }
-        // Edificios con ventanas iluminadas
-        const blds = [
-          [20, 210, 145], [180, 165, 125], [320, 250, 145],
-          [815, 240, 145], [975, 180, 125], [1115, 225, 145]
-        ];
-        blds.forEach(([bx, by, bw], bi) => {
-          ctx.fillStyle = '#090f1d';
-          ctx.fillRect(bx, by, bw, 540 - by);
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(bx + 6, by + 6, bw - 12, 8);
-          for (let wy = by + 26; wy < 510; wy += 28) {
-            for (let wx = bx + 16; wx < bx + bw - 22; wx += 26) {
-              if ((wx + wy + bi * 13) % 3 !== 0) {
-                ctx.fillStyle = (wx + wy) % 2 === 0 ? 'rgba(254, 240, 138, 0.72)' : 'rgba(56, 189, 248, 0.45)';
-                ctx.fillRect(wx, wy, 14, 16);
-              }
-            }
-          }
-        });
-        // Obelisco con sombreado 3D
-        ctx.fillStyle = '#f1f5f9';
-        ctx.beginPath(); ctx.moveTo(640, 68); ctx.lineTo(668, 114); ctx.lineTo(676, 540); ctx.lineTo(640, 540); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#94a3b8';
-        ctx.beginPath(); ctx.moveTo(640, 68); ctx.lineTo(612, 114); ctx.lineTo(604, 540); ctx.lineTo(640, 540); ctx.closePath(); ctx.fill();
-        // Bandera / reflejo celeste suave en la plaza
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-        ctx.fillRect(0, 540, 1280, 16);
-
-      } else if (name === 'Calle Corrientes') {
-        // Edificios de teatros con marquesinas neón
-        ctx.fillStyle = '#0f0a1a';
-        ctx.fillRect(0, 180, 1280, 360);
-        const marquees = [
-          { x: 50, y: 240, w: 250, h: 74, c: '#f472b6', txt: 'TEATRO' },
-          { x: 350, y: 215, w: 240, h: 70, c: '#f5c542', txt: 'REVISTA' },
-          { x: 660, y: 235, w: 250, h: 72, c: '#38bdf8', txt: 'SHOW' },
-          { x: 960, y: 250, w: 260, h: 68, c: '#a78bfa', txt: 'MUSICAL' }
-        ];
-        marquees.forEach((m, i) => {
-          ctx.save();
-          ctx.shadowColor = m.c;
-          ctx.shadowBlur = 22;
-          ctx.fillStyle = 'rgba(20, 10, 35, 0.9)';
-          roundRectPath(m.x, m.y, m.w, m.h, 10); ctx.fill();
-          ctx.strokeStyle = m.c;
-          ctx.lineWidth = 4;
-          roundRectPath(m.x, m.y, m.w, m.h, 10); ctx.stroke();
-          ctx.fillStyle = m.c;
-          ctx.font = '900 28px Segoe UI, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(m.txt, m.x + m.w / 2, m.y + 47);
-          ctx.restore();
-          // Reflejo en el asfalto
-          ctx.fillStyle = m.c;
-          ctx.globalAlpha = 0.12 + Math.sin(t * 3 + i) * 0.04;
-          ctx.fillRect(m.x + 15, 550, m.w - 30, 80);
-          ctx.globalAlpha = 1;
-        });
-
-      } else if (name === 'Purmamarca') {
-        // Sol andino brillante
-        ctx.save();
-        ctx.fillStyle = '#fde68a';
-        ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 50;
-        ctx.beginPath(); ctx.arc(240, 130, 56, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        // Cerro de los Siete Colores con ondas suaves y contraste
-        const layers = [
-          { y: 225, c: '#b56576' },
-          { y: 280, c: '#e56b6f' },
-          { y: 335, c: '#eaac8b' },
-          { y: 385, c: '#e09f3e' },
-          { y: 430, c: '#6b705c' },
-          { y: 475, c: '#8d5524' }
-        ];
-        layers.forEach((l, i) => {
-          ctx.fillStyle = l.c;
-          ctx.beginPath();
-          ctx.moveTo(0, 540);
-          ctx.lineTo(0, l.y + 35);
-          ctx.quadraticCurveTo(280, l.y - 45 - i * 4, 580, l.y + 20);
-          ctx.quadraticCurveTo(920, l.y - 55, 1280, l.y + 30);
-          ctx.lineTo(1280, 540);
-          ctx.closePath();
-          ctx.fill();
-        });
-        // Cardones (cactus) silueta
-        [150, 1080].forEach(cx => {
-          ctx.fillStyle = '#2d4a34';
-          roundRectPath(cx - 8, 415, 16, 125, 8); ctx.fill();
-          roundRectPath(cx - 32, 445, 28, 12, 6); ctx.fill();
-          roundRectPath(cx - 32, 420, 12, 32, 6); ctx.fill();
-          roundRectPath(cx + 4, 460, 28, 12, 6); ctx.fill();
-          roundRectPath(cx + 20, 432, 12, 36, 6); ctx.fill();
-        });
-
-      } else if (name === 'Bariloche') {
-        // Picos nevados con sombreado
-        ctx.fillStyle = '#334e68';
-        ctx.beginPath();
-        ctx.moveTo(0, 540); ctx.lineTo(220, 175); ctx.lineTo(500, 400);
-        ctx.lineTo(800, 145); ctx.lineTo(1100, 360); ctx.lineTo(1280, 210);
-        ctx.lineTo(1280, 540); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath(); ctx.moveTo(220, 175); ctx.lineTo(145, 285); ctx.lineTo(295, 285); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(800, 145); ctx.lineTo(715, 265); ctx.lineTo(885, 265); ctx.closePath(); ctx.fill();
-        // Lago Nahuel Huapi con brillos
-        const lakeG = ctx.createLinearGradient(0, 460, 0, 540);
-        lakeG.addColorStop(0, '#0284c7');
-        lakeG.addColorStop(1, '#0369a1');
-        ctx.fillStyle = lakeG;
-        ctx.fillRect(0, 462, 1280, 78);
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        for (let i = 0; i < 12; i++) {
-          ctx.fillRect(((i * 127 + t * 22) % 1280), 475 + (i % 4) * 14, 65, 3);
-        }
-        // Pinos en los costados
-        [55, 115, 1165, 1225].forEach(px => {
-          ctx.fillStyle = '#14532d';
-          ctx.beginPath(); ctx.moveTo(px, 370); ctx.lineTo(px - 36, 540); ctx.lineTo(px + 36, 540); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath(); ctx.moveTo(px, 370); ctx.lineTo(px - 16, 435); ctx.lineTo(px + 16, 435); ctx.closePath(); ctx.fill();
-        });
       }
-
       ctx.restore();
     }
 
@@ -1399,7 +1053,6 @@
       ctx.save();
       ctx.translate(u.x, drawY);
 
-      // Sombra en el piso
       ctx.fillStyle = 'rgba(0,0,0,0.38)';
       ctx.beginPath();
       ctx.ellipse(0, 4, 48, 12, 0, 0, Math.PI * 2);
@@ -1432,7 +1085,6 @@
           const fr = frames[fIdx] || frames[0];
           let targetH = u.crouch ? baseH * 0.72 : baseH;
           let targetW = Math.max(40, (fr.w / fr.h) * targetH);
-          // Evita que el especial (rowIdx 5) se achique si el sprite es muy ancho o incluye efectos
           if (rowIdx === 5 && fr.w > fr.h * 1.15) {
             targetH = baseH * 1.25;
             targetW = Math.min(baseH * 1.65, (fr.w / fr.h) * targetH);
@@ -1443,7 +1095,6 @@
         }
       }
 
-      // Respaldo si el spritesheet todavía está cargando
       const bw = 64 * (u.f.w || 1);
       const bh = u.crouch ? baseH * 0.65 : baseH * 0.85;
       ctx.fillStyle = u.f.color;
