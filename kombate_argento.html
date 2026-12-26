@@ -348,11 +348,20 @@
 
     const stageBgCache = {};
     const stageBgErr = {};
+    const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
     function loadStageBg(s) {
       if (stageBgCache[s.name]) return stageBgCache[s.name];
       const img = new Image();
+      img.crossOrigin = 'anonymous';
       img.onload = () => { stageBgCache[s.name] = img; delete stageBgErr[s.name]; };
-      img.onerror = () => { stageBgErr[s.name] = 'Error cargando: ' + s.bg; };
+      img.onerror = () => {
+        if (!img.dataset.triedRaw) {
+          img.dataset.triedRaw = '1';
+          img.src = RAW_BASE + s.bg;
+        } else {
+          stageBgErr[s.name] = 'Error cargando: ' + s.bg;
+        }
+      };
       img.src = s.bg;
       return null;
     }
