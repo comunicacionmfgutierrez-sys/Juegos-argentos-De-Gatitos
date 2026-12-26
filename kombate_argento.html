@@ -266,6 +266,7 @@
     <div class="title">KOMBATE ARGENTO</div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
       <a href="index.html" class="btn">ARCADE</a>
+      <button id="btnStage" class="btn">ESCENARIO</button>
       <button id="btnMusic" class="btn">♪ MÚSICA: OFF</button>
       <button id="btnMenu" class="btn">MENÚ</button>
     </div>
@@ -518,6 +519,7 @@
     let state = 'menu';
     let towerQueue = [];
     let fightIndex = 0;
+    let stageIdx = 0;
     let currentStage = STAGES[0];
     let roundNum = 1, p1Wins = 0, p2Wins = 0;
     let bannerText = '', bannerTimer = 0;
@@ -605,12 +607,19 @@
       setDialogue(null, 'Elegí una torre de dificultad y tu personaje para empezar.');
     };
 
+    document.getElementById('btnStage').onclick = () => {
+      stageIdx = (stageIdx + 1) % STAGES.length;
+      currentStage = STAGES[stageIdx];
+      setDialogue(null, `Escenario: ${currentStage.name}`);
+    };
+
     document.getElementById('btnStartFight').onclick = () => {
       ensureAudio();
       const count = TOWERS[selectedTower];
       const pool = FIGHTERS.filter((_, i) => i !== selectedFighterIdx).sort(() => Math.random() - 0.5);
       towerQueue = pool.slice(0, count);
       fightIndex = 0;
+      stageIdx = Math.floor(Math.random() * STAGES.length);
       document.getElementById('selectScreen').classList.add('hidden');
       arenaWrap.classList.remove('menu-open');
       startMatch();
@@ -618,7 +627,7 @@
 
     function startMatch() {
       p1Wins = 0; p2Wins = 0; roundNum = 1;
-      currentStage = STAGES[fightIndex % STAGES.length];
+      currentStage = STAGES[(stageIdx + fightIndex) % STAGES.length];
       startRound();
     }
 
