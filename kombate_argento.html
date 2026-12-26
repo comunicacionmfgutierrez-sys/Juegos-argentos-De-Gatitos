@@ -676,7 +676,7 @@
         projectiles.push({
           owner: u,
           x: u.x + u.facing * 52,
-          y: 470 + u.y,
+          y: 585 + u.y,
           vx: u.facing * 680,
           color: u.f.color,
           accent: u.f.accent,
@@ -686,7 +686,7 @@
         });
         effects.push({
           x: u.x,
-          y: 470 + u.y,
+          y: 585 + u.y,
           r: 22,
           maxR: 110,
           color: u.f.accent,
@@ -774,7 +774,7 @@
         pr.life -= dt;
         const def = pr.owner === p1 ? p2 : p1;
         const hitX = Math.abs(pr.x - def.x) < 58;
-        const hitY = Math.abs(pr.y - (490 + def.y)) < 95;
+        const hitY = Math.abs(pr.y - (605 + def.y)) < 95;
         if (hitX && hitY) {
           let dmg = def.block ? 6 : 22;
           def.hp = Math.max(0, def.hp - dmg);
@@ -782,10 +782,10 @@
           def.x += Math.sign(pr.vx) * 42;
           shakeTime = 0.22;
           shakeMag = 10;
-          spawnSparks(def.x, 470 + def.y, '#f5c542', 14);
+          spawnSparks(def.x, 585 + def.y, '#f5c542', 14);
           effects.push({
             x: def.x,
-            y: 470 + def.y,
+            y: 585 + def.y,
             r: 18,
             maxR: 130,
             color: '#f5c542',
@@ -852,7 +852,7 @@
         def.x += att.facing * 26;
         shakeTime = 0.1;
         shakeMag = att.attackType === 'kick' ? 6 : 4;
-        spawnSparks((att.x + def.x) / 2, 480 + def.y, att.f.accent, 8);
+        spawnSparks((att.x + def.x) / 2, 595 + def.y, att.f.accent, 8);
         playTone(110, 0.09, 'triangle', 0.08);
       }
     }
@@ -895,17 +895,19 @@
         drawStageArt(currentStage.name);
       }
 
-      ctx.fillStyle = bgImg ? 'rgba(0,0,0,0.14)' : 'rgba(0,0,0,0.22)';
-      ctx.fillRect(0, 540, 1280, 180);
-      ctx.fillStyle = currentStage.accent;
-      ctx.fillRect(0, 540, 1280, 4);
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-      ctx.lineWidth = 2;
-      for (let i = -3; i <= 3; i++) {
-        ctx.beginPath();
-        ctx.moveTo(640 + i * 110, 544);
-        ctx.lineTo(640 + i * 280, 720);
-        ctx.stroke();
+      if (!bgImg) {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(0, 540, 1280, 180);
+        ctx.fillStyle = currentStage.accent;
+        ctx.fillRect(0, 540, 1280, 4);
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 2;
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(640 + i * 110, 544);
+          ctx.lineTo(640 + i * 280, 720);
+          ctx.stroke();
+        }
       }
 
       if (p1 && p2) {
@@ -1375,7 +1377,7 @@
     function drawUnit(u) {
       const sheet = getSheet(u.f.id);
       const baseH = 225 * (u.f.h || 1);
-      const drawY = 540 + u.y;
+      const drawY = 655 + u.y;
 
       ctx.save();
       ctx.translate(u.x, drawY);
