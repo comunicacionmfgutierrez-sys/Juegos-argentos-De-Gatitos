@@ -1422,8 +1422,13 @@
             fIdx = Math.floor(u.animTime * 8) % frames.length;
           }
           const fr = frames[fIdx] || frames[0];
-          const targetH = u.crouch ? baseH * 0.72 : (rowIdx === 5 ? baseH * 1.05 : baseH);
-          const targetW = Math.max(40, (fr.w / fr.h) * targetH);
+          let targetH = u.crouch ? baseH * 0.72 : baseH;
+          let targetW = Math.max(40, (fr.w / fr.h) * targetH);
+          // Evita que el especial (rowIdx 5) se achique si el sprite es muy ancho o incluye efectos
+          if (rowIdx === 5 && fr.w > fr.h * 1.15) {
+            targetH = baseH * 1.25;
+            targetW = Math.min(baseH * 1.65, (fr.w / fr.h) * targetH);
+          }
           ctx.drawImage(sheet.img, fr.x, fr.y, fr.w, fr.h, -targetW / 2, -targetH, targetW, targetH);
           ctx.restore();
           return;
