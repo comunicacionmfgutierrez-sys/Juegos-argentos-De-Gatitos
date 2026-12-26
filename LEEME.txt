@@ -1,0 +1,30 @@
+KOMBATE ARGENTO - Guía rápida
+
+1. Descomprimí el ZIP completo respetando la estructura de carpetas:
+   - index.html
+   - LEEME.txt
+   - assets/portraits/
+
+2. Dentro de assets/portraits/ poné los recortes PNG (cuadrados o 1:1) con estos nombres exactos:
+   - maradona.png
+   - nomequemes.png
+   - messi.png
+   - viale.png
+   - samid.png
+   - moria.png
+   - susana.png
+   - enpedo.png
+   - boletero.png
+
+3. Mientras falte alguna imagen, el juego NO se rompe: muestra el color e iniciales del personaje.
+
+4. Cómo probarlo:
+   - En PC: hacé doble clic en index.html.
+   - En GitHub Pages: subí index.html y la carpeta assets/ a tu repositorio.
+
+5. Controles:
+   - Mover: A/D o flechas ←/→
+   - Saltar: W o ↑
+   - Agacharse: S o ↓
+   - Piña: J | Patada: K | Especial: L | Bloquear: I
+   - En celular: usá los botones táctiles debajo del juego.
