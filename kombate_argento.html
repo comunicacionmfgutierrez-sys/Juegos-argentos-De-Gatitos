@@ -397,14 +397,12 @@
     }
 
     const sheetCache = {};
-    // Detector automático de sprites por fila (evita que los personajes se corten por la mitad)
     function analyzeSheet(canvasImg) {
       const w = canvasImg.width;
       const h = canvasImg.height;
       const g = canvasImg.getContext('2d');
       const imgData = g.getImageData(0, 0, w, h).data;
 
-      // 1. Detectar bandas horizontales (filas con píxeles)
       const rowHasPx = new Uint8Array(h);
       for (let y = 0; y < h; y++) {
         let cnt = 0;
@@ -429,13 +427,11 @@
       }
       if (inBand && h - yStart >= Math.max(12, h * 0.03)) rawBands.push({ y0: yStart, y1: h });
 
-      // Si no detectó bandas limpias, usar 7 filas iguales de respaldo
       const bands = rawBands.length >= 2 ? rawBands : Array.from({ length: 7 }, (_, i) => ({
         y0: Math.floor((i * h) / 7),
         y1: Math.floor(((i + 1) * h) / 7)
       }));
 
-      // 2. Dentro de cada fila, detectar cada personaje individual (su x0 y x1 exacto)
       const rows = bands.map(b => {
         const bh = b.y1 - b.y0;
         const colHasPx = new Uint8Array(w);
@@ -1076,7 +1072,7 @@
       const sheet = getSheet(u.f.id);
       if (sheet && sheet.rows && sheet.rows.length > 0) {
         let rowIdx = 0;
-        let fps = 6;
+        let fps = 0; // En reposo (idle) queda firme en el frame 0 sin temblar
         if (u.hurtTimer > 0) { rowIdx = 6; fps = 8; }
         else if (u.attackTimer > 0) {
           if (u.attackType === 'special') { rowIdx = 5; fps = 9; }
@@ -1090,7 +1086,8 @@
           ? sheet.rows[safeRow]
           : sheet.rows[0];
         if (frames && frames.length > 0) {
-          const fr = frames[Math.floor(u.animTime * fps) % frames.length];
+          const frameIdx = fps > 0 ? (Math.floor(u.animTime * fps) % frames.length) : 0;
+          const fr = frames[frameIdx];
 
           ctx.save();
           ctx.translate(u.x, groundY);
