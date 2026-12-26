@@ -397,29 +397,85 @@
     }
 
     const sheetCache = {};
+    // Detector automático de sprites por fila (evita que los personajes se corten por la mitad)
     function analyzeSheet(canvasImg) {
-      const cols = 8, rows = 7;
-      const cw = canvasImg.width / cols;
-      const ch = canvasImg.height / rows;
+      const w = canvasImg.width;
+      const h = canvasImg.height;
       const g = canvasImg.getContext('2d');
-      const rowData = [];
-      for (let r = 0; r < rows; r++) {
-        const activeCols = [];
-        for (let c = 0; c < cols; c++) {
-          const sx = Math.floor(c * cw + cw * 0.08);
-          const sy = Math.floor(r * ch + ch * 0.08);
-          const sw = Math.max(1, Math.floor(cw * 0.84));
-          const sh = Math.max(1, Math.floor(ch * 0.84));
-          const px = g.getImageData(sx, sy, sw, sh).data;
-          let count = 0;
-          for (let i = 3; i < px.length; i += 16) {
-            if (px[i] > 20) { count++; if (count > 3) break; }
+      const imgData = g.getImageData(0, 0, w, h).data;
+
+      // 1. Detectar bandas horizontales (filas con píxeles)
+      const rowHasPx = new Uint8Array(h);
+      for (let y = 0; y < h; y++) {
+        let cnt = 0;
+        const off = y * w * 4;
+        for (let x = 0; x < w; x += 2) {
+          if (imgData[off + x * 4 + 3] > 24) {
+            cnt++;
+            if (cnt >= 3) break;
           }
-          if (count > 3) activeCols.push(c);
         }
-        rowData.push(activeCols);
+        rowHasPx[y] = cnt >= 3 ? 1 : 0;
       }
-      return { img: canvasImg, cw, ch, rows: rowData };
+
+      const rawBands = [];
+      let inBand = false, yStart = 0;
+      for (let y = 0; y < h; y++) {
+        if (rowHasPx[y] && !inBand) { inBand = true; yStart = y; }
+        else if (!rowHasPx[y] && inBand) {
+          inBand = false;
+          if (y - yStart >= Math.max(12, h * 0.03)) rawBands.push({ y0: yStart, y1: y });
+        }
+      }
+      if (inBand && h - yStart >= Math.max(12, h * 0.03)) rawBands.push({ y0: yStart, y1: h });
+
+      // Si no detectó bandas limpias, usar 7 filas iguales de respaldo
+      const bands = rawBands.length >= 2 ? rawBands : Array.from({ length: 7 }, (_, i) => ({
+        y0: Math.floor((i * h) / 7),
+        y1: Math.floor(((i + 1) * h) / 7)
+      }));
+
+      // 2. Dentro de cada fila, detectar cada personaje individual (su x0 y x1 exacto)
+      const rows = bands.map(b => {
+        const bh = b.y1 - b.y0;
+        const colHasPx = new Uint8Array(w);
+        for (let x = 0; x < w; x++) {
+          let cnt = 0;
+          for (let y = b.y0; y < b.y1; y += 2) {
+            if (imgData[(y * w + x) * 4 + 3] > 24) {
+              cnt++;
+              if (cnt >= 2) break;
+            }
+          }
+          colHasPx[x] = cnt >= 2 ? 1 : 0;
+        }
+
+        const frames = [];
+        let inFrame = false, xStart = 0, gap = 0;
+        const maxGap = Math.max(4, Math.floor(w * 0.008));
+        for (let x = 0; x < w; x++) {
+          if (colHasPx[x]) {
+            if (!inFrame) { inFrame = true; xStart = x; }
+            gap = 0;
+          } else if (inFrame) {
+            gap++;
+            if (gap > maxGap) {
+              const xEnd = x - gap + 1;
+              if (xEnd - xStart >= Math.max(12, w * 0.02)) {
+                frames.push({ x: xStart, y: b.y0, w: xEnd - xStart, h: bh });
+              }
+              inFrame = false;
+              gap = 0;
+            }
+          }
+        }
+        if (inFrame && w - xStart >= Math.max(12, w * 0.02)) {
+          frames.push({ x: xStart, y: b.y0, w: w - xStart, h: bh });
+        }
+        return frames;
+      });
+
+      return { img: canvasImg, rows };
     }
 
     function getSheet(id) {
@@ -1018,7 +1074,7 @@
       ctx.fill();
 
       const sheet = getSheet(u.f.id);
-      if (sheet) {
+      if (sheet && sheet.rows && sheet.rows.length > 0) {
         let rowIdx = 0;
         let fps = 6;
         if (u.hurtTimer > 0) { rowIdx = 6; fps = 8; }
@@ -1029,43 +1085,46 @@
         } else if (u.y < 0 || u.crouch) { rowIdx = 4; fps = 8; }
         else if (u.isMoving) { rowIdx = 1; fps = 10; }
 
-        const activeCols = sheet.rows[rowIdx];
-        const colIdx = (activeCols && activeCols.length > 0)
-          ? activeCols[Math.floor(u.animTime * fps) % activeCols.length]
-          : 0;
+        const safeRow = Math.min(rowIdx, sheet.rows.length - 1);
+        const frames = (sheet.rows[safeRow] && sheet.rows[safeRow].length > 0)
+          ? sheet.rows[safeRow]
+          : sheet.rows[0];
+        if (frames && frames.length > 0) {
+          const fr = frames[Math.floor(u.animTime * fps) % frames.length];
 
-        ctx.save();
-        ctx.translate(u.x, groundY);
-        ctx.scale(u.facing, 1);
-        ctx.imageSmoothingEnabled = false;
+          ctx.save();
+          ctx.translate(u.x, groundY);
+          ctx.scale(u.facing, 1);
+          ctx.imageSmoothingEnabled = false;
 
-        const drawH = 265 * u.f.h * (u.crouch ? 0.78 : 1);
-        const aspect = sheet.cw / sheet.ch;
-        const drawW = drawH * aspect;
+          const drawH = 240 * u.f.h * (u.crouch ? 0.78 : 1);
+          const aspect = fr.w / fr.h;
+          const drawW = drawH * aspect;
 
-        ctx.drawImage(
-          sheet.img,
-          colIdx * sheet.cw,
-          rowIdx * sheet.ch,
-          sheet.cw,
-          sheet.ch,
-          -drawW / 2,
-          -drawH + 22,
-          drawW,
-          drawH
-        );
+          ctx.drawImage(
+            sheet.img,
+            fr.x,
+            fr.y,
+            fr.w,
+            fr.h,
+            -drawW / 2,
+            -drawH + 10,
+            drawW,
+            drawH
+          );
 
-        if (u.block) {
-          ctx.strokeStyle = '#5ec8f2';
-          ctx.lineWidth = 6;
-          ctx.globalAlpha = 0.72;
-          ctx.beginPath();
-          ctx.arc(46, -135 * u.f.h, 78 * u.f.h, -1.1, 1.1);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
+          if (u.block) {
+            ctx.strokeStyle = '#5ec8f2';
+            ctx.lineWidth = 6;
+            ctx.globalAlpha = 0.72;
+            ctx.beginPath();
+            ctx.arc(46, -125 * u.f.h, 74 * u.f.h, -1.1, 1.1);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          ctx.restore();
+          return;
         }
-        ctx.restore();
-        return;
       }
 
       const scaleH = u.f.h * (u.crouch ? 0.72 : 1);
