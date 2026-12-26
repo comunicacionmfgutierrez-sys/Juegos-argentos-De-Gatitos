@@ -352,7 +352,6 @@
     function loadStageBg(s) {
       if (stageBgCache[s.name]) return stageBgCache[s.name];
       const img = new Image();
-      img.crossOrigin = 'anonymous';
       img.onload = () => { stageBgCache[s.name] = img; delete stageBgErr[s.name]; };
       img.onerror = () => {
         if (!img.dataset.triedRaw) {
