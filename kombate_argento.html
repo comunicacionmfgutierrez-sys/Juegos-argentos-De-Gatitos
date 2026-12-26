@@ -137,65 +137,85 @@
     }
     /* Menú overlay */
     .overlay {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      background: rgba(10, 12, 24, 0.92);
+      background: radial-gradient(circle at top, #1b1b36 0%, rgba(10, 12, 24, 0.98) 70%);
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 16px;
+      justify-content: flex-start;
+      padding: 18px 14px 36px;
       text-align: center;
-      z-index: 10;
+      z-index: 50;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
-    .overlay h2 { color: #f5c542; margin: 0 0 10px; font-size: 1.4rem; }
+    .overlay h1.menu-title {
+      font-size: 1.7rem;
+      margin: 4px 0 2px;
+      color: #f5c542;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+    }
+    .overlay p.menu-sub {
+      margin: 0 0 14px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+    .overlay h2 { color: #f5c542; margin: 10px 0 8px; font-size: 1.05rem; letter-spacing: 0.04em; }
     .roster {
       display: grid;
-      grid-template-columns: repeat(3, minmax(84px, 1fr));
+      grid-template-columns: repeat(3, minmax(88px, 1fr));
       gap: 8px;
-      max-width: 460px;
+      max-width: 440px;
       width: 100%;
       margin-bottom: 12px;
     }
     .char-btn {
-      padding: 6px;
+      padding: 8px 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      font-size: 0.75rem;
-      border-radius: 10px;
+      gap: 5px;
+      font-size: 0.78rem;
+      border-radius: 12px;
+      background: #171a30;
+      border: 2px solid #2e345c;
     }
     .char-btn img {
-      width: 44px;
-      height: 44px;
-      border-radius: 8px;
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
       object-fit: cover;
       object-position: top;
+      background: #0c0e1a;
     }
-    .char-btn.selected { border-color: #38bdf8; background: #1e3a5f; }
+    .char-btn.selected {
+      border-color: #f5c542;
+      background: #232a4f;
+      box-shadow: 0 0 12px rgba(245, 197, 66, 0.35);
+    }
     .towers {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
       gap: 8px;
-      max-width: 680px;
+      max-width: 520px;
       width: 100%;
     }
     .tower-btn {
-      padding: 10px 8px;
-      border-radius: 10px;
+      padding: 11px 10px;
+      border-radius: 12px;
       background: #1a1d35;
-      border: 1px solid #475569;
+      border: 2px solid #475569;
     }
-    .tower-btn small { display: block; color: #cbd5e1; font-weight: 500; margin-top: 3px; font-size: 0.7rem; }
+    .tower-btn small { display: block; color: #cbd5e1; font-weight: 600; margin-top: 3px; font-size: 0.72rem; }
   </style>
 </head>
 <body>
   <div class="topbar">
     <h1>KOMBATE ARGENTO</h1>
     <div class="top-btns">
-      <button id="btnMenu">MENÚ / TORRES</button>
+      <button id="btnMenu">MENÚ</button>
       <button id="btnStage">ESCENARIO</button>
       <button id="btnMusic">♪ MÚSICA: OFF</button>
       <button id="btnBack" onclick="location.href='index.html'">INICIO</button>
@@ -207,9 +227,11 @@
 
     <!-- Menú inicial: Selección de personaje + 5 Torres -->
     <div id="menuOverlay" class="overlay">
-      <h2>1. ELEGÍ TU LUCHADOR</h2>
+      <h1 class="menu-title">KOMBATE ARGENTO</h1>
+      <p class="menu-sub">Elegí tu luchador y una de las 5 torres para pelear</p>
+      <h2>1. LUCHADORES</h2>
       <div id="rosterGrid" class="roster"></div>
-      <h2 style="font-size:1.1rem; margin-top:4px;">2. ELEGÍ UNA DE LAS 5 TORRES</h2>
+      <h2>2. ELEGÍ TU TORRE</h2>
       <div id="towersGrid" class="towers"></div>
     </div>
 
@@ -330,6 +352,12 @@
     const fighterSprites = {};
     FIGHTERS.forEach(f => {
       const s = new Image();
+      s.onerror = () => {
+        if (!s.dataset.fallback) {
+          s.dataset.fallback = '1';
+          s.src = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/' + encodeURIComponent(f.sheet);
+        }
+      };
       s.src = f.sheet;
       const p = new Image();
       p.onerror = () => {
@@ -655,11 +683,28 @@
       // Sombra
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 48, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 52, 13, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Sprite o fallback
-      if (sp && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
+      // Dibujar spritesheet animado de cuerpo entero (grilla 4x2)
+      if (sp && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
+        const cols = 4, rows = 2;
+        const fw = sp.sheet.naturalWidth / cols;
+        const fh = sp.sheet.naturalHeight / rows;
+        const t = performance.now() / 1000;
+        let col = Math.floor(t * 6) % cols;
+        let row = 0;
+        if (f.hurtTimer > 0) { col = 3; row = 1; }
+        else if (f.attackTimer > 0) { col = 2; row = 1; }
+        else if (f.crouching) { col = 1; row = 1; }
+        else if (f.y < 0) { col = 0; row = 1; }
+        else if (Math.abs(f.vx) > 10) { col = Math.floor(t * 10) % cols; row = 0; }
+
+        const dw = 190;
+        const dh = 230;
+        ctx.globalAlpha = f.hurtTimer > 0 ? 0.8 : 1;
+        ctx.drawImage(sp.sheet, col * fw, row * fh, fw, fh, -dw / 2, -dh + 18, dw, dh);
+      } else if (sp && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         const h = f.crouching ? 125 : 175;
         ctx.globalAlpha = f.hurtTimer > 0 ? 0.75 : 1;
         ctx.drawImage(sp.portrait, -55, -h, 110, h);
@@ -671,7 +716,7 @@
       if (f.blocking) {
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 4;
-        ctx.strokeRect(-58, -170, 116, 170);
+        ctx.strokeRect(-62, -200, 124, 200);
       }
       ctx.restore();
     }
@@ -792,10 +837,37 @@
 
     // --- UI DEL MENÚ ---
     const rosterGrid = document.getElementById('rosterGrid');
+    const shortNames = {
+      maradona: 'Maradona',
+      messi: 'Messi',
+      susana: 'Susana',
+      moria: 'Moria',
+      viale: 'Mauro Viale',
+      samid: 'Samid',
+      nomequemes: 'No me quemés',
+      enpedo: 'En Pedo',
+      boletero: 'Boletero'
+    };
+    const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
     FIGHTERS.forEach(f => {
       const btn = document.createElement('button');
       btn.className = 'char-btn' + (f.id === selectedFighterId ? ' selected' : '');
-      btn.innerHTML = `<img src="${f.img}" alt="${f.name}" onerror="this.style.display='none'"/><span>${f.name.split(' ')[0]}</span>`;
+      const img = document.createElement('img');
+      img.alt = f.name;
+      img.src = f.img;
+      img.onerror = () => {
+        if (!img.dataset.fallback) {
+          img.dataset.fallback = '1';
+          img.src = RAW_BASE + encodeURIComponent(f.img);
+        } else {
+          img.onerror = null;
+          img.src = `https://placehold.co/100x100/171a30/${f.accent.replace('#', '')}?text=${encodeURIComponent(f.name.slice(0, 2).toUpperCase())}`;
+        }
+      };
+      const label = document.createElement('span');
+      label.textContent = shortNames[f.id] || f.name;
+      btn.appendChild(img);
+      btn.appendChild(label);
       btn.onclick = () => {
         selectedFighterId = f.id;
         document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('selected'));
