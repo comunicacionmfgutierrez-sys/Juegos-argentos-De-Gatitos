@@ -280,9 +280,11 @@
         <h1 class="overlay-title">KOMBATE ARGENTO</h1>
         <p class="overlay-sub">Elegí tu torre de dificultad</p>
         <div class="towers">
-          <button class="btn btn-primary" onclick="selectTower(0)">TORRE AMATEUR (4 peleas)</button>
-          <button class="btn btn-primary" onclick="selectTower(1)">TORRE PRIMERA A (6 peleas)</button>
-          <button class="btn btn-primary" onclick="selectTower(2)">TORRE MUNDIAL (8 peleas)</button>
+          <button class="btn btn-primary" onclick="selectTower(0)">1. TORRE BARRIAL (3 peleas • Fácil)</button>
+          <button class="btn btn-primary" onclick="selectTower(1)">2. TORRE AMATEUR (4 peleas • Normal)</button>
+          <button class="btn btn-primary" onclick="selectTower(2)">3. TORRE PRIMERA A (5 peleas • Difícil)</button>
+          <button class="btn btn-primary" onclick="selectTower(3)">4. TORRE MUNDIAL (6 peleas • Muy Difícil)</button>
+          <button class="btn btn-primary" onclick="selectTower(4)">5. TORRE LEYENDA (8 peleas • Dios)</button>
         </div>
       </div>
 
@@ -313,13 +315,14 @@
       <button class="pad-btn" data-act="punch">J PIÑA</button>
       <button class="pad-btn" data-act="kick">K PATADA</button>
       <button class="pad-btn" data-act="special" style="border-color:var(--gold); color:var(--gold);">L ESPECIAL</button>
+      <button class="pad-btn" id="btnFatality" data-act="fatality" style="border-color:#e63946; color:#ff6b6b; display:none;">F FATALITY</button>
       <button class="pad-btn" data-key="KeyI">I BLOQ</button>
     </div>
   </div>
 
   <div class="controls-hint">
     Teclado: <b>A/D</b> o <b>←/→</b> Mover &nbsp;|&nbsp; <b>W/↑</b> Saltar &nbsp;|&nbsp; <b>S/↓</b> Agacharse &nbsp;|&nbsp;
-    <b>J</b> Piña &nbsp;|&nbsp; <b>K</b> Patada &nbsp;|&nbsp; <b>L</b> Especial &nbsp;|&nbsp; <b>I</b> Bloquear
+    <b>J</b> Piña &nbsp;|&nbsp; <b>K</b> Patada &nbsp;|&nbsp; <b>L</b> Especial &nbsp;|&nbsp; <b>F</b> Fatality &nbsp;|&nbsp; <b>I</b> Bloquear
   </div>
 
   <script>
@@ -365,8 +368,16 @@
     }
     STAGES.forEach(loadStageBg);
 
-    const TOWERS = [4, 6, 8];
-    const SPECIAL_COOLDOWN = 4.5;
+    const TOWERS = [
+      { name: 'TORRE BARRIAL', fights: 3, aiSpeed: 120, aggro: 0.014, blockChance: 0.08, specialChance: 0.08, dmgMult: 0.75 },
+      { name: 'TORRE AMATEUR', fights: 4, aiSpeed: 165, aggro: 0.022, blockChance: 0.16, specialChance: 0.14, dmgMult: 0.90 },
+      { name: 'TORRE PRIMERA A', fights: 5, aiSpeed: 215, aggro: 0.032, blockChance: 0.25, specialChance: 0.20, dmgMult: 1.05 },
+      { name: 'TORRE MUNDIAL', fights: 6, aiSpeed: 270, aggro: 0.045, blockChance: 0.34, specialChance: 0.28, dmgMult: 1.20 },
+      { name: 'TORRE LEYENDA', fights: 8, aiSpeed: 330, aggro: 0.062, blockChance: 0.45, specialChance: 0.38, dmgMult: 1.35 }
+    ];
+    const SPECIAL_COOLDOWN = 4.0;
+    let fatalityReady = false;
+    let flashAlpha = 0;
 
     function makeTransparentPortrait(img) {
       const c = document.createElement('canvas');
@@ -627,9 +638,9 @@
 
     document.getElementById('btnStartFight').onclick = () => {
       ensureAudio();
-      const count = TOWERS[selectedTower];
+      const tower = TOWERS[selectedTower];
       const pool = FIGHTERS.filter((_, i) => i !== selectedFighterIdx).sort(() => Math.random() - 0.5);
-      towerQueue = pool.slice(0, count);
+      towerQueue = pool.slice(0, tower.fights);
       fightIndex = 0;
       stageIdx = Math.floor(Math.random() * STAGES.length);
       document.getElementById('selectScreen').classList.add('hidden');
@@ -652,6 +663,10 @@
       effects = [];
       particles = [];
       shakeTime = 0;
+      fatalityReady = false;
+      flashAlpha = 0;
+      const btnFat = document.getElementById('btnFatality');
+      if (btnFat) btnFat.style.display = 'none';
       roundTimer = 99; timerAcc = 0; state = 'fight';
       bannerText = (p1Wins === 1 && p2Wins === 1) ? 'FINAL ROUND' : `ROUND ${roundNum}`;
       bannerTimer = 1.6;
@@ -664,6 +679,7 @@
         if (e.code === 'KeyJ') triggerAttack(p1, 'punch');
         if (e.code === 'KeyK') triggerAttack(p1, 'kick');
         if (e.code === 'KeyL') triggerAttack(p1, 'special');
+        if (e.code === 'KeyF') triggerFatality();
       }
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -680,9 +696,44 @@
     document.querySelectorAll('.pad-btn[data-act]').forEach(btn => {
       btn.addEventListener('pointerdown', e => {
         e.preventDefault();
-        if (state === 'fight') triggerAttack(p1, btn.dataset.act);
+        if (state === 'fight') {
+          if (btn.dataset.act === 'fatality') triggerFatality();
+          else triggerAttack(p1, btn.dataset.act);
+        }
       });
     });
+
+    function triggerFatality() {
+      if (!fatalityReady || state !== 'fight' || !p1 || !p2) return;
+      fatalityReady = false;
+      const btnFat = document.getElementById('btnFatality');
+      if (btnFat) btnFat.style.display = 'none';
+
+      p2.hp = 0;
+      p2.hurtTimer = 1.2;
+      flashAlpha = 0.95;
+      shakeTime = 0.7;
+      shakeMag = 18;
+      bannerText = 'FATALITY!';
+      bannerTimer = 2.4;
+      setDialogue(p1.f, `¡FATALITY ARGENTO! ${p1.f.special} — ${p1.f.quotes[0]}`);
+      playTone(85, 0.55, 'sawtooth', 0.14);
+      playTone(55, 0.7, 'square', 0.10);
+
+      for (let i = 0; i < 4; i++) {
+        effects.push({
+          x: p2.x,
+          y: 560 + p2.y,
+          r: 20 + i * 25,
+          maxR: 260 + i * 60,
+          color: i % 2 === 0 ? '#e63946' : '#f5c542',
+          life: 0.7 + i * 0.12,
+          maxLife: 0.7 + i * 0.12
+        });
+      }
+      spawnSparks(p2.x, 560 + p2.y, '#e63946', 40);
+      spawnSparks(p2.x, 560 + p2.y, '#f5c542', 30);
+    }
 
     function triggerAttack(u, type) {
       if (!u || u.attackTimer > 0 || u.hurtTimer > 0) return;
@@ -692,28 +743,32 @@
       u.hitDone = false;
       if (type === 'special') {
         u.specialCd = SPECIAL_COOLDOWN;
+        flashAlpha = Math.max(flashAlpha, 0.28);
         setDialogue(u.f, `¡${u.f.special}! — ${u.f.quotes[0]}`);
-        playTone(620, 0.2, 'sawtooth', 0.08);
+        playTone(620, 0.22, 'sawtooth', 0.09);
+        playTone(310, 0.28, 'triangle', 0.06);
         projectiles.push({
           owner: u,
-          x: u.x + u.facing * 52,
-          y: 585 + u.y,
-          vx: u.facing * 680,
+          x: u.x + u.facing * 56,
+          y: 580 + u.y,
+          vx: u.facing * 760,
           color: u.f.color,
           accent: u.f.accent,
           label: u.f.special,
-          radius: 26,
-          life: 1.4
+          radius: 30,
+          life: 1.5,
+          trail: []
         });
         effects.push({
           x: u.x,
-          y: 585 + u.y,
-          r: 22,
-          maxR: 110,
+          y: 580 + u.y,
+          r: 20,
+          maxR: 150,
           color: u.f.accent,
-          life: 0.32,
-          maxLife: 0.32
+          life: 0.38,
+          maxLife: 0.38
         });
+        spawnSparks(u.x + u.facing * 40, 580 + u.y, u.f.accent, 14);
       } else {
         playTone(type === 'kick' ? 180 : 260, 0.08, 'square', 0.05);
       }
@@ -756,19 +811,33 @@
       if ((keys['KeyW'] || keys['ArrowUp']) && p1.y === 0) p1.vy = -650;
 
       const dist = p2.x - p1.x;
-      const aiSpeed = 150 + selectedTower * 55;
+      const tower = TOWERS[selectedTower];
+      const aiSpeed = tower.aiSpeed;
       p2.block = false; p2.crouch = false;
       p2.isMoving = false;
       if (p2.attackTimer <= 0 && p2.hurtTimer <= 0) {
         if (Math.abs(dist) > 125) {
           p2.x -= Math.sign(dist) * aiSpeed * dt;
           p2.isMoving = true;
-        }
-        else if (Math.random() < (0.02 + selectedTower * 0.015)) {
+        } else if (p1.attackTimer > 0 && Math.random() < tower.blockChance) {
+          p2.block = true;
+        } else if (Math.random() < tower.aggro) {
           const r = Math.random();
-          if (r < 0.15 && p2.specialCd <= 0) triggerAttack(p2, 'special');
-          else if (r < 0.55) triggerAttack(p2, 'kick');
+          if (r < tower.specialChance && p2.specialCd <= 0) triggerAttack(p2, 'special');
+          else if (r < 0.58) triggerAttack(p2, 'kick');
           else triggerAttack(p2, 'punch');
+        }
+      }
+
+      // Habilitar botón de Fatality cuando el rival tiene poca vida
+      const canFatality = p2.hp > 0 && p2.hp <= 28;
+      if (canFatality !== fatalityReady) {
+        fatalityReady = canFatality;
+        const btnFat = document.getElementById('btnFatality');
+        if (btnFat) btnFat.style.display = fatalityReady ? 'inline-flex' : 'none';
+        if (fatalityReady) {
+          bannerText = '¡FINISH HIM! (F)';
+          bannerTimer = 1.4;
         }
       }
 
@@ -791,29 +860,45 @@
 
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const pr = projectiles[i];
+        pr.trail.push({ x: pr.x, y: pr.y, r: pr.radius });
+        if (pr.trail.length > 10) pr.trail.shift();
         pr.x += pr.vx * dt;
         pr.life -= dt;
+        if (Math.random() < 0.7) {
+          particles.push({
+            x: pr.x + (Math.random() - 0.5) * 20,
+            y: pr.y + (Math.random() - 0.5) * 20,
+            vx: -Math.sign(pr.vx) * (40 + Math.random() * 120),
+            vy: (Math.random() - 0.5) * 140,
+            r: 3 + Math.random() * 4,
+            color: Math.random() < 0.5 ? pr.color : '#f5c542',
+            life: 0.25,
+            maxLife: 0.25
+          });
+        }
         const def = pr.owner === p1 ? p2 : p1;
-        const hitX = Math.abs(pr.x - def.x) < 58;
-        const hitY = Math.abs(pr.y - (605 + def.y)) < 95;
+        const hitX = Math.abs(pr.x - def.x) < 62;
+        const hitY = Math.abs(pr.y - (605 + def.y)) < 98;
         if (hitX && hitY) {
-          let dmg = def.block ? 6 : 22;
+          let dmg = def.block ? 6 : Math.round(22 * (pr.owner === p2 ? TOWERS[selectedTower].dmgMult : 1));
           def.hp = Math.max(0, def.hp - dmg);
-          def.hurtTimer = 0.28;
-          def.x += Math.sign(pr.vx) * 42;
-          shakeTime = 0.22;
-          shakeMag = 10;
-          spawnSparks(def.x, 585 + def.y, '#f5c542', 14);
+          def.hurtTimer = 0.30;
+          def.x += Math.sign(pr.vx) * 48;
+          flashAlpha = Math.max(flashAlpha, 0.35);
+          shakeTime = 0.26;
+          shakeMag = 12;
+          spawnSparks(def.x, 580 + def.y, '#f5c542', 22);
+          spawnSparks(def.x, 580 + def.y, pr.color, 14);
           effects.push({
             x: def.x,
-            y: 585 + def.y,
+            y: 580 + def.y,
             r: 18,
-            maxR: 130,
+            maxR: 165,
             color: '#f5c542',
-            life: 0.36,
-            maxLife: 0.36
+            life: 0.42,
+            maxLife: 0.42
           });
-          playTone(95, 0.14, 'sawtooth', 0.1);
+          playTone(95, 0.16, 'sawtooth', 0.11);
           projectiles.splice(i, 1);
           continue;
         }
@@ -822,40 +907,34 @@
         }
       }
 
-      for (let i = effects.length - 1; i >= 0; i--) {
-        const ef = effects[i];
-        ef.life -= dt;
-        ef.r += ((ef.maxR - ef.r) * Math.min(1, dt * 10));
-        if (ef.life <= 0) effects.splice(i, 1);
-      }
-
-      if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += 900 * dt;
-        pt.life -= dt;
-        if (pt.life <= 0) particles.splice(i, 1);
-      }
-
+      if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
       if (p1.hp <= 0 || p2.hp <= 0 || roundTimer <= 0) {
-        if (p1.hp >= p2.hp) { p1Wins++; bannerText = `${p1.f.name.toUpperCase()} GANA`; }
+        if (p1.hp >= p2.hp) { p1Wins++; if (bannerText !== 'FATALITY!') bannerText = `${p1.f.name.toUpperCase()} GANA`; }
         else { p2Wins++; bannerText = `${p2.f.name.toUpperCase()} GANA`; }
         bannerTimer = 2.0;
+        fatalityReady = false;
+        const btnFat = document.getElementById('btnFatality');
+        if (btnFat) btnFat.style.display = 'none';
         state = 'roundEnd';
         roundTimeout = setTimeout(() => {
           if (p1Wins >= 2) {
             fightIndex++;
             if (fightIndex >= towerQueue.length) {
               bannerText = '¡CAMPEÓN ARGENTO!';
-              setDialogue(p1.f, '¡Ganaste la torre completa! ' + p1.f.quotes[0]);
+              setDialogue(p1.f, '¡Ganaste la ' + TOWERS[selectedTower].name + '! ' + p1.f.quotes[0]);
               state = 'matchEnd';
             } else startMatch();
           } else if (p2Wins >= 2) {
-            bannerText = 'FIN DEL COMBATE';
+            bannerText = 'DERROTA';
             setDialogue(p2.f, p2.f.quotes[0]);
             state = 'matchEnd';
+            roundTimeout = setTimeout(() => {
+              state = 'menu';
+              document.getElementById('menuScreen').classList.remove('hidden');
+              document.getElementById('selectScreen').classList.add('hidden');
+              arenaWrap.classList.add('menu-open');
+              setDialogue(null, 'Perdiste la pelea. ¡Volvé a elegir tu torre y reintentá!');
+            }, 2200);
           } else { roundNum++; startRound(); }
         }, 2000);
       }
@@ -867,6 +946,7 @@
       if (Math.abs(att.x - def.x) <= range && Math.abs(att.y - def.y) < 120) {
         att.hitDone = true;
         let dmg = att.attackType === 'kick' ? 11 : 7;
+        if (att === p2) dmg = Math.round(dmg * TOWERS[selectedTower].dmgMult);
         if (def.block) dmg = Math.ceil(dmg * 0.25);
         def.hp = Math.max(0, def.hp - dmg);
         def.hurtTimer = 0.2;
@@ -935,10 +1015,15 @@
       if (bannerTimer > 0 && bannerText) {
         ctx.fillStyle = 'rgba(0,0,0,0.62)';
         ctx.fillRect(0, 290, 1280, 110);
-        ctx.fillStyle = '#f5c542';
+        ctx.fillStyle = bannerText === 'FATALITY!' ? '#e63946' : '#f5c542';
         ctx.font = '900 58px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(bannerText, 640, 365);
+      }
+
+      if (flashAlpha > 0) {
+        ctx.fillStyle = `rgba(255,255,255,${flashAlpha.toFixed(2)})`;
+        ctx.fillRect(0, 0, 1280, 720);
       }
       ctx.restore();
     }
@@ -990,6 +1075,29 @@
 
       projectiles.forEach(pr => {
         ctx.save();
+        // Estela luminosa
+        pr.trail.forEach((tr, idx) => {
+          const a = (idx + 1) / pr.trail.length;
+          ctx.globalAlpha = a * 0.35;
+          ctx.fillStyle = pr.color;
+          ctx.beginPath();
+          ctx.arc(tr.x, tr.y, tr.r * (0.4 + 0.6 * a), 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Halo exterior brillante
+        const grd = ctx.createRadialGradient(pr.x, pr.y, pr.radius * 0.2, pr.x, pr.y, pr.radius * 1.9);
+        grd.addColorStop(0, '#ffffff');
+        grd.addColorStop(0.35, pr.accent);
+        grd.addColorStop(0.7, pr.color);
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, pr.radius * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Núcleo
         ctx.fillStyle = pr.color;
         ctx.strokeStyle = '#f5c542';
         ctx.lineWidth = 4;
@@ -998,15 +1106,17 @@
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = pr.accent;
+        ctx.fillStyle = '#fff';
         ctx.beginPath();
-        ctx.arc(pr.x, pr.y, pr.radius * 0.45, 0, Math.PI * 2);
+        ctx.arc(pr.x, pr.y, pr.radius * 0.42, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#fff';
-        ctx.font = '900 16px Segoe UI, sans-serif';
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 6;
+        ctx.font = '900 18px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(pr.label, pr.x, pr.y - 34);
+        ctx.fillText(pr.label, pr.x, pr.y - 42);
         ctx.restore();
       });
     }
