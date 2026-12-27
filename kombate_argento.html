@@ -332,7 +332,7 @@
         }
         if (inBand && h - start > 10) rowBands.push([start, h]);
 
-        const frames = [];
+        const rows = [];
         for (const [ry1, ry2] of rowBands) {
           const colHasPixel = new Uint8Array(w);
           for (let x = 0; x < w; x++) {
@@ -343,17 +343,32 @@
               }
             }
           }
+          const rawFrames = [];
           let inCol = false, cx = 0;
           for (let x = 0; x < w; x++) {
             if (colHasPixel[x] && !inCol) { inCol = true; cx = x; }
             else if (!colHasPixel[x] && inCol) {
-              if (x - cx > 10) frames.push({ x: cx, y: ry1, w: x - cx, h: ry2 - ry1 });
+              if (x - cx > 10) rawFrames.push({ x: cx, y: ry1, w: x - cx, h: ry2 - ry1 });
               inCol = false;
             }
           }
-          if (inCol && w - cx > 10) frames.push({ x: cx, y: ry1, w: w - cx, h: ry2 - ry1 });
+          if (inCol && w - cx > 10) rawFrames.push({ x: cx, y: ry1, w: w - cx, h: ry2 - ry1 });
+
+          // Une partes cercanas (ej: pelota/aura del especial separada del cuerpo)
+          // para que NUNCA salgan dos muñequitos chiquitos juntos.
+          const rowFrames = [];
+          for (const fr of rawFrames) {
+            const prev = rowFrames[rowFrames.length - 1];
+            if (prev && (fr.x - (prev.x + prev.w)) < 28) {
+              const nx2 = Math.max(prev.x + prev.w, fr.x + fr.w);
+              prev.w = nx2 - prev.x;
+            } else {
+              rowFrames.push({ ...fr });
+            }
+          }
+          if (rowFrames.length > 0) rows.push(rowFrames);
         }
-        return frames.length > 0 ? frames : null;
+        return rows.length > 0 ? rows : null;
       } catch (e) {
         return null;
       }
@@ -383,15 +398,15 @@
     });
 
     // Carga de escenarios .jpg (directo desde GitHub raw con respaldo local)
-    // Carga de escenarios .jpg (sin crossOrigin para evitar bloqueos de caché/CORS)
+    // Carga de escenarios .jpg (local primero y respaldo directo a GitHub raw)
     let stageIdx = 0;
     const stageImgs = STAGES.map((s) => {
       const img = new Image();
       img.onerror = () => {
         img.onerror = null;
-        img.src = `./${s.file}`;
+        img.src = `${RAW_BASE}${s.file}`;
       };
-      img.src = `${RAW_BASE}${s.file}`;
+      img.src = `./${s.file}`;
       return img;
     });
     let stageBg = stageImgs[0];
@@ -414,18 +429,12 @@
       const btn = document.getElementById('stageBtn');
       if (btn) btn.textContent = `ESC ${idx + 1}/${STAGES.length}: ${s.name}`;
 
-      const cached = stageImgs[idx];
-      if (cached && cached.complete && cached.naturalWidth > 0) {
-        stageBg = cached;
-        return;
-      }
-
-      const img = new Image();
-      img.onload = () => {
-        stageImgs[idx] = img;
-        if (stageIdx === idx) stageBg = img;
+      const rawImg = new Image();
+      rawImg.onload = () => {
+        stageImgs[idx] = rawImg;
+        if (stageIdx === idx) stageBg = rawImg;
       };
-      img.onerror = () => {
+      rawImg.onerror = () => {
         const localImg = new Image();
         localImg.onload = () => {
           stageImgs[idx] = localImg;
@@ -433,7 +442,7 @@
         };
         localImg.src = `./${s.file}`;
       };
-      img.src = `${RAW_BASE}${s.file}`;
+      rawImg.src = `${RAW_BASE}${s.file}`;
     }
     loadStageBg(0);
 
@@ -599,8 +608,8 @@
     function triggerAttack(type) {
       if (inMenu || matchOver || !p1 || p1.cooldown > 0) return;
       p1.attackType = type;
-      p1.attackTimer = type === 'special' ? 0.38 : 0.24;
-      p1.cooldown = type === 'special' ? 0.7 : 0.32;
+      p1.attackTimer = type === 'special' ? 0.55 : 0.28;
+      p1.cooldown = type === 'special' ? 0.72 : 0.32;
       const range = type === 'special' ? 230 : 120;
       const dmg = type === 'special' ? 18 : (type === 'kick' ? 11 : 8);
       if (Math.abs(p1.x - p2.x) < range) {
@@ -675,45 +684,59 @@
 
       if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
         const img = sp.sheet;
-        const frames = sp.frames;
+        const rows = sp.frames; // Array de filas: 0=parado, 1=caminar, 2=piña, 3=patada, 4=salto/agachado, 5=especial, 6=daño
         let sx, sy, sw, sh;
 
-        const g = GRIDS[gridIdx];
-        const hasFrames = frames && frames.length >= 2;
-        const totalCells = hasFrames ? frames.length : (g.cols * g.rows);
-        const maxIdx = totalCells - 1;
+        if (rows && rows.length >= 2) {
+          let rowIdx = 0;
+          let frameIdx = 0;
 
-        let poseIdx = 0;
-        if (f.hurtTimer > 0 || f.hp <= 0) {
-          poseIdx = maxIdx; // Golpeado / Derrota
-        } else if (f.attackTimer > 0) {
-          if (f.attackType === 'special') poseIdx = Math.min(6, maxIdx);
-          else if (f.attackType === 'kick') poseIdx = Math.min(5, maxIdx);
-          else poseIdx = Math.min(4, maxIdx); // Piña
-        } else if (f.blocking || f.crouching) {
-          poseIdx = Math.min(3, maxIdx); // Guardia / Agachado
-        } else if (f.y < GROUND_Y - 6) {
-          poseIdx = Math.min(2, maxIdx); // Salto
-        } else if (walking) {
-          // Recorre los 4 primeros cuadros de caminata del sheet
-          poseIdx = Math.floor(t * 8) % Math.min(4, totalCells);
-        } else {
-          poseIdx = 0; // Parado
-        }
+          if (f.hurtTimer > 0 || f.hp <= 0) {
+            rowIdx = rows.length - 1; // Siempre la última fila (golpeado / cayéndose)
+            const rLen = rows[rowIdx].length;
+            frameIdx = f.hp <= 0 ? rLen - 1 : Math.floor(t * 10) % rLen;
+          } else if (f.attackTimer > 0) {
+            if (f.attackType === 'special') {
+              rowIdx = Math.max(0, rows.length - 2); // Siempre la anteúltima fila (Especial real)
+              const rLen = rows[rowIdx].length;
+              const prog = Math.max(0, Math.min(0.99, 1 - (f.attackTimer / 0.55)));
+              frameIdx = Math.floor(prog * rLen);
+            } else if (f.attackType === 'kick') {
+              rowIdx = Math.min(3, rows.length - 1);
+              const rLen = rows[rowIdx].length;
+              const prog = Math.max(0, Math.min(0.99, 1 - (f.attackTimer / 0.28)));
+              frameIdx = Math.floor(prog * rLen);
+            } else {
+              rowIdx = Math.min(2, rows.length - 1);
+              const rLen = rows[rowIdx].length;
+              const prog = Math.max(0, Math.min(0.99, 1 - (f.attackTimer / 0.28)));
+              frameIdx = Math.floor(prog * rLen);
+            }
+          } else if (f.y < GROUND_Y - 6 || f.crouching) {
+            rowIdx = Math.min(4, rows.length - 1);
+            const rLen = rows[rowIdx].length;
+            frameIdx = f.crouching ? Math.min(1, rLen - 1) : Math.floor(t * 8) % rLen;
+          } else if (walking) {
+            rowIdx = Math.min(1, rows.length - 1); // Fila 1: Caminata real (6-7 cuadros)
+            frameIdx = Math.floor(t * 11) % rows[rowIdx].length;
+          } else {
+            rowIdx = 0; // Fila 0: Parado
+            frameIdx = Math.floor(t * 4) % rows[0].length;
+          }
 
-        if (hasFrames) {
-          const fr = frames[poseIdx];
+          const fr = rows[rowIdx][frameIdx];
           sx = fr.x; sy = fr.y; sw = fr.w; sh = fr.h;
         } else {
+          const g = GRIDS[gridIdx];
           const w = img.naturalWidth;
           const h = img.naturalHeight;
           const cols = g.cols;
-          const rows = g.rows;
+          const rCount = g.rows;
           const fw = w / cols;
-          const fh = h / rows;
-
+          const fh = h / rCount;
+          const poseIdx = walking ? (Math.floor(t * 8) % (cols * rCount)) : 0;
           const col = poseIdx % cols;
-          const row = Math.floor(poseIdx / cols) % rows;
+          const row = Math.floor(poseIdx / cols) % rCount;
           sx = col * fw; sy = row * fh; sw = fw; sh = fh;
         }
 
@@ -721,13 +744,7 @@
         const drawH = f.crouching ? 115 : 165;
         const drawW = Math.min(180, drawH * ratio);
 
-        ctx.save();
-        if (f.attackTimer > 0) ctx.rotate(f.attackType === 'kick' ? -0.08 : 0.08);
-        else if (f.hurtTimer > 0) ctx.rotate(-0.12);
-        else if (walking) ctx.rotate(walkTilt);
-
         ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2 + punchOffset, -drawH, drawW, drawH);
-        ctx.restore();
       } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         ctx.drawImage(sp.portrait, -dw / 2 + punchOffset, -dh, dw, dh);
       }
