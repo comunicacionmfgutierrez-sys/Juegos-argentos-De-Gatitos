@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Gatito Sirena: Reino Submarino</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    background: #030712;
+    color: #fff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #app {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  #stageWrap {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 1080px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #canvasBox {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: #030712;
+  }
+  canvas {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    display: block;
+    border: 3px solid #38bdf8;
+    border-radius: 12px;
+    box-shadow: 0 0 32px rgba(56, 189, 248, 0.35);
+    background: #061326;
+  }
+  .topBtns {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 20;
+    display: flex;
+    gap: 8px;
+  }
+  .topBtn {
+    background: rgba(4, 8, 20, 0.85);
+    color: #fde047;
+    border: 2px solid #fde047;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 11px;
+    cursor: pointer;
+  }
+  .topBtn.pause {
+    color: #67e8f9;
+    border-color: #67e8f9;
+  }
+  #controlsBar {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 1080px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px;
+    background: rgba(10, 20, 42, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    min-height: 118px;
+  }
+  #joyZone {
+    position: relative;
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(14, 116, 144, 0.08) 70%, rgba(56, 189, 248, 0.03) 100%);
+    border: 2px solid rgba(103, 232, 249, 0.7);
+    touch-action: none;
+    flex-shrink: 0;
+  }
+  #joyKnob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    margin-left: -23px;
+    margin-top: -23px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #bae6fd, #0284c7 75%, #0369a1);
+    border: 2px solid #e0f2fe;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
+    pointer-events: none;
+  }
+  .centerInfo {
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.5;
+    color: #bae6fd;
+    padding: 0 8px;
+  }
+  .centerInfo strong {
+    color: #fde047;
+    font-size: 12px;
+  }
+  #dashWrap {
+    position: relative;
+    width: 104px;
+    height: 104px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #dashRing {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(#67e8f9 360deg, rgba(255,255,255,0.12) 0deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+    pointer-events: none;
+  }
+  #dashBtn {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    border: 3px solid #f9a8d4;
+    background: radial-gradient(circle at 35% 30%, #f472b6, #be185d 80%);
+    color: #fff;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-shadow: 0 0 18px rgba(244, 114, 182, 0.55);
+    touch-action: none;
+    cursor: pointer;
+  }
+  #dashBtn:active { transform: scale(0.94); }
+  #levelBar {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 1080px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 2px;
+    scrollbar-width: thin;
+  }
+  .lvlBtn {
+    flex: 0 0 auto;
+    background: rgba(15, 23, 42, 0.95);
+    color: #cbd5e1;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 5px 9px;
+    cursor: pointer;
+  }
+  .lvlBtn.boss { border-color: #f97316; color: #fdba74; }
+  .lvlBtn.active { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+  #pauseOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(4, 8, 20, 0.85);
+    align-items: center;
+    justify-content: center;
+  }
+  #pauseOverlay.show { display: flex; }
+  .pauseCard {
+    width: min(90vw, 340px);
+    background: linear-gradient(180deg, #0f172a, #1e293b);
+    border: 3px solid #38bdf8;
+    border-radius: 14px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: center;
+    box-shadow: 0 0 36px rgba(56, 189, 248, 0.35);
+  }
+  .pBtn {
+    padding: 11px;
+    border-radius: 8px;
+    border: 2px solid #38bdf8;
+    background: rgba(2, 132, 199, 0.25);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pBtn.primary { background: #0284c7; border-color: #bae6fd; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stageWrap">
+    <div id="canvasBox">
+      <div class="topBtns">
+        <button class="topBtn pause" id="pauseBtn" type="button">⏸ PAUSA</button>
+        <button class="topBtn" id="muteBtn" type="button">♪ ON</button>
+      </div>
+      <canvas id="game" width="960" height="540"></canvas>
+    </div>
+  </div>
+
+  <div id="controlsBar">
+    <div id="joyZone"><div id="joyKnob"></div></div>
+    <div class="centerInfo">
+      <div><strong>GATITO SIRENA: REINO SUBMARINO</strong></div>
+      <div>Mover: Palanca o Flechas/WASD &nbsp;|&nbsp; Pausa: ESC / P</div>
+      <div style="color:#f9a8d4;">IMPULSO ⚡ (Espacio): Embiste enemigos y jefes siendo invencible</div>
+    </div>
+    <div id="dashWrap">
+      <div id="dashRing"></div>
+      <button id="dashBtn" type="button"><span>IMPULSO</span><span>⚡</span></button>
+    </div>
+  </div>
+
+  <div id="levelBar"></div>
+</div>
+
+<div id="pauseOverlay">
+  <div class="pauseCard">
+    <h2 style="color:#fde047; font-size:18px;">⏸ PAUSA</h2>
+    <button class="pBtn primary" id="resumeBtn" type="button">▶ CONTINUAR</button>
+    <button class="pBtn" id="restartActBtn" type="button">↻ REINICIAR NIVEL</button>
+    <button class="pBtn" id="backTitleBtn" type="button">⌂ MENÚ PRINCIPAL</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 960;
+  const H = 540;
+
+  // =========================================================================
+  // 1. MAPA DE RUTAS EXACTAS (coincide con tu estructura /assets/)
+  // =========================================================================
+  const ASSET_PATHS = {
+    // Jugador
+    player_base: 'assets/player/gatito_sirena_base.png',
+    player_sheet: 'assets/player/gatito_sirena_sheet.png',
+    player_powerups_sheet: 'assets/player/gatito_sirena_powerups_sheet.png',
+
+    // Escenarios (10 mundos)
+    stage_1: 'assets/stages/escenario_01_arrecife_cristal.jpg',
+    stage_2: 'assets/stages/escenario_02_bosque_kelp.jpg',
+    stage_3: 'assets/stages/escenario_03_barco_pirata.jpg',
+    stage_4: 'assets/stages/escenario_04_ruinas_atlantida.jpg',
+    stage_5: 'assets/stages/escenario_05_cueva_hielo.jpg',
+    stage_6: 'assets/stages/escenario_06_gruta_bioluminiscente.jpg',
+    stage_7: 'assets/stages/escenario_07_fosa_perlas.jpg',
+    stage_8: 'assets/stages/escenario_08_fosa_volcanica.jpg',
+    stage_9: 'assets/stages/escenario_09_cementerio_abismal.jpg',
+    stage_10: 'assets/stages/escenario_10_salon_trono.jpg',
+
+    // Enemigos comunes (base + sheet)
+    enemy_cangrejo: 'assets/enemies/enemigo_cangrejo.png',
+    enemy_cangrejo_sheet: 'assets/enemies/sheet_enemigo_cangrejo.png',
+    enemy_medusa: 'assets/enemies/enemigo_medusa.png',
+    enemy_medusa_sheet: 'assets/enemies/sheet_enemigo_medusa.png',
+    enemy_pez_globo: 'assets/enemies/enemigo_pez_globo.png',
+    enemy_pez_globo_sheet: 'assets/enemies/sheet_enemigo_pez_globo.png',
+    enemy_erizo: 'assets/enemies/enemigo_erizo.png',
+    enemy_erizo_sheet: 'assets/enemies/sheet_enemigo_erizo.png',
+    enemy_anguila: 'assets/enemies/enemigo_anguila_electrica.png',
+    enemy_anguila_sheet: 'assets/enemies/sheet_enemigo_anguila_electrica.png',
+    enemy_morena: 'assets/enemies/enemigo_morena.png',
+    enemy_morena_sheet: 'assets/enemies/sheet_enemigo_morena.png',
+    enemy_rape: 'assets/enemies/enemigo_rape.png',
+    enemy_rape_sheet: 'assets/enemies/sheet_enemigo_rape.png',
+    enemy_mecanico: 'assets/enemies/enemigo_pez_mecanico.png',
+    enemy_mecanico_sheet: 'assets/enemies/sheet_enemigo_pez_mecanico.png',
+
+    // Jefes finales (base + sheet)
+    boss_cangrejo_rey: 'assets/bosses/jefe_cangrejo_rey.png',
+    boss_cangrejo_rey_sheet: 'assets/bosses/sheet_jefe_cangrejo_rey.png',
+    boss_serpiente_electrica: 'assets/bosses/jefe_serpiente_electrica.png',
+    boss_serpiente_electrica_sheet: 'assets/bosses/sheet_jefe_serpiente_electrica.png',
+    boss_capitan_pez_globo: 'assets/bosses/jefe_capitan_pez_globo.png',
+    boss_capitan_pez_globo_sheet: 'assets/bosses/sheet_jefe_capitan_pez_globo.png',
+    boss_medusa_cristal: 'assets/bosses/jefe_medusa_cristal.png',
+    boss_medusa_cristal_sheet: 'assets/bosses/sheet_jefe_medusa_cristal.png',
+    boss_narval_hielo: 'assets/bosses/jefe_narval_hielo.png',
+    boss_narval_hielo_sheet: 'assets/bosses/sheet_jefe_narval_hielo.png',
+    boss_mantarraya_abisal: 'assets/bosses/jefe_mantarraya_abisal.png',
+    boss_mantarraya_abisal_sheet: 'assets/bosses/sheet_jefe_mantarraya_abisal.png',
+    boss_ostra_ancestral: 'assets/bosses/jefe_ostra_ancestral.png',
+    boss_ostra_ancestral_sheet: 'assets/bosses/sheet_jefe_ostra_ancestral.png',
+    boss_erizo_magma: 'assets/bosses/jefe_erizo_magma.png',
+    boss_erizo_magma_sheet: 'assets/bosses/sheet_jefe_erizo_magma.png',
+    boss_leviatan_oseo: 'assets/bosses/jefe_leviatan_oseo.png',
+    boss_leviatan_oseo_sheet: 'assets/bosses/sheet_jefe_leviatan_oseo.png',
+    boss_emperador_cefalopodo: 'assets/bosses/jefe_emperador_cefalopodo.png',
+    boss_emperador_cefalopodo_sheet: 'assets/bosses/sheet_jefe_emperador_cefalopodo.png',
+    boss_senor_tiburon: 'assets/bosses/jefe_senor_tiburon.png',
+    boss_senor_tiburon_sheet: 'assets/bosses/sheet_jefe_senor_tiburon.png',
+
+    // Power-ups
+    pu_impulso: 'assets/powerups/powerup_impulso.png',
+    pu_escudo: 'assets/powerups/powerup_escudo_coral.png',
+    pu_estrella: 'assets/powerups/powerup_estrella_perla.png',
+    pu_corazon: 'assets/powerups/powerup_corazon_vida.png',
+    pu_sheet: 'assets/powerups/powerups_sheet.png'
+  };
+
+  // Cargador con seguimiento de estado
+  const images = {};
+  const loadedFlags = {};
+  let totalAssets = 0;
+  let readyAssets = 0;
+
+  Object.entries(ASSET_PATHS).forEach(([key, src]) => {
+    totalAssets++;
+    const img = new Image();
+    img.onload = () => {
+      loadedFlags[key] = true;
+      readyAssets++;
+    };
+    img.onerror = () => {
+      loadedFlags[key] = false;
+      readyAssets++;
+    };
+    img.src = src;
+    images[key] = img;
+  });
+
+  function hasImg(key) {
+    return !!(loadedFlags[key] && images[key] && images[key].naturalWidth > 0);
+  }
+
+  // Helper para dibujar un frame de un sprite sheet en grilla (cols x rows)
+  function drawSheetFrame(key, fallbackKey, row, col, cols, rows, dx, dy, dw, dh, flipX = false) {
+    ctx.save();
+    if (flipX) {
+      ctx.translate(dx + dw, dy);
+      ctx.scale(-1, 1);
+      dx = 0;
+      dy = 0;
+    }
+
+    if (hasImg(key)) {
+      const img = images[key];
+      const fw = img.naturalWidth / cols;
+      const fh = img.naturalHeight / rows;
+      const sx = col * fw;
+      const sy = row * fh;
+      ctx.drawImage(img, sx, sy, fw, fh, dx, dy, dw, dh);
+      ctx.restore();
+      return true;
+    }
+    if (fallbackKey && hasImg(fallbackKey)) {
+      ctx.drawImage(images[fallbackKey], dx, dy, dw, dh);
+      ctx.restore();
+      return true;
+    }
+    ctx.restore();
+    return false;
+  }
+
+  // =========================================================================
+  // 2. CONFIGURACIÓN DE LOS 10 MUNDOS (enemigos + jefe final de cada nivel)
+  // =========================================================================
+  const WORLDS = [
+    {
+      name: 'ARRECIFE DE CRISTAL',
+      stage: 'stage_1',
+      enemies: ['cangrejo', 'medusa'],
+      bossKey: 'boss_cangrejo_rey',
+      bossSheet: 'boss_cangrejo_rey_sheet',
+      bossName: 'CANGREJO REY',
+      tint: '#0ea5e9',
+      bossCols: 6, bossRows: 3, bossPattern: 'charge'
+    },
+    {
+      name: 'BOSQUE DE KELP',
+      stage: 'stage_2',
+      enemies: ['anguila', 'morena'],
+      bossKey: 'boss_serpiente_electrica',
+      bossSheet: 'boss_serpiente_electrica_sheet',
+      bossName: 'SERPIENTE ELÉCTRICA REAL',
+      tint: '#10b981',
+      bossCols: 6, bossRows: 3, bossPattern: 'wave'
+    },
+    {
+      name: 'BARCO PIRATA',
+      stage: 'stage_3',
+      enemies: ['pez_globo', 'mecanico'],
+      bossKey: 'boss_capitan_pez_globo',
+      bossSheet: 'boss_capitan_pez_globo_sheet',
+      bossName: 'CAPITÁN PEZ GLOBO',
+      tint: '#d97706',
+      bossCols: 6, bossRows: 3, bossPattern: 'spread'
+    },
+    {
+      name: 'RUINAS DE ATLÁNTIDA',
+      stage: 'stage_4',
+      enemies: ['medusa', 'cangrejo'],
+      bossKey: 'boss_medusa_cristal',
+      bossSheet: 'boss_medusa_cristal_sheet',
+      bossName: 'MEDUSA DE CRISTAL',
+      tint: '#6366f1',
+      bossCols: 6, bossRows: 3, bossPattern: 'ring'
+    },
+    {
+      name: 'CUEVA DE HIELO',
+      stage: 'stage_5',
+      enemies: ['erizo', 'pez_globo'],
+      bossKey: 'boss_narval_hielo',
+      bossSheet: 'boss_narval_hielo_sheet',
+      bossName: 'NARVAL DE HIELO',
+      tint: '#38bdf8',
+      bossCols: 6, bossRows: 3, bossPattern: 'charge'
+    },
+    {
+      name: 'GRUTA BIOLUMINISCENTE',
+      stage: 'stage_6',
+      enemies: ['medusa', 'anguila'],
+      bossKey: 'boss_mantarraya_abisal',
+      bossSheet: 'boss_mantarraya_abisal_sheet',
+      bossName: 'MANTARRAYA ABISAL',
+      tint: '#a855f7',
+      bossCols: 6, bossRows: 3, bossPattern: 'wave'
+    },
+    {
+      name: 'FOSA DE PERLAS',
+      stage: 'stage_7',
+      enemies: ['cangrejo', 'morena'],
+      bossKey: 'boss_ostra_ancestral',
+      bossSheet: 'boss_ostra_ancestral_sheet',
+      bossName: 'OSTRA ANCESTRAL',
+      tint: '#ec4899',
+      bossCols: 6, bossRows: 3, bossPattern: 'spread'
+    },
+    {
+      name: 'FOSA VOLCÁNICA',
+      stage: 'stage_8',
+      enemies: ['erizo', 'rape'],
+      bossKey: 'boss_erizo_magma',
+      bossSheet: 'boss_erizo_magma_sheet',
+      bossName: 'ERIZO DE MAGMA',
+      tint: '#ef4444',
+      bossCols: 6, bossRows: 3, bossPattern: 'ring'
+    },
+    {
+      name: 'CEMENTERIO ABISMAL',
+      stage: 'stage_9',
+      enemies: ['rape', 'mecanico'],
+      bossKey: 'boss_leviatan_oseo',
+      bossSheet: 'boss_leviatan_oseo_sheet',
+      bossName: 'LEVIATÁN ÓSEO',
+      tint: '#64748b',
+      bossCols: 6, bossRows: 3, bossPattern: 'charge'
+    },
+    {
+      name: 'SALÓN DEL TRONO',
+      stage: 'stage_10',
+      enemies: ['anguila', 'rape', 'mecanico'],
+      bossKey: 'boss_emperador_cefalopodo',
+      bossSheet: 'boss_emperador_cefalopodo_sheet',
+      bossName: 'EMPERADOR CEFALÓPODO',
+      tint: '#f59e0b',
+      bossCols: 6, bossRows: 3, bossPattern: 'multi',
+      finalBonusBoss: 'boss_senor_tiburon'
+    }
+  ];
+
+  // =========================================================================
+  // 3. AUDIO PROCEDURAL (Web Audio API - 100% original)
+  // =========================================================================
+  let audioCtx = null;
+  let muted = false;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, dur, type = 'sine', vol = 0.05, slide = 0) {
+    if (muted || !audioCtx || paused) return;
+    try {
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, now);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start(now);
+      o.stop(now + dur);
+    } catch (_) {}
+  }
+
+  document.getElementById('muteBtn').onclick = () => {
+    muted = !muted;
+    document.getElementById('muteBtn').textContent = muted ? '♪ OFF' : '♪ ON';
+  };
+
+  // =========================================================================
+  // 4. INTERFAZ Y CONTROLES
+  // =========================================================================
+  const levelBar = document.getElementById('levelBar');
+  const actButtons = [];
+  WORLDS.forEach((w, wi) => {
+    for (let a = 1; a <= 2; a++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lvlBtn' + (a === 2 ? ' boss' : '');
+      btn.textContent = `${wi + 1}-${a}${a === 2 ? ' ☠' : ''}`;
+      const flat = wi * 2 + (a - 1);
+      btn.onclick = () => { initAudio(); jumpToAct(flat); };
+      levelBar.appendChild(btn);
+      actButtons.push(btn);
+    }
+  });
+
+  function refreshLevelBar() {
+    const cur = worldIdx * 2 + (actIdx - 1);
+    actButtons.forEach((b, i) => b.classList.toggle('active', i === cur));
+  }
+
+  let paused = false;
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  function setPaused(val) {
+    if (state !== 'play') return;
+    paused = val;
+    pauseOverlay.classList.toggle('show', paused);
+  }
+  document.getElementById('pauseBtn').onclick = () => setPaused(!paused);
+  document.getElementById('resumeBtn').onclick = () => setPaused(false);
+  document.getElementById('restartActBtn').onclick = () => {
+    setPaused(false);
+    jumpToAct(worldIdx * 2 + (actIdx - 1));
+  };
+  document.getElementById('backTitleBtn').onclick = () => {
+    setPaused(false);
+    state = 'title';
+  };
+
+  const keys = {};
+  const joyVec = { x: 0, y: 0 };
+  let joyId = null;
+  const joyZone = document.getElementById('joyZone');
+  const joyKnob = document.getElementById('joyKnob');
+  const dashBtn = document.getElementById('dashBtn');
+  const dashRing = document.getElementById('dashRing');
+
+  function updateJoy(cx, cy) {
+    const r = joyZone.getBoundingClientRect();
+    const ox = r.left + r.width / 2;
+    const oy = r.top + r.height / 2;
+    const maxR = r.width * 0.4;
+    let dx = cx - ox;
+    let dy = cy - oy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joyVec.x = dist < 8 ? 0 : dx / maxR;
+    joyVec.y = dist < 8 ? 0 : dy / maxR;
+  }
+
+  function resetJoy() {
+    joyId = null;
+    joyVec.x = 0;
+    joyVec.y = 0;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  }
+
+  joyZone.addEventListener('pointerdown', e => {
+    e.preventDefault(); initAudio(); joyId = e.pointerId;
+    joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyId) updateJoy(e.clientX, e.clientY); });
+  joyZone.addEventListener('pointerup', resetJoy);
+  joyZone.addEventListener('pointercancel', resetJoy);
+  dashBtn.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); triggerDash(); });
+
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    initAudio();
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Escape' || e.code === 'KeyP') setPaused(!paused);
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (state === 'title' || state === 'gameover' || state === 'victory') startGame();
+      else triggerDash();
+    }
+    if (e.code === 'Enter') {
+      if (state === 'title' || state === 'gameover' || state === 'victory') startGame();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  canvas.addEventListener('pointerdown', () => {
+    initAudio();
+    if (state === 'title' || state === 'gameover' || state === 'victory') startGame();
+  });
+
+  // =========================================================================
+  // 5. ESTADO DEL JUEGO Y ENTIDADES
+  // =========================================================================
+  let state = 'title'; // title | play | bossIntro | victory | gameover
+  let worldIdx = 0;
+  let actIdx = 1; // 1 = recorrido, 2 = jefe
+  let score = 0;
+  let time = 0;
+  let bgScroll = 0;
+  let actDist = 0;
+  const ACT_LENGTH = 4200;
+
+  const player = {
+    x: 110, y: 240, w: 108, h: 72,
+    hp: 5, maxHp: 5,
+    inv: 0, hurtTimer: 0,
+    dash: 0, dashCd: 0, dashMaxCd: 65,
+    shield: 0, star: 0, boost: 0,
+    victoryTimer: 0
+  };
+
+  let enemies = [];
+  let pearls = [];
+  let powerups = [];
+  let boss = null;
+  let bullets = [];
+  let particles = [];
+  let bubbles = [];
+
+  for (let i = 0; i < 28; i++) {
+    bubbles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 2 + Math.random() * 5,
+      s: 0.4 + Math.random() * 1.1
+    });
+  }
+
+  function spawnParticles(x, y, color, count = 12, speed = 3) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (0.4 + Math.random()) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        r: 2 + Math.random() * 4,
+        life: 24 + Math.random() * 18,
+        maxLife: 42,
+        color
+      });
+    }
+  }
+
+  function startGame() {
+    score = 0;
+    player.hp = player.maxHp;
+    jumpToAct(0);
+  }
+
+  function jumpToAct(flatIdx) {
+    worldIdx = Math.floor(flatIdx / 2) % WORLDS.length;
+    actIdx = (flatIdx % 2) + 1;
+    const w = WORLDS[worldIdx];
+
+    player.x = 110;
+    player.y = 240;
+    player.inv = 45;
+    player.hurtTimer = 0;
+    player.dash = 0;
+    player.dashCd = 0;
+    player.victoryTimer = 0;
+    if (player.hp <= 0) player.hp = player.maxHp;
+
+    enemies = [];
+    pearls = [];
+    powerups = [];
+    bullets = [];
+    particles = [];
+    boss = null;
+    actDist = 0;
+
+    if (actIdx === 1) {
+      // Poblar recorrido con perlas, enemigos y power-ups
+      for (let x = 420; x < ACT_LENGTH; x += 170) {
+        pearls.push({
+          x,
+          y: 100 + Math.sin(x * 0.008) * 140 + 140,
+          r: 10,
+          bob: Math.random() * 6
+        });
+      }
+      for (let x = 680; x < ACT_LENGTH - 220; x += 360) {
+        const type = w.enemies[Math.floor(Math.random() * w.enemies.length)];
+        enemies.push({
+          x,
+          y: 90 + Math.random() * (H - 180),
+          w: 76,
+          h: 64,
+          type,
+          baseY: 0,
+          phase: Math.random() * Math.PI * 2,
+          spd: 1.1 + worldIdx * 0.12,
+          hp: 1
+        });
+        enemies[enemies.length - 1].baseY = enemies[enemies.length - 1].y;
+      }
+      const puTypes = ['impulso', 'escudo', 'estrella', 'corazon'];
+      for (let x = 900; x < ACT_LENGTH - 400; x += 820) {
+        powerups.push({
+          x,
+          y: 110 + Math.random() * (H - 220),
+          type: puTypes[Math.floor(Math.random() * puTypes.length)],
+          size: 46,
+          bob: Math.random() * 6
+        });
+      }
+    } else {
+      // Jefe final del mundo
+      boss = {
+        x: W + 80,
+        targetX: W - 245,
+        y: H / 2 - 110,
+        w: 220,
+        h: 190,
+        hp: 16 + worldIdx * 4,
+        maxHp: 16 + worldIdx * 4,
+        vy: 2.0 + worldIdx * 0.15,
+        hit: 0,
+        atkCd: 95,
+        chargeTimer: 0,
+        phase: 0,
+        key: w.bossKey,
+        sheet: w.bossSheet,
+        name: w.bossName,
+        pattern: w.bossPattern,
+        cols: w.bossCols,
+        rows: w.bossRows,
+        isSecondForm: false
+      };
+    }
+
+    state = 'play';
+    refreshLevelBar();
+  }
+
+  function triggerDash() {
+    if (state !== 'play' || paused || player.dashCd > 0) return;
+    player.dash = 24;
+    player.dashCd = player.boost > 0 ? Math.floor(player.dashMaxCd * 0.5) : player.dashMaxCd;
+    player.inv = Math.max(player.inv, 26);
+    spawnParticles(player.x + 20, player.y + player.h / 2, '#67e8f9', 14, 4);
+    playTone(520, 0.16, 'triangle', 0.06, 360);
+  }
+
+  function damagePlayer() {
+    if (player.inv > 0 || player.dash > 0 || player.star > 0) return;
+    if (player.shield > 0) {
+      player.shield = 0;
+      player.inv = 55;
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#34d399', 18, 4.5);
+      playTone(340, 0.2, 'sine', 0.06, -120);
+      return;
+    }
+    player.hp--;
+    player.inv = 70;
+    player.hurtTimer = 28;
+    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#f87171', 16, 4);
+    playTone(210, 0.25, 'sawtooth', 0.06, -110);
+    if (player.hp <= 0) state = 'gameover';
+  }
+
+  function applyPowerup(type) {
+    if (type === 'impulso') {
+      player.boost = 360;
+      player.dashCd = 0;
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#f472b6', 16, 4);
+      playTone(660, 0.18, 'triangle', 0.06, 320);
+    } else if (type === 'escudo') {
+      player.shield = 420;
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#2dd4bf', 16, 4);
+      playTone(540, 0.2, 'sine', 0.06, 180);
+    } else if (type === 'estrella') {
+      player.star = 320;
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#fde047', 20, 5);
+      playTone(780, 0.22, 'triangle', 0.06, 420);
+    } else if (type === 'corazon') {
+      player.hp = Math.min(player.maxHp, player.hp + 1);
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#fb7185', 16, 3.5);
+      playTone(620, 0.2, 'sine', 0.06, 200);
+    }
+    score += 150;
+  }
+
+  function fireBossBullets() {
+    if (!boss) return;
+    const cx = boss.x + 28;
+    const cy = boss.y + boss.h / 2;
+    const w = WORLDS[worldIdx];
+
+    if (boss.pattern === 'spread' || boss.pattern === 'multi') {
+      [-0.35, -0.17, 0, 0.17, 0.35].forEach(ang => {
+        bullets.push({ x: cx, y: cy, vx: -5.4 * Math.cos(ang), vy: 5.4 * Math.sin(ang), r: 10, color: w.tint });
+      });
+    } else if (boss.pattern === 'ring') {
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        bullets.push({ x: cx, y: cy, vx: Math.cos(ang) * 4.2, vy: Math.sin(ang) * 4.2, r: 9, color: w.tint });
+      }
+    } else if (boss.pattern === 'wave') {
+      [-1, 0, 1].forEach(k => {
+        bullets.push({ x: cx, y: cy + k * 28, vx: -6.2, vy: 0, r: 10, color: w.tint, wave: true, phase: k * 1.4 });
+      });
+    } else {
+      // charge / default
+      const ang = Math.atan2((player.y + player.h / 2) - cy, (player.x + player.w / 2) - cx);
+      bullets.push({ x: cx, y: cy, vx: Math.cos(ang) * 6.0, vy: Math.sin(ang) * 6.0, r: 11, color: w.tint });
+      boss.chargeTimer = 38;
+    }
+    playTone(260, 0.14, 'square', 0.04, -90);
+  }
+
+  // =========================================================================
+  // 6. UPDATE
+  // =========================================================================
+  function update() {
+    if (paused) return;
+    time++;
+
+    bubbles.forEach(b => {
+      b.y -= b.s;
+      if (b.y < -10) { b.y = H + 10; b.x = Math.random() * W; }
+    });
+
+    if (state !== 'play') return;
+
+    // Movimiento jugador
+    let mx = joyVec.x;
+    let my = joyVec.y;
+    if (keys.ArrowLeft || keys.KeyA) mx -= 1;
+    if (keys.ArrowRight || keys.KeyD) mx += 1;
+    if (keys.ArrowUp || keys.KeyW) my -= 1;
+    if (keys.ArrowDown || keys.KeyS) my += 1;
+    const mag = Math.hypot(mx, my);
+    if (mag > 1) { mx /= mag; my /= mag; }
+
+    let spd = 5.4;
+    if (player.boost > 0) spd = 6.7;
+    if (player.star > 0) spd = 7.1;
+    if (player.dash > 0) spd = 11.4;
+
+    if (player.dash > 0) player.dash--;
+    if (player.dashCd > 0) player.dashCd--;
+    if (player.inv > 0) player.inv--;
+    if (player.hurtTimer > 0) player.hurtTimer--;
+    if (player.shield > 0) player.shield--;
+    if (player.star > 0) player.star--;
+    if (player.boost > 0) player.boost--;
+    if (player.victoryTimer > 0) player.victoryTimer--;
+
+    player.x = Math.max(16, Math.min(W - player.w - 16, player.x + mx * spd));
+    player.y = Math.max(52, Math.min(H - player.h - 16, player.y + my * spd));
+
+    const scroll = actIdx === 1 ? 3.2 : 1.1;
+    bgScroll = (bgScroll + scroll) % W;
+
+    // Partículas
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life--;
+    });
+    particles = particles.filter(p => p.life > 0);
+
+    const pcx = player.x + player.w / 2;
+    const pcy = player.y + player.h / 2;
+
+    if (actIdx === 1) {
+      actDist += scroll;
+
+      // Perlas
+      pearls.forEach(p => { p.x -= scroll; p.bob += 0.08; });
+      pearls = pearls.filter(p => {
+        if (Math.hypot(pcx - p.x, pcy - (p.y + Math.sin(p.bob) * 6)) < 44) {
+          score += 50;
+          spawnParticles(p.x, p.y, '#fef08a', 6, 2.5);
+          playTone(880, 0.08, 'sine', 0.04, 140);
+          return false;
+        }
+        return p.x > -30;
+      });
+
+      // Power-ups
+      powerups.forEach(pu => { pu.x -= scroll; pu.bob += 0.07; });
+      powerups = powerups.filter(pu => {
+        const py = pu.y + Math.sin(pu.bob) * 8;
+        if (Math.hypot(pcx - pu.x, pcy - py) < 52) {
+          applyPowerup(pu.type);
+          return false;
+        }
+        return pu.x > -60;
+      });
+
+      // Enemigos
+      enemies.forEach(e => {
+        e.x -= scroll + e.spd;
+        e.phase += 0.06;
+        e.y = e.baseY + Math.sin(e.phase) * 32;
+      });
+      enemies = enemies.filter(e => {
+        const ecx = e.x + e.w / 2;
+        const ecy = e.y + e.h / 2;
+        if (Math.hypot(pcx - ecx, pcy - ecy) < 52) {
+          if (player.dash > 0 || player.star > 0) {
+            score += 120;
+            spawnParticles(ecx, ecy, '#38bdf8', 14, 4);
+            playTone(540, 0.12, 'triangle', 0.05, 160);
+            return false;
+          }
+          damagePlayer();
+          return false;
+        }
+        return e.x > -100;
+      });
+
+      if (actDist >= ACT_LENGTH) {
+        score += 400;
+        jumpToAct(worldIdx * 2 + 1);
+      }
+    } else if (boss) {
+      // Entrada suave del jefe
+      if (boss.x > boss.targetX && boss.chargeTimer <= 0) {
+        boss.x -= 4;
+      }
+
+      boss.phase += 0.04;
+      if (boss.chargeTimer > 0) {
+        boss.chargeTimer--;
+        boss.x += boss.chargeTimer > 19 ? -6.5 : 6.5;
+        boss.x = Math.max(80, Math.min(boss.targetX, boss.x));
+      } else {
+        boss.y += boss.vy;
+        if (boss.y < 60 || boss.y > H - boss.h - 24) boss.vy *= -1;
+      }
+
+      if (boss.hit > 0) boss.hit--;
+      boss.atkCd--;
+      if (boss.atkCd <= 0) {
+        fireBossBullets();
+        boss.atkCd = Math.max(48, 95 - worldIdx * 4);
+      }
+
+      // Proyectiles del jefe
+      bullets.forEach(b => {
+        b.x += b.vx;
+        b.y += b.vy;
+        if (b.wave) {
+          b.phase += 0.14;
+          b.y += Math.sin(b.phase) * 2.2;
+        }
+      });
+      bullets = bullets.filter(b => {
+        if (Math.hypot(pcx - b.x, pcy - b.y) < 34 + b.r) {
+          if (player.dash > 0 || player.star > 0) {
+            spawnParticles(b.x, b.y, '#67e8f9', 8, 3);
+            return false;
+          }
+          damagePlayer();
+          return false;
+        }
+        return b.x > -40 && b.x < W + 40 && b.y > -40 && b.y < H + 40;
+      });
+
+      // Colisión jugador vs jefe
+      const bcx = boss.x + boss.w / 2;
+      const bcy = boss.y + boss.h / 2;
+      if (Math.hypot(pcx - bcx, pcy - bcy) < 92) {
+        if ((player.dash > 0 || player.star > 0) && boss.hit === 0) {
+          boss.hp--;
+          boss.hit = 18;
+          spawnParticles(bcx, bcy, '#fde047', 16, 4.5);
+          playTone(360, 0.14, 'square', 0.05, 140);
+
+          if (boss.hp <= 0) {
+            score += 1000;
+            spawnParticles(bcx, bcy, '#f97316', 32, 6);
+            playTone(660, 0.35, 'triangle', 0.07, 420);
+
+            // En el mundo 10, segunda fase con el Señor Tiburón
+            const w = WORLDS[worldIdx];
+            if (w.finalBonusBoss && !boss.isSecondForm) {
+              boss.key = w.finalBonusBoss;
+              boss.sheet = 'boss_senor_tiburon_sheet';
+              boss.name = 'SEÑOR TIBURÓN';
+              boss.hp = 24;
+              boss.maxHp = 24;
+              boss.isSecondForm = true;
+              boss.pattern = 'multi';
+              bullets = [];
+              player.victoryTimer = 45;
+            } else if (worldIdx + 1 < WORLDS.length) {
+              jumpToAct((worldIdx + 1) * 2);
+            } else {
+              state = 'victory';
+            }
+          }
+        } else if (boss.hit === 0 && player.dash <= 0 && player.star <= 0) {
+          damagePlayer();
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7. RENDERIZADO
+  // =========================================================================
+  function drawBackground() {
+    const w = WORLDS[worldIdx];
+    if (hasImg(w.stage)) {
+      const img = images[w.stage];
+      const x1 = -bgScroll;
+      ctx.drawImage(img, x1, 0, W, H);
+      ctx.drawImage(img, x1 + W, 0, W, H);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#082f49');
+      grad.addColorStop(1, '#020617');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Burbujas ambientales
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.32)';
+    ctx.lineWidth = 1.5;
+    bubbles.forEach(b => {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+  }
+
+  function drawPlayer() {
+    let row = 1; // nadar
+    let col = Math.floor(time / 8) % 5;
+
+    if (player.victoryTimer > 0) {
+      row = 4; col = Math.floor(time / 10) % 4;
+    } else if (player.hurtTimer > 0) {
+      row = 3; col = Math.floor(time / 8) % 3;
+    } else if (player.dash > 0) {
+      row = 2; col = Math.floor(time / 4) % 5;
+    } else if (player.star > 0) {
+      row = 7; col = Math.floor(time / 6) % 5;
+    } else if (player.shield > 0) {
+      row = 6; col = Math.floor(time / 7) % 5;
+    } else if (Math.abs(joyVec.x) < 0.1 && Math.abs(joyVec.y) < 0.1 && !keys.ArrowLeft && !keys.ArrowRight && !keys.KeyA && !keys.KeyD) {
+      row = 0; col = Math.floor(time / 10) % 5;
+    }
+
+    ctx.save();
+    if (player.inv > 0 && Math.floor(time / 4) % 2 === 0) ctx.globalAlpha = 0.45;
+
+    // Halo de escudo o estrella
+    if (player.shield > 0) {
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(player.x + player.w / 2, player.y + player.h / 2, 54, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (player.star > 0) {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(player.x + player.w / 2, player.y + player.h / 2, 58 + Math.sin(time * 0.25) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const ok = drawSheetFrame(
+      'player_sheet',
+      'player_base',
+      row, col, 5, 8,
+      player.x, player.y, player.w, player.h
+    );
+
+    if (!ok) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+    }
+    ctx.restore();
+  }
+
+  function drawEnemies() {
+    enemies.forEach(e => {
+      const sheetKey = `enemy_${e.type}_sheet`;
+      const baseKey = `enemy_${e.type}`;
+      const col = Math.floor((time + e.phase * 10) / 8) % 6;
+      const ok = drawSheetFrame(sheetKey, baseKey, 0, col, 6, 3, e.x, e.y, e.w, e.h);
+      if (!ok) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(e.x + e.w / 2, e.y + e.h / 2, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
+  function drawPowerups() {
+    const map = {
+      impulso: 'pu_impulso',
+      escudo: 'pu_escudo',
+      estrella: 'pu_estrella',
+      corazon: 'pu_corazon'
+    };
+    powerups.forEach(pu => {
+      const py = pu.y + Math.sin(pu.bob) * 8;
+      const key = map[pu.type];
+      if (hasImg(key)) {
+        ctx.drawImage(images[key], pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
+      } else {
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.arc(pu.x, py, 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
+  function drawBoss() {
+    if (!boss) return;
+    const row = boss.hit > 0 ? 2 : (boss.chargeTimer > 0 ? 1 : 0);
+    const col = Math.floor(time / 8) % boss.cols;
+    ctx.save();
+    const ok = drawSheetFrame(boss.sheet, boss.key, row, col, boss.cols, boss.rows, boss.x, boss.y, boss.w, boss.h);
+    if (!ok) {
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
+    }
+    if (boss.hit > 0) {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
+    }
+    ctx.restore();
+
+    // Barra de vida del jefe
+    const bw = 420;
+    const bx = (W - bw) / 2;
+    const by = H - 30;
+    ctx.fillStyle = 'rgba(3, 7, 18, 0.8)';
+    ctx.fillRect(bx - 4, by - 20, bw + 8, 32);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(boss.name, W / 2, by - 6);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(bx, by, bw, 10);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(bx, by, bw * Math.max(0, boss.hp / boss.maxHp), 10);
+    ctx.textAlign = 'left';
+  }
+
+  function drawHUD() {
+    const w = WORLDS[worldIdx];
+    ctx.fillStyle = 'rgba(3, 7, 18, 0.72)';
+    ctx.fillRect(0, 0, W, 44);
+
+    // Vidas
+    for (let i = 0; i < player.maxHp; i++) {
+      ctx.fillStyle = i < player.hp ? '#ef4444' : '#334155';
+      ctx.fillRect(16 + i * 22, 13, 16, 18);
+    }
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(`MUNDO ${worldIdx + 1}-${actIdx}: ${w.name}`, 144, 27);
+
+    // Progreso de recorrido en acto 1
+    if (actIdx === 1) {
+      const pw = 160;
+      const px = 550;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px, 18, pw, 8);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(px, 18, pw * Math.min(1, actDist / ACT_LENGTH), 8);
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(`PTS: ${score}`, 740, 27);
+
+    // Anillo del botón IMPULSO
+    const ready = Math.max(0, Math.min(1, 1 - player.dashCd / player.dashMaxCd));
+    dashRing.style.background = `conic-gradient(${ready >= 1 ? '#67e8f9' : '#f472b6'} ${ready * 360}deg, rgba(255,255,255,0.12) 0deg)`;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawBackground();
+
+    if (state === 'title') {
+      ctx.fillStyle = 'rgba(3, 7, 18, 0.62)';
+      ctx.fillRect(0, 0, W, H);
+      if (hasImg('player_base')) {
+        ctx.drawImage(images['player_base'], W / 2 - 110, 120 + Math.sin(time * 0.06) * 8, 220, 146);
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 34px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GATITO SIRENA: REINO SUBMARINO', W / 2, 92);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillText('PRESIONA ENTER / ESPACIO O TOCA PARA EMPEZAR', W / 2, 330);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px monospace';
+      ctx.fillText(`Assets cargados: ${readyAssets}/${totalAssets}`, W / 2, 365);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    // Perlas
+    pearls.forEach(p => {
+      const py = p.y + Math.sin(p.bob) * 6;
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(p.x, py, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+
+    drawPowerups();
+    drawEnemies();
+    drawBoss();
+
+    // Balas
+    bullets.forEach(b => {
+      ctx.fillStyle = b.color || '#f97316';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    drawPlayer();
+
+    // Partículas
+    particles.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    drawHUD();
+
+    if (state === 'gameover') {
+      ctx.fillStyle = 'rgba(3, 7, 18, 0.8)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 38px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('FIN DEL JUEGO', W / 2, 230);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(`PUNTAJE FINAL: ${score}`, W / 2, 275);
+      ctx.fillStyle = '#fff';
+      ctx.font = '14px monospace';
+      ctx.fillText('PRESIONA ENTER / ESPACIO O TOCA PARA REINTENTAR', W / 2, 325);
+      ctx.textAlign = 'left';
+    } else if (state === 'victory') {
+      ctx.fillStyle = 'rgba(3, 7, 18, 0.8)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 36px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('¡VICTORIA TOTAL!', W / 2, 220);
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(`PUNTAJE FINAL: ${score}`, W / 2, 268);
+      ctx.fillStyle = '#fff';
+      ctx.font = '14px monospace';
+      ctx.fillText('PRESIONA ENTER / ESPACIO O TOCA PARA JUGAR DE NUEVO', W / 2, 320);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  refreshLevelBar();
+  loop();
+})();
+</script>
+</body>
+</html>
