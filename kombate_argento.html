@@ -205,7 +205,6 @@
   <div class="top-bar">
     <button class="btn" onclick="openMenu()">MENÚ</button>
     <button class="btn" id="stageBtn" onclick="nextStage()">ESCENARIO</button>
-    <button class="btn" id="gridBtn" onclick="cycleGrid()">GRILLA: 4×2</button>
     <button class="btn" id="musicBtn" onclick="toggleMusic()">♪ MÚSICA: OFF</button>
     <button class="btn" onclick="startMatch()">INICIO</button>
   </div>
@@ -246,7 +245,7 @@
   <div class="menu-overlay" id="menuOverlay">
     <div class="menu-card">
       <div class="menu-title">KOMBATE ARGENTO</div>
-      <div class="menu-sub">Elegí tu luchador y una de las 3 torres para pelear</div>
+      <div class="menu-sub">Elegí tu luchador y una de las 5 torres para pelear</div>
 
       <div class="section-title">1. LUCHADORES</div>
       <div class="roster" id="rosterGrid"></div>
@@ -273,8 +272,9 @@
   </div>
 
   <script>
-    const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
-
+    const RAW_MAIN = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
+    const RAW_MASTER = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/master/';
+    const CDN_MAIN = 'https://cdn.jsdelivr.net/gh/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos@main/';
     // Nombres exactos de archivos según tu repositorio en GitHub
     const FIGHTERS = [
       { id: 'maradona', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', portrait: 'maradona.png', sheet: 'maradona_sheet.png', power: '#38bdf8' },
@@ -300,11 +300,8 @@
       { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg', bg1: '#9a3412', bg2: '#451a03' }
     ];
 
-    // Precarga de retratos y spritesheets con respaldo a GitHub raw
     const sprites = {};
 
-    // Detecta automáticamente las filas y columnas reales de cada *_sheet.png
-    // según el espacio transparente, para aislar 1 solo dibujo por movimiento.
     function extractFrames(img) {
       try {
         const w = img.naturalWidth;
@@ -339,7 +336,6 @@
         }
         if (inBand && h - start > 10) rawBands.push([start, h]);
 
-        // Si dos filas quedaron pegadas verticalmente (ej: salto + especial en Maradona), las parte en 2
         const maxSingleRowH = h / 5;
         const rowBands = [];
         for (const [ry1, ry2] of rawBands) {
@@ -376,8 +372,7 @@
             }
           }
           if (inCol && w - cx > 10) rawFrames.push({ x: cx, y: ry1, w: w - cx, h: ry2 - ry1 });
-          // Une partes muy cercanas (ej: pelota/aura pegada al cuerpo)
-          // sin juntar dos poses distintas del salto o del especial.
+
           const rowFrames = [];
           for (const fr of rawFrames) {
             const prev = rowFrames[rowFrames.length - 1];
@@ -403,7 +398,7 @@
       portrait.src = `./${f.portrait}`;
       portrait.onerror = () => {
         portrait.onerror = null;
-        portrait.src = `${RAW_BASE}${f.portrait}`;
+        portrait.src = `${RAW_MAIN}${f.portrait}`;
       };
 
       const sheet = new Image();
@@ -414,54 +409,56 @@
       };
       sheet.onerror = () => {
         sheet.onerror = null;
-        sheet.src = `${RAW_BASE}${f.sheet}`;
+        sheet.src = `${RAW_MAIN}${f.sheet}`;
       };
       sheet.src = `./${f.sheet}`;
       sprites[f.id] = entry;
     });
 
-    // Carga de escenarios .jpg (directo desde GitHub raw con respaldo local)
-    // Carga de escenarios .jpg (local primero y respaldo directo a GitHub raw)
+    // Carga directa de escenarios priorizando la misma carpeta donde está este archivo HTML
     let stageIdx = 0;
-    const stageImgs = STAGES.map((s) => {
-      const img = new Image();
-      img.onerror = () => {
-        img.onerror = null;
-        img.src = `${RAW_BASE}${s.file}`;
-      };
-      img.src = `./${s.file}`;
-      return img;
-    });
-    let stageBg = null;
+    const stageImgs = new Array(STAGES.length).fill(null);
     let stageError = '';
+
+    function buildStageUrls(file) {
+      const base = file.replace(/\.(jpg|jpeg|png|webp)$/i, '');
+      const names = [file, `${base}.JPG`, `${base}.jpeg`, `${base}.png`, `${base}.webp`];
+      const urls = [];
+      for (const n of names) {
+        try {
+          urls.push(new URL(n, window.location.href).href);
+        } catch (e) {}
+        urls.push(`./${n}`);
+        urls.push(`${RAW_MAIN}${n}`);
+        urls.push(`${CDN_MAIN}${n}`);
+        urls.push(`${RAW_MASTER}${n}`);
+      }
+      return [...new Set(urls)];
+    }
+
     function loadStageBg(idx) {
       const s = STAGES[idx];
       const btn = document.getElementById('stageBtn');
       if (btn) btn.textContent = `ESC ${idx + 1}/${STAGES.length}: ${s.name}`;
 
-      stageBg = null;
+      if (stageImgs[idx] && stageImgs[idx].complete && stageImgs[idx].naturalWidth > 0) {
+        stageError = '';
+        return;
+      }
+
       stageError = '';
-
-      const urls = [
-        `${RAW_BASE}${s.file}`,
-        `./${s.file}`,
-        `https://comunicacionmfgutierrez-sys.github.io/Juegos-argentos-De-Gatitos/${s.file}`
-      ];
-
+      const urls = buildStageUrls(s.file);
       let u = 0;
+
       const tryNext = () => {
         if (u >= urls.length) {
-          stageError = `No se encontró: ${s.file}`;
+          if (stageIdx === idx) stageError = s.file;
           return;
         }
-        stageError = '';
         const img = new Image();
         img.onload = () => {
           stageImgs[idx] = img;
-          if (stageIdx === idx) {
-            stageBg = img;
-            stageError = '';
-          }
+          if (stageIdx === idx) stageError = '';
         };
         img.onerror = () => {
           u++;
@@ -471,6 +468,9 @@
       };
       tryNext();
     }
+
+    // Precarga todos los escenarios en segundo plano para que cambien al instante
+    STAGES.forEach((_, i) => loadStageBg(i));
     loadStageBg(0);
 
     function nextStage() {
@@ -495,12 +495,19 @@
         const img = document.createElement('img');
         img.src = `./${f.portrait}`;
         img.onerror = () => {
-          if (f.id === 'boletero' && img.src.includes('Boletero.png')) {
-            img.src = `${RAW_BASE}boletero.png`;
-            return;
+          const fallbackUrls = [];
+          if (f.id === 'boletero') {
+            fallbackUrls.push('./boletero.png', `${RAW_MAIN}Boletero.png`, `${RAW_MAIN}boletero.png`);
+          } else {
+            fallbackUrls.push(`${RAW_MAIN}${f.portrait}`);
           }
-          img.onerror = null;
-          img.src = `${RAW_BASE}${f.portrait}`;
+          let fi = 0;
+          const tryImg = () => {
+            if (fi >= fallbackUrls.length) return;
+            img.onerror = () => { fi++; tryImg(); };
+            img.src = fallbackUrls[fi];
+          };
+          tryImg();
         };
 
         const span = document.createElement('span');
@@ -527,7 +534,7 @@
       }
       inMenu = false;
       document.getElementById('menuOverlay').classList.add('hidden');
-      startMatch();
+      startMatch(true);
     }
 
     // Lógica principal de pelea
@@ -591,11 +598,11 @@
       img.src = `./${p1.data.portrait}`;
       img.onerror = () => {
         if (p1.id === 'boletero' && img.src.includes('Boletero.png')) {
-          img.src = `${RAW_BASE}boletero.png`;
+          img.src = `./boletero.png`;
           return;
         }
         img.onerror = null;
-        img.src = `${RAW_BASE}${p1.data.portrait}`;
+        img.src = `${RAW_MAIN}${p1.data.portrait}`;
       };
       document.getElementById('p1Name').textContent = p1.data.name.toUpperCase();
       document.getElementById('p1Quote').textContent = p1.data.quote;
@@ -665,7 +672,7 @@
       matchOver = true;
       setTimeout(() => {
         towerQueue.shift();
-        if (towerQueue.length > 0) startMatch();
+        if (towerQueue.length > 0) startMatch(true);
         else openMenu();
       }, 1500);
     }
@@ -717,7 +724,6 @@
       ctx.save();
       ctx.translate(f.x, f.y);
 
-      // Sombra en el suelo
       ctx.fillStyle = 'rgba(0,0,0,0.4)';
       ctx.beginPath();
       ctx.ellipse(0, 4, 38, 10, 0, 0, Math.PI * 2);
@@ -725,14 +731,12 @@
 
       ctx.scale(f.facing, 1);
 
-      const bob = 0; // Evita que los personajes caminen "saltando"
       const walking = Math.abs(f.vx) > 5 && f.y >= GROUND_Y - 2;
-      const walkTilt = 0;
       const punchOffset = f.attackTimer > 0 ? 12 : 0;
 
       if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
         const img = sp.sheet;
-        const rows = sp.frames; // Array de filas: 0=parado, 1=caminar, 2=piña, 3=patada, 4=salto/agachado, 5=especial, 6=daño
+        const rows = sp.frames;
         let sx, sy, sw, sh;
 
         if (rows && rows.length >= 2) {
@@ -740,12 +744,12 @@
           let frameIdx = 0;
 
           if (f.hurtTimer > 0 || f.hp <= 0) {
-            rowIdx = rows.length - 1; // Siempre la última fila (golpeado / cayéndose)
+            rowIdx = rows.length - 1;
             const rLen = rows[rowIdx].length;
             frameIdx = f.hp <= 0 ? rLen - 1 : Math.floor(t * 10) % rLen;
           } else if (f.attackTimer > 0) {
             if (f.attackType === 'special') {
-              rowIdx = Math.max(0, rows.length - 2); // Siempre la anteúltima fila (Especial real)
+              rowIdx = Math.max(0, rows.length - 2);
               const rLen = rows[rowIdx].length;
               const prog = Math.max(0, Math.min(0.99, 1 - (f.attackTimer / 0.55)));
               frameIdx = Math.floor(prog * rLen);
@@ -765,31 +769,28 @@
             const rLen = rows[rowIdx].length;
             frameIdx = f.crouching ? Math.min(1, rLen - 1) : Math.floor(t * 8) % rLen;
           } else if (walking) {
-            rowIdx = Math.min(1, rows.length - 1); // Fila 1: Caminata real (6-7 cuadros)
+            rowIdx = Math.min(1, rows.length - 1);
             frameIdx = Math.floor(t * 11) % rows[rowIdx].length;
           } else {
-            rowIdx = 0; // Fila 0: Parado
+            rowIdx = 0;
             frameIdx = Math.floor(t * 4) % rows[0].length;
           }
 
           const fr = rows[rowIdx][frameIdx];
           sx = fr.x; sy = fr.y; sw = fr.w; sh = fr.h;
         } else {
-          const g = GRIDS[gridIdx];
           const w = img.naturalWidth;
           const h = img.naturalHeight;
-          const cols = g.cols;
-          const rCount = g.rows;
-          const fw = w / cols;
-          const fh = h / rCount;
-          const poseIdx = walking ? (Math.floor(t * 8) % (cols * rCount)) : 0;
-          const col = poseIdx % cols;
-          const row = Math.floor(poseIdx / cols) % rCount;
-          sx = col * fw; sy = row * fh; sw = fw; sh = fh;
+          const fw = w / 4;
+          const fh = h / 2;
+          const poseIdx = walking ? (Math.floor(t * 8) % 8) : 0;
+          sx = (poseIdx % 4) * fw;
+          sy = (Math.floor(poseIdx / 4) % 2) * fh;
+          sw = fw;
+          sh = fh;
         }
 
         const drawH = f.crouching ? 115 : 165;
-        // Si un recorte quedó muy ancho (2 poses pegadas), toma solo la primera pose
         const safeSW = (sw / sh > 1.25) ? sh * 1.05 : sw;
         const ratio = safeSW / sh;
         const drawW = Math.min(180, drawH * ratio);
@@ -807,7 +808,6 @@
       lastTime = now;
       const t = now / 1000;
 
-      // Dibuja el escenario actual (siempre usa el stageIdx activo, nunca el anterior)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const activeBg = (stageImgs[stageIdx] && stageImgs[stageIdx].complete && stageImgs[stageIdx].naturalWidth > 0)
         ? stageImgs[stageIdx]
@@ -821,10 +821,15 @@
         g.addColorStop(1, st.bg2 || '#0f172a');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        ctx.font = 'bold 12px system-ui';
-        ctx.textAlign = 'left';
-        ctx.fillText(stageError ? `Error cargando: ${stageError}` : `Cargando: ${st.file}`, 14, canvas.height - 12);
+        // Piso del escenario de respaldo para que siempre haya profundidad visual
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(0, GROUND_Y - 12, canvas.width, canvas.height - (GROUND_Y - 12));
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y - 12);
+        ctx.lineTo(canvas.width, GROUND_Y - 12);
+        ctx.stroke();
       }
 
       if (!inMenu && p1 && p2) {
@@ -833,14 +838,12 @@
           timer = Math.max(0, timer - dt);
           if (timer <= 0) handleRoundEnd(p1.hp >= p2.hp);
 
-          // Movimiento P1
           p1.vx = (keys.right ? 260 : 0) - (keys.left ? 260 : 0);
           p1.crouching = keys.down && p1.y >= GROUND_Y - 2;
           p1.blocking = keys.block;
           if (keys.up && p1.y >= GROUND_Y - 2) p1.vy = -560;
           p1.facing = p1.x <= p2.x ? 1 : -1;
 
-          // IA simple P2
           p2.facing = p2.x >= p1.x ? -1 : 1;
           const dist = Math.abs(p1.x - p2.x);
           if (dist > 115) {
@@ -875,7 +878,6 @@
         drawFighter(p2, t);
         ctx.restore();
 
-        // Efectos de golpe y partículas
         if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
         if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
 
@@ -907,7 +909,6 @@
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
 
-        // Barras de vida y reloj
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(20, 18, 320, 22);
         ctx.fillStyle = '#38bdf8';
@@ -916,7 +917,6 @@
         ctx.font = 'bold 14px system-ui';
         ctx.textAlign = 'left';
         ctx.fillText(p1.data.name, 22, 56);
-        // Marcadores de rounds ganados P1
         for (let i = 0; i < 2; i++) {
           ctx.fillStyle = i < p1Rounds ? '#facc15' : '#334155';
           ctx.beginPath();
@@ -931,7 +931,6 @@
         ctx.fillStyle = '#fff';
         ctx.textAlign = 'right';
         ctx.fillText(p2.data.name, 778, 56);
-        // Marcadores de rounds ganados P2
         for (let i = 0; i < 2; i++) {
           ctx.fillStyle = i < p2Rounds ? '#facc15' : '#334155';
           ctx.beginPath();
@@ -964,7 +963,7 @@
       requestAnimationFrame(loop);
     }
 
-    startMatch();
+    startMatch(true);
     requestAnimationFrame(loop);
   </script>
 </body>
