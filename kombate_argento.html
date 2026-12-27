@@ -442,21 +442,16 @@
       stageBg = null;
       stageError = '';
 
-      if (stageImgs[idx] && stageImgs[idx].complete && stageImgs[idx].naturalWidth > 0) {
-        stageBg = stageImgs[idx];
-        return;
-      }
-
       const urls = [
-        `./${s.file}`,
         `${RAW_BASE}${s.file}`,
+        `./${s.file}`,
         `https://comunicacionmfgutierrez-sys.github.io/Juegos-argentos-De-Gatitos/${s.file}`
       ];
 
       let u = 0;
       const tryNext = () => {
         if (u >= urls.length) {
-          stageError = s.file;
+          stageError = `No se encontró: ${s.file}`;
           return;
         }
         stageError = '';
