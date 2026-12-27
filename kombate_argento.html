@@ -313,24 +313,41 @@
 
         const rowHasPixel = new Uint8Array(h);
         for (let y = 0; y < h; y++) {
+          let hits = 0;
           for (let x = 0; x < w; x++) {
-            if (data[(y * w + x) * 4 + 3] > 20) {
-              rowHasPixel[y] = 1;
-              break;
+            if (data[(y * w + x) * 4 + 3] > 120) {
+              hits++;
+              if (hits >= 2) { rowHasPixel[y] = 1; break; }
             }
           }
         }
 
-        const rowBands = [];
+        const rawBands = [];
         let inBand = false, start = 0;
         for (let y = 0; y < h; y++) {
           if (rowHasPixel[y] && !inBand) { inBand = true; start = y; }
           else if (!rowHasPixel[y] && inBand) {
-            if (y - start > 10) rowBands.push([start, y]);
+            if (y - start > 10) rawBands.push([start, y]);
             inBand = false;
           }
         }
-        if (inBand && h - start > 10) rowBands.push([start, h]);
+        if (inBand && h - start > 10) rawBands.push([start, h]);
+
+        // Si dos filas quedaron pegadas verticalmente (ej: salto + especial en Maradona), las parte en 2
+        const maxSingleRowH = h / 5;
+        const rowBands = [];
+        for (const [ry1, ry2] of rawBands) {
+          const bh = ry2 - ry1;
+          if (bh > maxSingleRowH) {
+            const parts = Math.max(2, Math.round(bh / (h / 7)));
+            const step = bh / parts;
+            for (let p = 0; p < parts; p++) {
+              rowBands.push([Math.round(ry1 + p * step), Math.round(ry1 + (p + 1) * step)]);
+            }
+          } else {
+            rowBands.push([ry1, ry2]);
+          }
+        }
 
         const rows = [];
         for (const [ry1, ry2] of rowBands) {
@@ -353,13 +370,13 @@
             }
           }
           if (inCol && w - cx > 10) rawFrames.push({ x: cx, y: ry1, w: w - cx, h: ry2 - ry1 });
-
-          // Une partes cercanas (ej: pelota/aura del especial separada del cuerpo)
-          // para que NUNCA salgan dos muñequitos chiquitos juntos.
+          // Une partes muy cercanas (ej: pelota/aura pegada al cuerpo)
+          // sin juntar dos poses distintas del salto o del especial.
           const rowFrames = [];
           for (const fr of rawFrames) {
             const prev = rowFrames[rowFrames.length - 1];
-            if (prev && (fr.x - (prev.x + prev.w)) < 28) {
+            const gap = prev ? (fr.x - (prev.x + prev.w)) : 999;
+            if (prev && gap < 10 && (fr.x + fr.w - prev.x) < (prev.h * 1.35)) {
               const nx2 = Math.max(prev.x + prev.w, fr.x + fr.w);
               prev.w = nx2 - prev.x;
             } else {
@@ -429,20 +446,34 @@
       const btn = document.getElementById('stageBtn');
       if (btn) btn.textContent = `ESC ${idx + 1}/${STAGES.length}: ${s.name}`;
 
-      const rawImg = new Image();
-      rawImg.onload = () => {
-        stageImgs[idx] = rawImg;
-        if (stageIdx === idx) stageBg = rawImg;
-      };
-      rawImg.onerror = () => {
-        const localImg = new Image();
-        localImg.onload = () => {
-          stageImgs[idx] = localImg;
-          if (stageIdx === idx) stageBg = localImg;
+      // Mantiene el fondo anterior mientras carga el nuevo para no quedar en negro
+      if (stageImgs[idx] && stageImgs[idx].complete && stageImgs[idx].naturalWidth > 0) {
+        stageBg = stageImgs[idx];
+        return;
+      }
+
+      const urls = [
+        `${RAW_BASE}${s.file}`,
+        `./${s.file}`,
+        `https://comunicacionmfgutierrez-sys.github.io/Juegos-argentos-De-Gatitos/${s.file}`
+      ];
+
+      let u = 0;
+      const tryNext = () => {
+        if (u >= urls.length) return;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          stageImgs[idx] = img;
+          if (stageIdx === idx) stageBg = img;
         };
-        localImg.src = `./${s.file}`;
+        img.onerror = () => {
+          u++;
+          tryNext();
+        };
+        img.src = urls[u];
       };
-      rawImg.src = `${RAW_BASE}${s.file}`;
+      tryNext();
     }
     loadStageBg(0);
 
@@ -740,11 +771,13 @@
           sx = col * fw; sy = row * fh; sw = fw; sh = fh;
         }
 
-        const ratio = sw / sh;
         const drawH = f.crouching ? 115 : 165;
+        // Si un recorte quedó muy ancho (2 poses pegadas), toma solo la primera pose
+        const safeSW = (sw / sh > 1.25) ? sh * 1.05 : sw;
+        const ratio = safeSW / sh;
         const drawW = Math.min(180, drawH * ratio);
 
-        ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2 + punchOffset, -drawH, drawW, drawH);
+        ctx.drawImage(img, sx, sy, safeSW, sh, -drawW / 2 + punchOffset, -drawH, drawW, drawH);
       } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         ctx.drawImage(sp.portrait, -dw / 2 + punchOffset, -dh, dw, dh);
       }
@@ -759,8 +792,11 @@
 
       // Dibuja el escenario actual
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (stageBg && stageBg.complete && stageBg.naturalWidth > 0) {
-        ctx.drawImage(stageBg, 0, 0, canvas.width, canvas.height);
+      const activeBg = (stageBg && stageBg.complete && stageBg.naturalWidth > 0)
+        ? stageBg
+        : (stageImgs[stageIdx] && stageImgs[stageIdx].complete && stageImgs[stageIdx].naturalWidth > 0 ? stageImgs[stageIdx] : null);
+      if (activeBg) {
+        ctx.drawImage(activeBg, 0, 0, canvas.width, canvas.height);
       } else {
         const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
         g.addColorStop(0, '#1e293b');
