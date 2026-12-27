@@ -308,25 +308,69 @@
       sheet.src = `./${f.id}_sheet.png`;
       sheet.onerror = () => { sheet.onerror = null; sheet.src = `${RAW_BASE}${f.id}_sheet.png`; };
 
-      sprites[f.id] = { portrait, sheet };
+      sprites[f.id] = { portrait, sheet, frames: null };
     });
+
+    // Detecta automáticamente los cuadros reales del spritesheet leyendo zonas transparentes
+    function getSheetFrame(sp, f, t) {
+      if (!sp.frames && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
+        const w = sp.sheet.naturalWidth;
+        const h = sp.sheet.naturalHeight;
+        // Respaldo seguro si no se puede leer píxeles por CORS
+        sp.frames = { cols: w > h * 1.4 ? 4 : (h > w * 1.3 ? 2 : 4), rows: h > w * 1.3 ? 4 : 2 };
+        try {
+          const off = document.createElement('canvas');
+          off.width = w; off.height = h;
+          const octx = off.getContext('2d');
+          octx.drawImage(sp.sheet, 0, 0);
+          const data = octx.getImageData(0, 0, w, h).data;
+          const countBands = (len, isRow) => {
+            let inBand = false, bands = 0;
+            for (let i = 0; i < len; i++) {
+              let hasAlpha = false;
+              const step = isRow ? Math.max(1, Math.floor(w / 40)) : Math.max(1, Math.floor(h / 40));
+              const inner = isRow ? w : h;
+              for (let j = 0; j < inner; j += step) {
+                const idx = isRow ? (i * w + j) * 4 + 3 : (j * w + i) * 4 + 3;
+                if (data[idx] > 40) { hasAlpha = true; break; }
+              }
+              if (hasAlpha && !inBand) { bands++; inBand = true; }
+              else if (!hasAlpha && inBand) { inBand = false; }
+            }
+            return bands;
+          };
+          const rows = countBands(h, true);
+          const cols = countBands(w, false);
+          if (cols >= 1 && cols <= 12 && rows >= 1 && rows <= 12) {
+            sp.frames = { cols, rows };
+          }
+        } catch (e) {}
+      }
+      const { cols, rows } = sp.frames || { cols: 4, rows: 2 };
+      const fw = sp.sheet.naturalWidth / cols;
+      const fh = sp.sheet.naturalHeight / rows;
+      const isMoving = Math.abs(f.vx) > 5;
+      const col = f.attackTimer > 0 ? Math.min(1, cols - 1) : (isMoving ? Math.floor(t * 8) % cols : 0);
+      const row = f.crouching ? rows - 1 : 0;
+      return { sx: col * fw, sy: row * fh, fw, fh };
+    }
 
     let stageIdx = 0;
     const stageBg = new Image();
     function loadStageBg(idx) {
-      const st = STAGES[idx % STAGES.length];
+      const s = STAGES[idx];
       const candidates = [
-        `./${st.file}`,
-        `./${st.alt}`,
-        `${RAW_BASE}${st.file}`,
-        `${RAW_BASE}${st.alt}`,
-        `${RAW_BASE}${st.file.replace('.png', '%E2%80%8B.png')}`
+        `./${s.file}`,
+        `${RAW_BASE}${s.file}`,
+        `./${s.alt}`,
+        `${RAW_BASE}${s.alt}`
       ];
-      let c = 0;
+      let i = 0;
       const tryNext = () => {
-        if (c >= candidates.length) return;
+        if (i >= candidates.length) return;
+        const src = candidates[i++];
         stageBg.onerror = tryNext;
-        stageBg.src = candidates[c++];
+        stageBg.src = src;
       };
       tryNext();
     }
@@ -352,8 +396,9 @@
         card.className = 'fighter-card' + (f.id === selectedId ? ' selected' : '');
         card.onclick = () => { selectedId = f.id; renderRoster(); };
         const img = document.createElement('img');
-        img.src = `./${f.id}.png`;
-        img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}${f.id}.png`; };
+        const pFile = f.id === 'boletero' ? 'Boletero.png' : `${f.id}.png`;
+        img.src = `./${pFile}`;
+        img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}${pFile}`; };
         const span = document.createElement('span');
         span.textContent = f.short;
         card.appendChild(img);
@@ -428,8 +473,9 @@
       document.getElementById('fatalityRow').style.display = 'none';
 
       const img = document.getElementById('p1Portrait');
-      img.src = `./${p1.id}.png`;
-      img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}${p1.id}.png`; };
+      const pFile = p1.id === 'boletero' ? 'Boletero.png' : `${p1.id}.png`;
+      img.src = `./${pFile}`;
+      img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}${pFile}`; };
       document.getElementById('p1Name').textContent = p1.data.name.toUpperCase();
       document.getElementById('p1Quote').textContent = p1.data.quote;
     }
@@ -545,19 +591,10 @@
       ctx.scale(f.facing, 1);
 
       if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
-        const sw = sp.sheet.naturalWidth;
-        const sh = sp.sheet.naturalHeight;
-        // Detección de grilla según la proporción real del sheet
-        const cols = sw >= sh ? 4 : 2;
-        const rows = sw >= sh ? 2 : 4;
-        const fw = sw / cols;
-        const fh = sh / rows;
-        const isMoving = Math.abs(f.vx) > 5;
-        const col = f.attackTimer > 0 ? 1 : (isMoving ? Math.floor(t * 8) % cols : 0);
-        const row = f.crouching ? rows - 1 : 0;
+        const { sx, sy, fw, fh } = getSheetFrame(sp, f, t);
         const drawH = f.crouching ? 120 : 165;
         const drawW = drawH * (fw / fh);
-        ctx.drawImage(sp.sheet, col * fw, row * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+        ctx.drawImage(sp.sheet, sx, sy, fw, fh, -drawW / 2, -drawH, drawW, drawH);
       } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         ctx.drawImage(sp.portrait, -dw / 2, -dh, dw, dh);
       } else {
