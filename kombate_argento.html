@@ -254,13 +254,19 @@
       <div class="section-title">2. ELEGÍ TU TORRE</div>
       <div class="towers">
         <button class="tower-btn" style="border-color:#22c55e" onclick="startTower(3,0.45,'Torre Barrial')">
-          <b style="color:#4ade80">Torre Barrial</b><small>3 peleas • Fácil</small>
+          <b style="color:#4ade80">Torre Barrial</b><small>3 peleas • Muy fácil</small>
         </button>
-        <button class="tower-btn" style="border-color:#38bdf8" onclick="startTower(5,0.75,'Torre Porteña')">
-          <b style="color:#7dd3fc">Torre Porteña</b><small>5 peleas • Normal</small>
+        <button class="tower-btn" style="border-color:#84cc16" onclick="startTower(4,0.6,'Torre Porteña')">
+          <b style="color:#bef264">Torre Porteña</b><small>4 peleas • Fácil</small>
         </button>
-        <button class="tower-btn" style="border-color:#f43f5e; grid-column: span 2;" onclick="startTower(8,1.1,'Torre Leyenda')">
-          <b style="color:#fda4af">Torre Leyenda</b><small>8 peleas • Difícil</small>
+        <button class="tower-btn" style="border-color:#38bdf8" onclick="startTower(5,0.75,'Torre Nacional')">
+          <b style="color:#7dd3fc">Torre Nacional</b><small>5 peleas • Normal</small>
+        </button>
+        <button class="tower-btn" style="border-color:#f97316" onclick="startTower(6,0.95,'Torre Federal')">
+          <b style="color:#fdba74">Torre Federal</b><small>6 peleas • Difícil</small>
+        </button>
+        <button class="tower-btn" style="border-color:#f43f5e; grid-column: span 2;" onclick="startTower(8,1.15,'Torre Leyenda')">
+          <b style="color:#fda4af">Torre Leyenda</b><small>8 peleas • Experto</small>
         </button>
       </div>
     </div>
@@ -427,28 +433,15 @@
       return img;
     });
     let stageBg = stageImgs[0];
-    // Permite probar la grilla real del sheet en vivo con un toque
-    const GRIDS = [
-      { cols: 4, rows: 2 },
-      { cols: 2, rows: 4 },
-      { cols: 4, rows: 4 },
-      { cols: 2, rows: 2 },
-      { cols: 3, rows: 3 }
-    ];
-    let gridIdx = 0;
-    function cycleGrid() {
-      gridIdx = (gridIdx + 1) % GRIDS.length;
-      const g = GRIDS[gridIdx];
-      document.getElementById('gridBtn').textContent = `GRILLA: ${g.cols}×${g.rows}`;
-    }
+    let stageError = '';
     function loadStageBg(idx) {
       const s = STAGES[idx];
       const btn = document.getElementById('stageBtn');
       if (btn) btn.textContent = `ESC ${idx + 1}/${STAGES.length}: ${s.name}`;
 
-      // Mantiene el fondo anterior mientras carga el nuevo para no quedar en negro
       if (stageImgs[idx] && stageImgs[idx].complete && stageImgs[idx].naturalWidth > 0) {
         stageBg = stageImgs[idx];
+        stageError = '';
         return;
       }
 
@@ -460,11 +453,18 @@
 
       let u = 0;
       const tryNext = () => {
-        if (u >= urls.length) return;
+        if (u >= urls.length) {
+          stageError = s.file;
+          return;
+        }
+        stageError = '';
         const img = new Image();
         img.onload = () => {
           stageImgs[idx] = img;
-          if (stageIdx === idx) stageBg = img;
+          if (stageIdx === idx) {
+            stageBg = img;
+            stageError = '';
+          }
         };
         img.onerror = () => {
           u++;
@@ -540,6 +540,7 @@
     const keys = { left: false, right: false, up: false, down: false, block: false };
 
     let p1, p2, timer = 99, matchOver = false, winnerText = '';
+    let p1Rounds = 0, p2Rounds = 0, currentRound = 1, roundBanner = '', roundBannerTimer = 0;
     let flashAlpha = 0, shakeTime = 0;
     let effects = [], particles = [];
     let audioOn = false;
@@ -559,24 +560,30 @@
         hp: 100,
         crouching: false,
         blocking: false,
+        attackType: 'punch',
         attackTimer: 0,
-        attackType: '',
         hurtTimer: 0,
         cooldown: 0
       };
     }
 
-    function startMatch() {
+    function startMatch(resetRounds = true) {
       const foeId = towerQueue.length > 0
         ? towerQueue[0]
         : FIGHTERS.find(f => f.id !== selectedId).id;
 
-      nextStage();
+      if (resetRounds) {
+        p1Rounds = 0;
+        p2Rounds = 0;
+        currentRound = 1;
+      }
       p1 = makeFighter(selectedId, 200, 1);
       p2 = makeFighter(foeId, 600, -1);
       timer = 99;
       matchOver = false;
       winnerText = '';
+      roundBanner = (p1Rounds === 1 && p2Rounds === 1) ? 'ROUND FINAL' : `ROUND ${currentRound}`;
+      roundBannerTimer = 1.4;
       effects = [];
       particles = [];
       flashAlpha = 0;
@@ -669,15 +676,29 @@
     function handleRoundEnd(playerWon) {
       matchOver = true;
       if (playerWon) {
-        winnerText = '¡GANASTE!';
-        setTimeout(() => {
-          towerQueue.shift();
-          if (towerQueue.length > 0) startMatch();
-          else openMenu();
-        }, 1400);
+        p1Rounds++;
+        if (p1Rounds >= 2) {
+          winnerText = '¡GANASTE LA PELEA!';
+          setTimeout(() => {
+            towerQueue.shift();
+            if (towerQueue.length > 0) startMatch(true);
+            else openMenu();
+          }, 1500);
+        } else {
+          winnerText = `ROUND ${currentRound} PARA VOS`;
+          currentRound++;
+          setTimeout(() => startMatch(false), 1400);
+        }
       } else {
-        winnerText = 'PERDISTE — VOLVIENDO AL MENÚ';
-        setTimeout(() => openMenu(), 1600);
+        p2Rounds++;
+        if (p2Rounds >= 2) {
+          winnerText = 'PERDISTE — VOLVIENDO AL MENÚ';
+          setTimeout(() => openMenu(), 1600);
+        } else {
+          winnerText = `ROUND ${currentRound} PARA ${p2.data.short.toUpperCase()}`;
+          currentRound++;
+          setTimeout(() => startMatch(false), 1400);
+        }
       }
     }
 
@@ -806,10 +827,11 @@
         ctx.fillStyle = 'rgba(255,255,255,0.65)';
         ctx.font = 'bold 12px system-ui';
         ctx.textAlign = 'left';
-        ctx.fillText(`Cargando: ${st.file}`, 14, canvas.height - 12);
+        ctx.fillText(stageError ? `Error cargando: ${stageError}` : `Cargando: ${st.file}`, 14, canvas.height - 12);
       }
 
       if (!inMenu && p1 && p2) {
+        if (roundBannerTimer > 0) roundBannerTimer = Math.max(0, roundBannerTimer - dt);
         if (!matchOver) {
           timer = Math.max(0, timer - dt);
           if (timer <= 0) handleRoundEnd(p1.hp >= p2.hp);
@@ -897,6 +919,13 @@
         ctx.font = 'bold 14px system-ui';
         ctx.textAlign = 'left';
         ctx.fillText(p1.data.name, 22, 56);
+        // Marcadores de rounds ganados P1
+        for (let i = 0; i < 2; i++) {
+          ctx.fillStyle = i < p1Rounds ? '#facc15' : '#334155';
+          ctx.beginPath();
+          ctx.arc(330 - i * 18, 52, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(460, 18, 320, 22);
@@ -905,11 +934,26 @@
         ctx.fillStyle = '#fff';
         ctx.textAlign = 'right';
         ctx.fillText(p2.data.name, 778, 56);
+        // Marcadores de rounds ganados P2
+        for (let i = 0; i < 2; i++) {
+          ctx.fillStyle = i < p2Rounds ? '#facc15' : '#334155';
+          ctx.beginPath();
+          ctx.arc(470 + i * 18, 52, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.fillStyle = '#facc15';
         ctx.font = '900 28px system-ui';
         ctx.textAlign = 'center';
         ctx.fillText(Math.ceil(timer), 400, 38);
+
+        if (roundBannerTimer > 0 && !winnerText) {
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.fillRect(0, 195, canvas.width, 75);
+          ctx.fillStyle = '#facc15';
+          ctx.font = '900 34px system-ui';
+          ctx.fillText(roundBanner, 400, 244);
+        }
 
         if (winnerText) {
           ctx.fillStyle = 'rgba(0,0,0,0.6)';
