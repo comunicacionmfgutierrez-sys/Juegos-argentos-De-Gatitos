@@ -581,6 +581,8 @@
         p1Rounds = 0;
         p2Rounds = 0;
         currentRound = 1;
+        stageIdx = (stageIdx + 1) % STAGES.length;
+        loadStageBg(stageIdx);
       }
       p1 = makeFighter(selectedId, 200, 1);
       p2 = makeFighter(foeId, 600, -1);
@@ -832,22 +834,44 @@
           p2.facing = p2.x < p1.x ? 1 : -1;
 
           const dist = p1.x - p2.x;
+          const absDist = Math.abs(dist);
           p2.vx = 0;
-          p2.blocking = false;
-          if (Math.abs(dist) > 105) {
-            p2.vx = Math.sign(dist) * (150 * towerDiff);
-          } else if (p2.cooldown <= 0 && Math.random() < 0.035 * towerDiff) {
-            const r = Math.random();
-            const type = r < 0.2 ? 'special' : (r < 0.55 ? 'kick' : 'punch');
-            p2.attackType = type;
-            p2.attackTimer = type === 'special' ? 0.5 : 0.26;
-            p2.cooldown = type === 'special' ? 1.15 : 0.65;
-            const dmg = type === 'special' ? 14 : (type === 'kick' ? 9 : 6);
-            const finalDmg = p1.blocking ? dmg * 0.25 : dmg;
-            p1.hp = Math.max(0, p1.hp - finalDmg);
-            p1.hurtTimer = 0.2;
-            spawnHit(p1.x, p1.y - 80, p2.data.power);
-            if (p1.hp <= 0) handleRoundEnd(false);
+
+          // Perfiles de dificultad bien diferenciados por torre
+          const getAiProfile = (d) => {
+            if (d <= 0.5)  return { speed: 95,  atk: 0.008, block: 0.00, dmg: 0.40, cd: 2.00, jump: 0.000, sp: 0.05, dodge: 0.00 }; // Barrial
+            if (d <= 0.65) return { speed: 145, atk: 0.018, block: 0.08, dmg: 0.65, cd: 1.45, jump: 0.002, sp: 0.12, dodge: 0.00 }; // Porteña
+            if (d <= 0.85) return { speed: 205, atk: 0.035, block: 0.22, dmg: 0.95, cd: 1.00, jump: 0.006, sp: 0.22, dodge: 0.01 }; // Nacional
+            if (d <= 1.05) return { speed: 270, atk: 0.062, block: 0.42, dmg: 1.30, cd: 0.68, jump: 0.014, sp: 0.34, dodge: 0.025 }; // Federal
+            return              { speed: 335, atk: 0.095, block: 0.62, dmg: 1.70, cd: 0.44, jump: 0.024, sp: 0.46, dodge: 0.04 }; // Leyenda
+          };
+          const ai = getAiProfile(towerDiff);
+
+          // Bloqueo inteligente si el jugador está atacando cerca
+          p2.blocking = (p1.attackTimer > 0 && absDist < 140 && Math.random() < ai.block);
+
+          if (!p2.blocking) {
+            if (absDist > 105) {
+              p2.vx = Math.sign(dist) * ai.speed;
+              if (ai.jump > 0 && p2.y >= GROUND_Y - 2 && Math.random() < ai.jump) {
+                p2.vy = -560;
+              }
+            } else if (p2.cooldown <= 0 && Math.random() < ai.atk) {
+              const r = Math.random();
+              const type = r < ai.sp ? 'special' : (r < 0.6 ? 'kick' : 'punch');
+              p2.attackType = type;
+              p2.attackTimer = type === 'special' ? 0.5 : 0.26;
+              p2.cooldown = (type === 'special' ? 1.05 : 0.55) * ai.cd;
+              const baseDmg = type === 'special' ? 14 : (type === 'kick' ? 9 : 6);
+              const dmg = baseDmg * ai.dmg;
+              const finalDmg = p1.blocking ? dmg * 0.25 : dmg;
+              p1.hp = Math.max(0, p1.hp - finalDmg);
+              p1.hurtTimer = 0.2;
+              spawnHit(p1.x, p1.y - 80, p2.data.power);
+              if (p1.hp <= 0) handleRoundEnd(false);
+            } else if (ai.dodge > 0 && Math.random() < ai.dodge) {
+              p2.vx = -Math.sign(dist) * (ai.speed * 0.9);
+            }
           }
 
           updateFighter(p1, dt);
