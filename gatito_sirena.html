@@ -262,7 +262,7 @@
 
 <div id="diagBox">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <strong style="color:#fde047;">DIAGNÓSTICO DE ASSETS (?v=45)</strong>
+    <strong style="color:#fde047;">DIAGNÓSTICO DE ASSETS (?v=46)</strong>
     <button class="topBtn" id="closeDiagBtn" type="button">CERRAR</button>
   </div>
   <pre id="diagText" style="white-space:pre-wrap;"></pre>
@@ -276,50 +276,23 @@
   const ctx = canvas.getContext('2d');
   const W = 960;
   const H = 540;
-  const V = '?v=45';
-  const RAW = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
+  const V = '?v=46';
 
   const ASSET_VARIANTS = {
-    player_base: [
-      'gatito_base_sheet.png',
-      'gatito_sirena_base_sheet.png',
-      'gatito_base.png'
-    ],
-    player_pu: [
-      'gatito_powerups_sheet.png',
-      'gatito_sirena_powerups_sheet.png'
-    ],
-    pu_sheet: [
-      'powerups_sheet.png',
-      'Hoja de potenciadores.png',
-      'Hoja de potenciadores.PNG',
-      'Hoja%20de%20potenciadores.png',
-      'hoja_de_potenciadores.png'
-    ],
-    pu_impulso: ['powerup_impulso.png'],
-    pu_escudo: ['powerup_escudo_coral.png'],
-    pu_estrella: ['powerup_estrella_perla.png'],
-    pu_corazon: ['powerup_corazon_vida.png'],
+    player_base: ['gatito_base_sheet.png'],
+    player_pu: ['gatito_powerups_sheet.png'],
+    pu_sheet: ['Hoja de potenciadores.png', 'Hoja%20de%20potenciadores.png', 'powerups_sheet.png'],
 
-    stage_1: ['escenario_01_arrecife_cristal.jpg', 'escenario_01_arrecife_cristal.png'],
-    stage_2: ['escenario_02_bosque_kelp.jpg', 'escenario_02_bosque_kelp.png'],
-    stage_3: ['escenario_03_barco_pirata.jpg', 'escenario_03_barco_pirata.png'],
-    stage_4: [
-      'escenario_04_ruinas_atlántida.jpg',
-      'escenario_04_ruinas_atlantida.jpg',
-      'escenario_04_ruinas_atl%C3%A1ntida.jpg',
-      'escenario_04_ruinas_atlantida.png'
-    ],
-    stage_5: ['escenario_05_cueva_hielo.jpg', 'escenario_05_cueva_hielo.png'],
-    stage_6: ['escenario_06_gruta_bioluminiscente.jpg', 'escenario_06_gruta_bioluminiscente.png'],
-    stage_7: ['escenario_07_fosa_perlas.jpg', 'escenario_07_fosa_perlas.png'],
-    stage_8: [
-      'escenario_08_fosa_volcanica.jpg',
-      'escenario_08_fosa_volcánica.jpg',
-      'escenario_08_fosa_volcanica.png'
-    ],
-    stage_9: ['escenario_09_cementerio_abismal.jpg', 'escenario_09_cementerio_abismal.png'],
-    stage_10: ['escenario_10_salon_trono.jpg', 'escenario_10_salon_trono.png'],
+    stage_1: ['escenario_01_arrecife_cristal.jpg'],
+    stage_2: ['escenario_02_bosque_kelp.jpg'],
+    stage_3: ['escenario_03_barco_pirata.jpg'],
+    stage_4: ['escenario_04_ruinas_atlantida.jpg', 'escenario_04_ruinas_atl%C3%A1ntida.jpg'],
+    stage_5: ['escenario_05_cueva_hielo.jpg'],
+    stage_6: ['escenario_06_gruta_bioluminiscente.jpg'],
+    stage_7: ['escenario_07_fosa_perlas.jpg'],
+    stage_8: ['escenario_08_fosa_volcanica.jpg'],
+    stage_9: ['escenario_09_cementerio_abismal.jpg'],
+    stage_10: ['escenario_10_salon_trono.jpg'],
 
     enemy_cangrejo: ['sheet_enemigo_cangrejo.png'],
     enemy_medusa: ['sheet_enemigo_medusa.png'],
@@ -373,10 +346,7 @@
   }
 
   Object.entries(ASSET_VARIANTS).forEach(([key, variants]) => {
-    const queue = [];
-    variants.forEach(name => queue.push(`./${name}${V}`));
-    variants.forEach(name => queue.push(`${RAW}${name}${V}`));
-
+    const queue = variants.map(name => `./${name}${V}`);
     let idx = 0;
     const tryNext = () => {
       if (idx >= queue.length) {
@@ -399,22 +369,17 @@
     tryNext();
   });
 
-  function ready(key) {
-    return !!(loaded[key] && sprites[key]);
-  }
-
+  function ready(key) { return !!(loaded[key] && sprites[key]); }
   function getSize(key) {
     const s = sprites[key];
     if (!s) return { w: 0, h: 0 };
     return { w: s.width || s.naturalWidth || 0, h: s.height || s.naturalHeight || 0 };
   }
-
   function drawFrame(key, row, col, cols, rows, dx, dy, dw, dh) {
     if (!ready(key)) return false;
     const s = sprites[key];
     const { w, h } = getSize(key);
-    const sw = w / cols;
-    const sh = h / rows;
+    const sw = w / cols, sh = h / rows;
     if (!sw || !sh) return false;
     const c = Math.max(0, Math.min(cols - 1, Math.floor(col)));
     const r = Math.max(0, Math.min(rows - 1, Math.floor(row)));
@@ -748,16 +713,11 @@
     });
 
     const puRow = { impulso: 0, escudo: 1, estrella: 2, corazon: 3 };
-    const puIcon = { impulso: 'pu_impulso', escudo: 'pu_escudo', estrella: 'pu_estrella', corazon: 'pu_corazon' };
     const puColor = { impulso: '#f472b6', escudo: '#2dd4bf', estrella: '#fde047', corazon: '#fb7185' };
     const puSym = { impulso: '⚡', escudo: '🛡', estrella: '★', corazon: '♥' };
     powerups.forEach(pu => {
       const py = pu.y + Math.sin(pu.bob) * 8;
-      let ok = drawFrame('pu_sheet', puRow[pu.type] ?? 0, Math.floor(t / 8) % 5, 5, 4, pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
-      if (!ok && ready(puIcon[pu.type])) {
-        ctx.drawImage(sprites[puIcon[pu.type]], pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
-        ok = true;
-      }
+      const ok = drawFrame('pu_sheet', puRow[pu.type] ?? 0, Math.floor(t / 8) % 5, 5, 4, pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
       if (!ok) {
         ctx.fillStyle = puColor[pu.type] || '#f472b6';
         ctx.beginPath(); ctx.arc(pu.x, py, 22, 0, Math.PI * 2); ctx.fill();
