@@ -4,981 +4,695 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kombate Argento</title>
+  <title>Kombate Argento v32</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0;
-      background: #0c0c14;
-      color: #f4f4f8;
-      font-family: system-ui, -apple-system, sans-serif;
+      background: #0d101b;
+      color: #fff;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 10px;
-    }
-    .topbar {
-      width: 100%;
-      max-width: 960px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
+      padding: 8px;
+      overflow-x: hidden;
     }
     h1 {
-      margin: 0;
+      color: #facc15;
       font-size: 1.5rem;
-      font-weight: 900;
-      color: #f5c542;
-      letter-spacing: 0.04em;
+      letter-spacing: 1px;
+      margin: 4px 0 6px;
+      text-transform: uppercase;
     }
-    .top-btns { display: flex; flex-wrap: wrap; gap: 6px; }
-    button {
-      background: #1d2038;
-      color: #f4f4f8;
-      border: 1px solid #3c416b;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-weight: 800;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    button:active { transform: scale(0.96); }
-    button.accent { border-color: #f5c542; color: #f5c542; }
-    button.fatality-btn {
-      background: #7f1d1d;
-      border-color: #ef4444;
-      color: #fef08a;
-      display: none;
-      animation: pulseFat 0.7s infinite alternate;
-    }
-    @keyframes pulseFat {
-      from { box-shadow: 0 0 6px #ef4444; }
-      to { box-shadow: 0 0 18px #f59e0b; }
-    }
-    .game-wrap {
-      width: 100%;
-      max-width: 960px;
-      background: #121426;
-      border: 2px solid #2c3158;
-      border-radius: 14px;
-      overflow: hidden;
-      position: relative;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      background: #0b0d1b;
-    }
-    .hud-quote {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 14px;
-      background: #0f1224;
-      border-top: 2px solid #f5c542;
-      min-height: 76px;
-    }
-    .hud-quote img {
-      width: 56px;
-      height: 56px;
-      border-radius: 10px;
-      border: 2px solid #f5c542;
-      object-fit: cover;
-      object-position: top;
-      background: #1e223d;
-    }
-    .quote-name { font-weight: 900; color: #f5c542; font-size: 0.95rem; }
-    .quote-text { font-size: 0.95rem; color: #e2e8f0; margin-top: 2px; }
-    .controls {
-      width: 100%;
-      max-width: 960px;
-      margin-top: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .ctrl-group {
+    .top-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       justify-content: center;
-    }
-    .ctrl-group button {
-      min-width: 52px;
-      height: 46px;
-      padding: 0 12px;
-      font-size: 0.85rem;
-    }
-    .help-text {
+      margin-bottom: 8px;
       width: 100%;
-      max-width: 960px;
-      text-align: center;
-      font-size: 0.75rem;
-      color: #94a3b8;
-      margin-top: 8px;
+      max-width: 520px;
     }
-    .overlay {
+    .btn {
+      background: #1e2438;
+      color: #fff;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-gold { border-color: #facc15; color: #facc15; }
+    .btn-red { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+
+    .game-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      aspect-ratio: 16 / 10;
+      background: #000;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .info-box {
+      width: 100%;
+      max-width: 520px;
+      margin-top: 8px;
+      background: #151a2d;
+      border: 1px solid #2b3452;
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .info-box img {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      border: 2px solid #facc15;
+      object-fit: cover;
+      background: #0d101b;
+    }
+    .info-name { color: #facc15; font-weight: 800; font-size: 0.95rem; }
+    .info-quote { color: #cbd5e1; font-size: 0.82rem; }
+
+    .controls {
+      width: 100%;
+      max-width: 520px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ctrl-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+    .ctrl-btn {
+      flex: 1;
+      background: #1e2438;
+      color: #fff;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 6px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      user-select: none;
+      touch-action: none;
+    }
+    .ctrl-btn:active { background: #334155; }
+    .hint {
+      text-align: center;
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    /* MENÚ EN PANTALLA COMPLETA CON SCROLL */
+    .menu-overlay {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at top, #1b1b36 0%, rgba(10, 12, 24, 0.98) 70%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      padding: 18px 14px 36px;
-      text-align: center;
+      background: rgba(9, 12, 22, 0.97);
       z-index: 50;
       overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .overlay h1.menu-title {
-      font-size: 1.7rem;
-      margin: 4px 0 2px;
-      color: #f5c542;
-      font-weight: 900;
-      letter-spacing: 0.05em;
-    }
-    .overlay p.menu-sub {
-      margin: 0 0 14px;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-    }
-    .overlay h2 { color: #f5c542; margin: 10px 0 8px; font-size: 1.05rem; letter-spacing: 0.04em; }
-    .roster {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(88px, 1fr));
-      gap: 8px;
-      max-width: 440px;
-      width: 100%;
-      margin-bottom: 12px;
-    }
-    .char-btn {
-      padding: 8px 6px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
-      font-size: 0.78rem;
+    }
+    .menu-overlay.hidden { display: none; }
+    .menu-card {
+      width: 100%;
+      max-width: 480px;
+      background: #14192b;
+      border: 1px solid #2b3554;
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .menu-title { color: #facc15; font-size: 1.6rem; font-weight: 900; }
+    .menu-sub { color: #cbd5e1; font-size: 0.82rem; margin: 4px 0 10px; }
+    .section-title { color: #facc15; font-size: 0.9rem; font-weight: 800; margin: 10px 0 8px; }
+
+    .roster {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .fighter-card {
+      background: #1d243b;
+      border: 2px solid #334155;
       border-radius: 12px;
-      background: #171a30;
-      border: 2px solid #2e345c;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
     }
-    .char-btn img {
-      width: 50px;
-      height: 50px;
-      border-radius: 10px;
+    .fighter-card.selected {
+      border-color: #facc15;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+    }
+    .fighter-card img {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
       object-fit: cover;
-      object-position: top;
-      background: #0c0e1a;
+      background: #0d101b;
     }
-    .char-btn.selected {
-      border-color: #f5c542;
-      background: #232a4f;
-      box-shadow: 0 0 12px rgba(245, 197, 66, 0.35);
+    .fighter-card span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.1;
     }
+
     .towers {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      max-width: 520px;
-      width: 100%;
+      margin-top: 6px;
     }
     .tower-btn {
-      padding: 11px 10px;
-      border-radius: 12px;
-      background: #1a1d35;
+      background: #1b2238;
       border: 2px solid #475569;
+      border-radius: 12px;
+      padding: 10px 8px;
+      color: #fff;
+      cursor: pointer;
+      text-align: center;
     }
-    .tower-btn small { display: block; color: #cbd5e1; font-weight: 600; margin-top: 3px; font-size: 0.72rem; }
+    .tower-btn b { display: block; font-size: 0.85rem; }
+    .tower-btn small { color: #cbd5e1; font-size: 0.72rem; }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <h1>KOMBATE ARGENTO</h1>
-    <div class="top-btns">
-      <button id="btnMenu">MENÚ</button>
-      <button id="btnStage">ESCENARIO</button>
-      <button id="btnMusic">♪ MÚSICA: OFF</button>
-      <button id="btnBack" onclick="location.href='index.html'">INICIO</button>
-    </div>
+  <h1>Kombate Argento</h1>
+
+  <div class="top-bar">
+    <button class="btn" onclick="openMenu()">MENÚ</button>
+    <button class="btn" onclick="nextStage()">ESCENARIO</button>
+    <button class="btn" id="musicBtn" onclick="toggleMusic()">♪ MÚSICA: OFF</button>
+    <button class="btn" onclick="startMatch()">INICIO</button>
   </div>
 
   <div class="game-wrap">
-    <canvas id="game" width="1280" height="720"></canvas>
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+  </div>
 
-    <!-- Menú inicial: Selección de personaje + 5 Torres -->
-    <div id="menuOverlay" class="overlay">
-      <h1 class="menu-title">KOMBATE ARGENTO</h1>
-      <p class="menu-sub">Elegí tu luchador y una de las 5 torres para pelear</p>
-      <h2>1. LUCHADORES</h2>
-      <div id="rosterGrid" class="roster"></div>
-      <h2>2. ELEGÍ TU TORRE</h2>
-      <div id="towersGrid" class="towers"></div>
-    </div>
-
-    <div class="hud-quote">
-      <img id="quoteImg" src="maradona.png" alt="Luchador" onerror="this.style.visibility='hidden'" />
-      <div>
-        <div id="quoteName" class="quote-name">KOMBATE ARGENTO</div>
-        <div id="quoteText" class="quote-text">Elegí tu luchador y una torre para empezar.</div>
-      </div>
+  <div class="info-box">
+    <img id="p1Portrait" src="./maradona.png" alt="P1" />
+    <div>
+      <div class="info-name" id="p1Name">DIEGO MARADONA</div>
+      <div class="info-quote" id="p1Quote">¡La pelota no se mancha!</div>
     </div>
   </div>
 
   <div class="controls">
-    <div class="ctrl-group">
-      <button data-key="ArrowLeft">◀</button>
-      <button data-key="ArrowDown">▼</button>
-      <button data-key="ArrowUp">▲</button>
-      <button data-key="ArrowRight">▶</button>
+    <div class="ctrl-row">
+      <button class="ctrl-btn" onpointerdown="setKey('left',true)" onpointerup="setKey('left',false)" onpointercancel="setKey('left',false)">◄</button>
+      <button class="ctrl-btn" onpointerdown="setKey('down',true)" onpointerup="setKey('down',false)" onpointercancel="setKey('down',false)">▼</button>
+      <button class="ctrl-btn" onpointerdown="setKey('up',true)" onpointerup="setKey('up',false)" onpointercancel="setKey('up',false)">▲</button>
+      <button class="ctrl-btn" onpointerdown="setKey('right',true)" onpointerup="setKey('right',false)" onpointercancel="setKey('right',false)">►</button>
     </div>
-    <div class="ctrl-group">
-      <button data-key="KeyJ">J PIÑA</button>
-      <button data-key="KeyK">K PATADA</button>
-      <button data-key="KeyL" class="accent">L ESPECIAL</button>
-      <button data-key="KeyI">I BLOQ</button>
-      <button id="btnFatality" data-key="KeyF" class="fatality-btn">F FATALITY</button>
+    <div class="ctrl-row">
+      <button class="ctrl-btn" onpointerdown="triggerAttack('punch')">J PIÑA</button>
+      <button class="ctrl-btn" onpointerdown="triggerAttack('kick')">K PATADA</button>
+      <button class="ctrl-btn btn-gold" onpointerdown="triggerAttack('special')">L ESPECIAL</button>
+      <button class="ctrl-btn" onpointerdown="setKey('block',true)" onpointerup="setKey('block',false)" onpointercancel="setKey('block',false)">I BLOQ</button>
+    </div>
+    <div class="ctrl-row" id="fatalityRow" style="display:none;">
+      <button class="ctrl-btn btn-red" onpointerdown="triggerFatality()">☠ F FATALITY</button>
     </div>
   </div>
 
-  <div class="help-text">
-    Teclado: <b>A/D o ←/→</b> Mover | <b>W/↑</b> Saltar | <b>S/↓</b> Agacharse | <b>J</b> Piña | <b>K</b> Patada | <b>L</b> Especial | <b>F</b> Fatality | <b>I</b> Bloquear
+  <div class="hint">Teclado: A/D o ←/→ Mover | W/↑ Saltar | S/↓ Agacharse | J Piña | K Patada | L Especial | F Fatality | I Bloquear</div>
+
+  <!-- MENÚ PRINCIPAL -->
+  <div class="menu-overlay" id="menuOverlay">
+    <div class="menu-card">
+      <div class="menu-title">KOMBATE ARGENTO</div>
+      <div class="menu-sub">Elegí tu luchador y una de las 5 torres para pelear</div>
+
+      <div class="section-title">1. LUCHADORES</div>
+      <div class="roster" id="rosterGrid"></div>
+
+      <div class="section-title">2. ELEGÍ TU TORRE</div>
+      <div class="towers">
+        <button class="tower-btn" style="border-color:#22c55e" onclick="startTower(3,0.45,'Torre Barrial')">
+          <b style="color:#4ade80">Torre Barrial</b><small>3 peleas • Fácil</small>
+        </button>
+        <button class="tower-btn" style="border-color:#38bdf8" onclick="startTower(4,0.65,'Torre Porteña')">
+          <b style="color:#7dd3fc">Torre Porteña</b><small>4 peleas • Normal</small>
+        </button>
+        <button class="tower-btn" style="border-color:#facc15" onclick="startTower(5,0.85,'Torre Federal')">
+          <b style="color:#fde047">Torre Federal</b><small>5 peleas • Difícil</small>
+        </button>
+        <button class="tower-btn" style="border-color:#fb923c" onclick="startTower(6,1.05,'Torre Campeón')">
+          <b style="color:#fdba74">Torre Campeón</b><small>6 peleas • Experto</small>
+        </button>
+        <button class="tower-btn" style="border-color:#f43f5e" onclick="startTower(8,1.25,'Torre Leyenda')">
+          <b style="color:#fda4af">Torre Leyenda</b><small>8 peleas • Imposible</small>
+        </button>
+      </div>
+    </div>
   </div>
 
   <script>
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-
-    const W = canvas.width;
-    const H = canvas.height;
-    const FLOOR_Y = 640;
     const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
 
-    // --- 5 TORRES BIEN DIFERENCIADAS ---
-    const TOWERS = [
-      { id: 0, name: 'Torre Barrial', fights: 3, aiSpeed: 0.72, aiAggro: 0.35, blockChance: 0.12, specialChance: 0.08, hpMult: 0.85, color: '#4ade80', desc: '3 peleas • Fácil' },
-      { id: 1, name: 'Torre Porteña', fights: 4, aiSpeed: 0.88, aiAggro: 0.48, blockChance: 0.22, specialChance: 0.14, hpMult: 1.0,  color: '#38bdf8', desc: '4 peleas • Normal' },
-      { id: 2, name: 'Torre Federal', fights: 5, aiSpeed: 1.02, aiAggro: 0.60, blockChance: 0.32, specialChance: 0.20, hpMult: 1.12, color: '#facc15', desc: '5 peleas • Difícil' },
-      { id: 3, name: 'Torre Campeón', fights: 6, aiSpeed: 1.15, aiAggro: 0.72, blockChance: 0.42, specialChance: 0.28, hpMult: 1.25, color: '#fb923c', desc: '6 peleas • Experto' },
-      { id: 4, name: 'Torre Leyenda', fights: 8, aiSpeed: 1.28, aiAggro: 0.85, blockChance: 0.52, specialChance: 0.36, hpMult: 1.40, color: '#f43f5e', desc: '8 peleas • Imposible' }
-    ];
-
-    // --- 8 ESCENARIOS ---
-    const STAGES = [
-      { name: 'SHOPPING NAVIDEÑO', file: 'escenario_shopping.jpg', ground: '#3b2f2f', sky: '#18142c' },
-      { name: 'PARQUE RIVADAVIA',  file: 'escenario_parque.jpg',   ground: '#2d3b2d', sky: '#1b2b3a' },
-      { name: 'CANCHA DE FÚTBOL',  file: 'escenario_cancha.jpg',   ground: '#1f4d2e', sky: '#131d36' },
-      { name: 'OBELISCO',          file: 'escenario_obelisco.jpg', ground: '#333642', sky: '#1a1f36' },
-      { name: 'CALLE CORRIENTES',  file: 'escenario_corrientes.jpg', ground: '#2a2235', sky: '#120e24' },
-      { name: 'BARILOCHE',         file: 'escenario_bariloche.jpg', ground: '#2c3d4d', sky: '#162638' },
-      { name: 'PURMAMARCA',        file: 'escenario_purmamarca.jpg', ground: '#5c3b28', sky: '#241a33' },
-      { name: 'ESTUDIO DE TV',     file: 'escenario_estudio.jpg',  ground: '#242438', sky: '#10101e' }
-    ];
-
-    // --- 9 PERSONAJES ---
     const FIGHTERS = [
-      { id: 'maradona', name: 'Diego Maradona', img: 'maradona.png', sheet: 'maradona_sheet.png', accent: '#38bdf8', quote: '¡La pelota no se mancha!' },
-      { id: 'messi',    name: 'Lionel Messi',   img: 'messi.png',    sheet: 'messi_sheet.png',    accent: '#60a5fa', quote: '¿Qué mirás, bobo?' },
-      { id: 'susana',   name: 'Susana Giménez', img: 'susana.png',   sheet: 'susana_sheet.png',   accent: '#f472b6', quote: '¡Hola Susana!' },
-      { id: 'moria',    name: 'Moria Casán',    img: 'moria.png',    sheet: 'moria_sheet.png',    accent: '#c084fc', quote: '¡Si querés llorar, llorá!' },
-      { id: 'viale',    name: 'Mauro Viale',    img: 'viale.png',    sheet: 'viale_sheet.png',    accent: '#f59e0b', quote: '¿Usted avaló la bomba?' },
-      { id: 'samid',    name: 'Alberto Samid',  img: 'samid.png',    sheet: 'samid_sheet.png',    accent: '#fb923c', quote: '¡Usted se tiene que arrepentir!' },
-      { id: 'nomequemes', name: 'No me quemés', img: 'nomequemes.png', sheet: 'nomequemes_sheet.png', accent: '#facc15', quote: '¡No me quemés!' },
-      { id: 'enpedo',   name: 'El En Pedo',     img: 'enpedo.png',   sheet: 'enpedo_sheet.png',   accent: '#4ade80', quote: '¡No tomo más!' },
-      { id: 'boletero', name: 'El Boletero',    img: 'boletero.png', sheet: 'boletero_sheet.png', accent: '#94a3b8', quote: '¡Pasaje, maestro!' }
+      { id: 'maradona', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', color: '#38bdf8', power: '#38bdf8' },
+      { id: 'messi', name: 'Lionel Messi', short: 'Messi', quote: '¿Qué mirás, bobo?', color: '#60a5fa', power: '#facc15' },
+      { id: 'susana', name: 'Susana Giménez', short: 'Susana', quote: '¡Hola Susana!', color: '#f472b6', power: '#f472b6' },
+      { id: 'moria', name: 'Moria Casán', short: 'Moria', quote: '¡Si querés llorar, llorá!', color: '#c084fc', power: '#c084fc' },
+      { id: 'viale', name: 'Mauro Viale', short: 'Mauro Viale', quote: '¡Usted se tiene que arrepentir!', color: '#fbbf24', power: '#fbbf24' },
+      { id: 'samid', name: 'Alberto Samid', short: 'Alberto Samid', quote: '¡Usted avaló la bomba!', color: '#fb923c', power: '#ef4444' },
+      { id: 'nomequemes', name: 'No me quemés', short: 'No me quemés', quote: '¡No me quemés!', color: '#ef4444', power: '#f97316' },
+      { id: 'enpedo', name: 'El En Pedo', short: 'El En Pedo', quote: '¡Está todo bien, loco!', color: '#4ade80', power: '#22c55e' },
+      { id: 'boletero', name: 'El Boletero', short: 'El Boletero', quote: '¡Pasaje, maestro!', color: '#94a3b8', power: '#eab308' }
     ];
 
-    // Carga robusta de escenarios (soporta el carácter invisible %E2%80%8B en GitHub)
-    const stageImgs = {};
-    let stageIndex = 0;
+    const STAGES = [
+      { name: 'SHOPPING NAVIDEÑO', file: 'escenario_shopping.png' },
+      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.png' },
+      { name: 'OBELISCO', file: 'escenario_obelisco.png' },
+      { name: 'LA BOMBONERA', file: 'escenario_bombonera.png' },
+      { name: 'EL MONUMENTAL', file: 'escenario_monumental.png' },
+      { name: 'SUBTE D', file: 'escenario_subte.png' },
+      { name: 'CORRIENTES', file: 'escenario_corrientes.png' },
+      { name: 'RUTA 40', file: 'escenario_ruta.png' }
+    ];
 
-    function loadStageBg(st) {
-      if (stageImgs[st.file] && stageImgs[st.file].loaded) return stageImgs[st.file].img;
-      if (stageImgs[st.file] && stageImgs[st.file].loading) return null;
-
-      const entry = { img: new Image(), loaded: false, loading: true, error: false };
-      stageImgs[st.file] = entry;
-
-      const candidates = [
-        st.file,
-        '\u200B' + st.file,
-        RAW_BASE + encodeURIComponent(st.file),
-        RAW_BASE + encodeURIComponent('\u200B' + st.file)
-      ];
-      let idx = 0;
-
-      function tryNext() {
-        if (idx >= candidates.length) {
-          entry.loading = false;
-          entry.error = true;
-          return;
-        }
-        const img = new Image();
-        img.onload = () => {
-          entry.img = img;
-          entry.loaded = true;
-          entry.loading = false;
-          entry.error = false;
-        };
-        img.onerror = () => {
-          idx++;
-          tryNext();
-        };
-        img.src = candidates[idx];
-      }
-
-      tryNext();
-      return null;
-    }
-
-    // Pre-carga de retratos y spritesheets de cuerpo entero (6x2) con respaldo directo a GitHub
-    const fighterSprites = {};
+    const sprites = {};
     FIGHTERS.forEach(f => {
-      const p = new Image();
-      p.onerror = () => {
-        if (!p.dataset.fallback) {
-          p.dataset.fallback = '1';
-          p.src = RAW_BASE + encodeURIComponent(f.img);
-        }
-      };
-      p.src = f.img;
+      const portrait = new Image();
+      portrait.src = `./${f.id}.png`;
+      portrait.onerror = () => { portrait.onerror = null; portrait.src = `${RAW_BASE}${f.id}.png`; };
 
-      const s = new Image();
-      s.onerror = () => {
-        if (!s.dataset.fallback) {
-          s.dataset.fallback = '1';
-          s.src = RAW_BASE + encodeURIComponent(f.sheet);
-        }
-      };
-      s.src = f.sheet;
+      const sheet = new Image();
+      sheet.src = `./${f.id}_sheet.png`;
+      sheet.onerror = () => { sheet.onerror = null; sheet.src = `${RAW_BASE}${f.id}_sheet.png`; };
 
-      fighterSprites[f.id] = { portrait: p, sheet: s };
+      sprites[f.id] = { portrait, sheet };
     });
 
-    // --- ESTADO DEL JUEGO ---
-    let selectedFighterId = 'maradona';
-    let currentTower = TOWERS[0];
-    let towerFightIndex = 0;
-    let inMenu = true;
-    let roundTimer = 99;
-    let roundOver = false;
-    let roundEndDelay = 0;
-    let bannerText = '';
-    let bannerSub = '';
-    let flashAlpha = 0;
-    let shakeTime = 0;
-    let shakeMag = 0;
-
-    let projectiles = [];
-    let particles = [];
-    let effects = [];
-
-    let p1 = null;
-    let p2 = null;
-
-    const keys = {};
-
-    function createFighterObj(f, x, facing, isAI, hpMult = 1) {
-      return {
-        f, x, y: 0, vx: 0, vy: 0, facing, isAI,
-        hp: Math.round(100 * hpMult),
-        maxHp: Math.round(100 * hpMult),
-        energy: 40,
-        attackTimer: 0,
-        attackType: '',
-        hurtTimer: 0,
-        blocking: false,
-        crouching: false,
-        cooldownSpecial: 0,
-        hitDealt: false
+    let stageIdx = 0;
+    const stageBg = new Image();
+    function loadStageBg(idx) {
+      const st = STAGES[idx % STAGES.length];
+      const candidates = [
+        `./${st.file}`,
+        `${RAW_BASE}${st.file}`,
+        `${RAW_BASE}${st.file.replace('.png', '%E2%80%8B.png')}`
+      ];
+      let c = 0;
+      const tryNext = () => {
+        if (c >= candidates.length) return;
+        stageBg.onerror = tryNext;
+        stageBg.src = candidates[c++];
       };
+      tryNext();
+    }
+    loadStageBg(0);
+
+    function nextStage() {
+      stageIdx = (stageIdx + 1) % STAGES.length;
+      loadStageBg(stageIdx);
     }
 
-    function showQuote(f, text) {
-      document.getElementById('quoteName').textContent = f.name.toUpperCase();
-      document.getElementById('quoteText').textContent = text || f.quote;
-      const qImg = document.getElementById('quoteImg');
-      qImg.style.visibility = 'visible';
-      qImg.src = f.img;
+    // UI Menú
+    let selectedId = FIGHTERS[0].id;
+    let towerQueue = [];
+    let towerDiff = 0.65;
+    let towerName = 'Torre Porteña';
+    let inMenu = true;
+
+    const rosterGrid = document.getElementById('rosterGrid');
+    function renderRoster() {
+      rosterGrid.innerHTML = '';
+      FIGHTERS.forEach(f => {
+        const card = document.createElement('button');
+        card.className = 'fighter-card' + (f.id === selectedId ? ' selected' : '');
+        card.onclick = () => { selectedId = f.id; renderRoster(); };
+        const img = document.createElement('img');
+        img.src = `./${f.id}.png`;
+        img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}${f.id}.png`; };
+        const span = document.createElement('span');
+        span.textContent = f.short;
+        card.appendChild(img);
+        card.appendChild(span);
+        rosterGrid.appendChild(card);
+      });
     }
-
-    function spawnSparks(x, y, color, count = 14) {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 120 + Math.random() * 280;
-        particles.push({
-          x, y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 80,
-          life: 0.35 + Math.random() * 0.25,
-          maxLife: 0.6,
-          color,
-          size: 3 + Math.random() * 4
-        });
-      }
-    }
-
-    function spawnRing(x, y, color, maxR = 90) {
-      effects.push({ x, y, r: 10, maxR, color, life: 0.38, maxLife: 0.38 });
-    }
-
-    function startFight() {
-      const f1 = FIGHTERS.find(x => x.id === selectedFighterId) || FIGHTERS[0];
-      const pool = FIGHTERS.filter(x => x.id !== f1.id);
-      const f2 = pool[(towerFightIndex + Math.floor(Math.random() * pool.length)) % pool.length];
-
-      p1 = createFighterObj(f1, 300, 1, false, 1);
-      p2 = createFighterObj(f2, 980, -1, true, currentTower.hpMult);
-
-      stageIndex = (towerFightIndex + currentTower.id) % STAGES.length;
-      projectiles = [];
-      particles = [];
-      effects = [];
-      roundTimer = 99;
-      roundOver = false;
-      roundEndDelay = 0;
-      bannerText = `${currentTower.name.toUpperCase()}`;
-      bannerSub = `PELEA ${towerFightIndex + 1} DE ${currentTower.fights}`;
-      setTimeout(() => { if (!roundOver) { bannerText = ''; bannerSub = ''; } }, 1400);
-      showQuote(f1, f1.quote);
-    }
-
-    function startTower(tower) {
-      currentTower = tower;
-      towerFightIndex = 0;
-      inMenu = false;
-      document.getElementById('menuOverlay').style.display = 'none';
-      startFight();
-    }
+    renderRoster();
 
     function openMenu() {
       inMenu = true;
-      document.getElementById('btnFatality').style.display = 'none';
-      document.getElementById('menuOverlay').style.display = 'flex';
+      document.getElementById('menuOverlay').classList.remove('hidden');
     }
 
-    function triggerAttack(att, type) {
-      if (att.attackTimer > 0 || att.hurtTimer > 0 || roundOver) return;
-      att.attackType = type;
-      att.hitDealt = false;
-      if (type === 'punch') att.attackTimer = 0.24;
-      if (type === 'kick')  att.attackTimer = 0.32;
-      if (type === 'special') {
-        if (att.cooldownSpecial > 0) return;
-        att.attackTimer = 0.36;
-        att.cooldownSpecial = 1.6;
-        projectiles.push({
-          x: att.x + att.facing * 55,
-          y: 560 + att.y,
-          vx: att.facing * 720,
-          owner: att,
-          color: att.f.accent,
-          radius: 22
+    function startTower(count, diff, name) {
+      towerDiff = diff;
+      towerName = name;
+      const pool = FIGHTERS.filter(f => f.id !== selectedId).map(f => f.id);
+      towerQueue = [];
+      for (let i = 0; i < count; i++) {
+        towerQueue.push(pool[i % pool.length]);
+      }
+      inMenu = false;
+      document.getElementById('menuOverlay').classList.add('hidden');
+      startMatch();
+    }
+
+    // Estado del juego
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const GROUND_Y = 440;
+    const keys = { left: false, right: false, up: false, down: false, block: false };
+
+    let p1, p2, timer = 99, matchOver = false, winnerText = '';
+    let flashAlpha = 0, shakeTime = 0;
+    let effects = [], particles = [];
+    let audioOn = false;
+
+    function toggleMusic() {
+      audioOn = !audioOn;
+      document.getElementById('musicBtn').textContent = `♪ MÚSICA: ${audioOn ? 'ON' : 'OFF'}`;
+    }
+
+    function makeFighter(id, x, facing) {
+      const data = FIGHTERS.find(f => f.id === id) || FIGHTERS[0];
+      return {
+        id: data.id,
+        data,
+        x, y: GROUND_Y, vx: 0, vy: 0,
+        facing,
+        hp: 100,
+        crouching: false,
+        blocking: false,
+        attackTimer: 0,
+        attackType: '',
+        hurtTimer: 0,
+        cooldown: 0
+      };
+    }
+
+    function startMatch() {
+      const foeId = towerQueue.length > 0 ? towerQueue[0] : FIGHTERS.find(f => f.id !== selectedId).id;
+      p1 = makeFighter(selectedId, 200, 1);
+      p2 = makeFighter(foeId, 600, -1);
+      timer = 99;
+      matchOver = false;
+      winnerText = '';
+      effects = [];
+      particles = [];
+      flashAlpha = 0;
+      shakeTime = 0;
+      document.getElementById('fatalityRow').style.display = 'none';
+
+      const img = document.getElementById('p1Portrait');
+      img.src = `./${p1.id}.png`;
+      img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}${p1.id}.png`; };
+      document.getElementById('p1Name').textContent = p1.data.name.toUpperCase();
+      document.getElementById('p1Quote').textContent = p1.data.quote;
+    }
+
+    function setKey(k, val) { keys[k] = val; }
+
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'a' || k === 'arrowleft') keys.left = true;
+      if (k === 'd' || k === 'arrowright') keys.right = true;
+      if (k === 'w' || k === 'arrowup') keys.up = true;
+      if (k === 's' || k === 'arrowdown') keys.down = true;
+      if (k === 'i') keys.block = true;
+      if (k === 'j') triggerAttack('punch');
+      if (k === 'k') triggerAttack('kick');
+      if (k === 'l') triggerAttack('special');
+      if (k === 'f') triggerFatality();
+    });
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'a' || k === 'arrowleft') keys.left = false;
+      if (k === 'd' || k === 'arrowright') keys.right = false;
+      if (k === 'w' || k === 'arrowup') keys.up = false;
+      if (k === 's' || k === 'arrowdown') keys.down = false;
+      if (k === 'i') keys.block = false;
+    });
+
+    function spawnHit(x, y, color) {
+      effects.push({ x, y, r: 10, maxR: 70, life: 0.25, color });
+      for (let i = 0; i < 10; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 320,
+          vy: (Math.random() - 0.8) * 280,
+          life: 0.35,
+          color
         });
-        spawnRing(att.x + att.facing * 50, 560 + att.y, att.f.accent, 65);
-        showQuote(att.f, att.f.quote);
+      }
+      shakeTime = 0.14;
+      flashAlpha = 0.25;
+    }
+
+    function triggerAttack(type) {
+      if (inMenu || matchOver || !p1 || p1.cooldown > 0) return;
+      p1.attackType = type;
+      p1.attackTimer = type === 'special' ? 0.38 : 0.22;
+      p1.cooldown = type === 'special' ? 0.7 : 0.32;
+      const range = type === 'special' ? 230 : 120;
+      const dmg = type === 'special' ? 18 : (type === 'kick' ? 11 : 8);
+      if (Math.abs(p1.x - p2.x) < range) {
+        const finalDmg = p2.blocking ? dmg * 0.25 : dmg;
+        p2.hp = Math.max(0, p2.hp - finalDmg);
+        p2.hurtTimer = 0.22;
+        spawnHit(p2.x, p2.y - 80, p1.data.power);
+        if (p2.hp <= 0) handleRoundEnd(true);
+      } else if (type === 'special') {
+        effects.push({ x: p1.x + p1.facing * 120, y: p1.y - 80, r: 12, maxR: 90, life: 0.28, color: p1.data.power });
       }
     }
 
     function triggerFatality() {
-      if (inMenu || roundOver || !p2) return;
-      if (p2.hp > p2.maxHp * 0.25) return;
+      if (inMenu || matchOver || !p2 || p2.hp > 20) return;
       p2.hp = 0;
-      p2.hurtTimer = 1.2;
-      flashAlpha = 0.8;
-      shakeTime = 0.35;
-      shakeMag = 8;
-      bannerText = 'FATALITY!';
-      bannerSub = `${p1.f.name.toUpperCase()} DESTRUYE A ${p2.f.name.toUpperCase()}`;
-      spawnRing(p2.x, 560 + p2.y, '#ef4444', 180);
-      spawnRing(p2.x, 560 + p2.y, '#f5c542', 120);
-      spawnSparks(p2.x, 560 + p2.y, '#f5c542', 36);
-      spawnSparks(p2.x, 560 + p2.y, '#ef4444', 28);
-      roundOver = true;
-      roundEndDelay = 2.4;
-      document.getElementById('btnFatality').style.display = 'none';
+      spawnHit(p2.x, p2.y - 80, '#ef4444');
+      winnerText = '¡FATALITY! GANASTE';
+      matchOver = true;
+      setTimeout(() => {
+        towerQueue.shift();
+        if (towerQueue.length > 0) startMatch();
+        else openMenu();
+      }, 1500);
     }
 
-    function updateFighter(f, other, dt) {
-      if (f.attackTimer > 0) f.attackTimer = Math.max(0, f.attackTimer - dt);
-      if (f.hurtTimer > 0) f.hurtTimer = Math.max(0, f.hurtTimer - dt);
-      if (f.cooldownSpecial > 0) f.cooldownSpecial = Math.max(0, f.cooldownSpecial - dt);
-
-      f.facing = f.x <= other.x ? 1 : -1;
-
-      if (!f.isAI && !roundOver) {
-        const speed = 390;
-        f.blocking = !!keys['KeyI'];
-        f.crouching = !!(keys['ArrowDown'] || keys['KeyS']);
-        f.vx = 0;
-        if (!f.blocking && f.hurtTimer <= 0 && !f.crouching) {
-          if (keys['ArrowLeft'] || keys['KeyA']) f.vx = -speed;
-          if (keys['ArrowRight'] || keys['KeyD']) f.vx = speed;
-        }
-        if ((keys['ArrowUp'] || keys['KeyW']) && f.y === 0 && !f.blocking) {
-          f.vy = -760;
-        }
-        if (keys['KeyJ']) triggerAttack(f, 'punch');
-        if (keys['KeyK']) triggerAttack(f, 'kick');
-        if (keys['KeyL']) triggerAttack(f, 'special');
-        if (keys['KeyF']) triggerFatality();
-      } else if (f.isAI && !roundOver && f.hurtTimer <= 0) {
-        const dist = Math.abs(other.x - f.x);
-        const speed = 280 * currentTower.aiSpeed;
-        f.blocking = dist < 130 && other.attackTimer > 0 && Math.random() < currentTower.blockChance;
-        f.vx = 0;
-        if (!f.blocking) {
-          if (dist > 115) {
-            f.vx = f.facing * speed;
-          } else if (Math.random() < currentTower.aiAggro * dt * 5) {
-            triggerAttack(f, Math.random() < 0.5 ? 'punch' : 'kick');
-          }
-          if (dist > 220 && f.cooldownSpecial <= 0 && Math.random() < currentTower.specialChance * dt * 2) {
-            triggerAttack(f, 'special');
-          }
-        }
+    function handleRoundEnd(playerWon) {
+      matchOver = true;
+      if (playerWon) {
+        winnerText = '¡GANASTE!';
+        setTimeout(() => {
+          towerQueue.shift();
+          if (towerQueue.length > 0) startMatch();
+          else openMenu();
+        }, 1400);
       } else {
-        f.vx = 0;
+        winnerText = 'PERDISTE — VOLVIENDO AL MENÚ';
+        setTimeout(() => openMenu(), 1600);
       }
+    }
 
-      // Física vertical
-      f.vy += 1950 * dt;
+    function updateFighter(f, dt) {
+      if (f.attackTimer > 0) f.attackTimer -= dt;
+      if (f.hurtTimer > 0) f.hurtTimer -= dt;
+      if (f.cooldown > 0) f.cooldown -= dt;
+      f.vy += 1200 * dt;
       f.y += f.vy * dt;
-      if (f.y > 0) { f.y = 0; f.vy = 0; }
-
-      // Movimiento horizontal y límites
-      f.x += f.vx * dt;
-      f.x = Math.max(70, Math.min(W - 70, f.x));
-
-      // Golpe cuerpo a cuerpo
-      if (f.attackTimer > 0 && !f.hitDealt && (f.attackType === 'punch' || f.attackType === 'kick')) {
-        const dist = Math.abs(f.x - other.x);
-        const reach = f.attackType === 'kick' ? 125 : 105;
-        if (dist < reach && Math.abs(f.y - other.y) < 120) {
-          f.hitDealt = true;
-          const dmg = f.attackType === 'kick' ? 11 : 7;
-          other.hp = Math.max(0, other.hp - (other.blocking ? dmg * 0.25 : dmg));
-          if (!other.blocking) {
-            other.hurtTimer = 0.2;
-            other.x = Math.max(70, Math.min(W - 70, other.x + f.facing * 26));
-            shakeTime = 0.08;
-            shakeMag = f.attackType === 'kick' ? 3 : 2;
-            spawnSparks((f.x + other.x) / 2, 575 + other.y, f.f.accent, 10);
-          } else {
-            spawnSparks((f.x + other.x) / 2, 575 + other.y, '#e2e8f0', 6);
-          }
-        }
-      }
+      if (f.y >= GROUND_Y) { f.y = GROUND_Y; f.vy = 0; }
+      f.x = Math.max(55, Math.min(745, f.x + f.vx * dt));
     }
 
-    function update(dt) {
-      if (inMenu || !p1 || !p2) return;
-
-      if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
-      if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
-
-      for (let i = effects.length - 1; i >= 0; i--) {
-        const ef = effects[i];
-        ef.life -= dt;
-        ef.r += (ef.maxR - ef.r) * Math.min(1, dt * 9);
-        if (ef.life <= 0) effects.splice(i, 1);
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.life -= dt;
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += 420 * dt;
-        if (pt.life <= 0) particles.splice(i, 1);
-      }
-
-      if (!roundOver) {
-        roundTimer = Math.max(0, roundTimer - dt);
-        updateFighter(p1, p2, dt);
-        updateFighter(p2, p1, dt);
-
-        const fatBtn = document.getElementById('btnFatality');
-        fatBtn.style.display = (p2.hp > 0 && p2.hp <= p2.maxHp * 0.25) ? 'inline-block' : 'none';
-
-        for (let i = projectiles.length - 1; i >= 0; i--) {
-          const pr = projectiles[i];
-          pr.x += pr.vx * dt;
-          if (Math.random() < 0.7) {
-            particles.push({
-              x: pr.x, y: pr.y + (Math.random() - 0.5) * 18,
-              vx: -pr.vx * 0.15, vy: (Math.random() - 0.5) * 60,
-              life: 0.22, maxLife: 0.22, color: pr.color, size: 4
-            });
-          }
-          const def = pr.owner === p1 ? p2 : p1;
-          if (Math.abs(pr.x - def.x) < 55 && Math.abs(pr.y - (560 + def.y)) < 90) {
-            const dmg = def.blocking ? 5 : 18;
-            def.hp = Math.max(0, def.hp - dmg);
-            def.hurtTimer = def.blocking ? 0.1 : 0.28;
-            def.x = Math.max(70, Math.min(W - 70, def.x + Math.sign(pr.vx) * 44));
-            flashAlpha = Math.max(flashAlpha, 0.22);
-            shakeTime = 0.12;
-            shakeMag = 4;
-            spawnRing(def.x, 560 + def.y, pr.color, 95);
-            spawnSparks(def.x, 560 + def.y, '#f5c542', 20);
-            projectiles.splice(i, 1);
-            continue;
-          }
-          if (pr.x < -80 || pr.x > W + 80) projectiles.splice(i, 1);
-        }
-
-        if (p1.hp <= 0 || p2.hp <= 0 || roundTimer <= 0) {
-          roundOver = true;
-          roundEndDelay = 2.2;
-          document.getElementById('btnFatality').style.display = 'none';
-          if (p1.hp >= p2.hp) {
-            bannerText = '¡GANASTE!';
-            bannerSub = towerFightIndex + 1 < currentTower.fights ? 'Siguiente pelea...' : `¡CAMPEÓN DE ${currentTower.name.toUpperCase()}!`;
-          } else {
-            bannerText = 'DERROTA';
-            bannerSub = 'Volviendo al menú principal...';
-          }
-        }
-      } else {
-        roundEndDelay -= dt;
-        if (roundEndDelay <= 0) {
-          if (p1.hp >= p2.hp && towerFightIndex + 1 < currentTower.fights) {
-            towerFightIndex++;
-            startFight();
-          } else {
-            openMenu();
-          }
-        }
-      }
-    }
-
-    function drawFighter(f) {
-      const sp = fighterSprites[f.f.id];
-      const x = f.x;
-      const y = FLOOR_Y + f.y;
-      const t = performance.now() / 1000;
-      const isMoving = Math.abs(f.vx) > 10 && f.y === 0;
-      const bounce = isMoving ? Math.abs(Math.sin(t * 14)) * -10 : Math.sin(t * 4) * -3;
-      const lunge = f.attackTimer > 0 ? f.facing * 26 : 0;
+    function drawFighter(f, t) {
+      const sp = sprites[f.id];
+      const dw = 108;
+      const dh = f.crouching ? 102 : 148;
 
       ctx.save();
-      ctx.translate(x + lunge, y + bounce);
+      ctx.translate(f.x, f.y);
 
       // Sombra en el piso
-      ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
       ctx.beginPath();
-      ctx.ellipse(0, -f.y - bounce + 8, 56, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, 38, 10, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
 
-      // Orientación del luchador
       ctx.scale(f.facing, 1);
-      if (f.hurtTimer > 0) ctx.globalAlpha = 0.72;
-
-      const dw = f.crouching ? 175 : 165;
-      const dh = f.crouching ? 155 : 220;
 
       if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
-        // Recorte exacto de la grilla real de los spritesheets (6 columnas x 2 filas)
         const natW = sp.sheet.naturalWidth;
         const natH = sp.sheet.naturalHeight;
-        const cols = 6;
-        const rows = 2;
-        const totalFrames = cols * rows;
-        const fw = natW / cols;
+        // Solo dibuja 1 personaje de cuerpo entero (sin mostrar varios chiquitos)
+        const rows = natH > natW * 0.45 ? 2 : 1;
         const fh = natH / rows;
-
-        // Selección de cuadro según el estado del luchador
-        let frame = 0;
-        if (f.hurtTimer > 0) {
-          frame = 9;
-        } else if (f.blocking) {
-          frame = 10;
-        } else if (f.attackTimer > 0) {
-          frame = f.attackType === 'kick' ? 7 : 6;
-        } else if (f.y < 0) {
-          frame = 4;
-        } else if (isMoving) {
-          frame = Math.floor(t * 8) % 4;
-        } else {
-          frame = 0;
-        }
-
-        frame = Math.max(0, Math.min(totalFrames - 1, frame));
-        const col = frame % cols;
-        const row = Math.floor(frame / cols);
-        ctx.drawImage(sp.sheet, col * fw, row * fh, fw, fh, -dw / 2, -dh, dw, dh);
+        const fw = Math.min(fh * 0.72, natW);
+        const col = f.attackTimer > 0 ? 1 : (Math.abs(f.vx) > 10 ? Math.floor(t * 6) % 2 : 0);
+        const sx = Math.min(natW - fw, col * fw);
+        const sy = f.crouching && rows > 1 ? fh : 0;
+        ctx.drawImage(sp.sheet, sx, sy, fw, fh, -dw / 2, -dh, dw, dh);
       } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(-dw / 2, -dh, dw, dh, 20);
-        ctx.clip();
         ctx.drawImage(sp.portrait, -dw / 2, -dh, dw, dh);
-        ctx.restore();
-
-        ctx.strokeStyle = f.hurtTimer > 0 ? '#ef4444' : f.f.accent;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.roundRect(-dw / 2, -dh, dw, dh, 20);
-        ctx.stroke();
       } else {
-        ctx.fillStyle = f.f.accent;
-        ctx.fillRect(-45, -dh, 90, dh);
+        ctx.fillStyle = f.data.color;
+        ctx.fillRect(-30, -110, 60, 110);
       }
 
-      // Efecto visual de golpe (piña / patada)
-      if (f.attackTimer > 0 && (f.attackType === 'punch' || f.attackType === 'kick')) {
-        ctx.fillStyle = f.f.accent;
-        ctx.globalAlpha = 0.85;
-        ctx.beginPath();
-        if (f.attackType === 'kick') {
-          ctx.arc(dw / 2 + 24, -48, 22, 0, Math.PI * 2);
-        } else {
-          ctx.arc(dw / 2 + 18, -110, 18, 0, Math.PI * 2);
-        }
-        ctx.fill();
+      if (f.hurtTimer > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(-dw / 2, -dh, dw, dh);
       }
-
-      // Escudo de bloqueo
-      if (f.blocking) {
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 5;
-        ctx.globalAlpha = 0.9;
-        ctx.strokeRect(-dw / 2 - 8, -dh - 8, dw + 16, dh + 16);
-      }
-
       ctx.restore();
     }
 
-    function draw() {
-      ctx.save();
-      if (shakeTime > 0 && shakeMag > 0) {
-        const sx = (Math.random() - 0.5) * shakeMag * 2;
-        const sy = (Math.random() - 0.5) * shakeMag * 2;
-        ctx.translate(sx, sy);
-      }
+    let lastTime = 0;
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+      lastTime = ts;
+      const t = ts / 1000;
 
-      const st = STAGES[stageIndex];
-      const bg = loadStageBg(st);
-      if (bg) {
-        ctx.drawImage(bg, 0, 0, W, H);
-      } else {
-        ctx.fillStyle = st.sky;
-        ctx.fillRect(0, 0, W, FLOOR_Y);
-        ctx.fillStyle = st.ground;
-        ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
-      }
+      if (!inMenu && p1 && p2) {
+        if (!matchOver) {
+          timer = Math.max(0, timer - dt);
+          if (timer <= 0) handleRoundEnd(p1.hp >= p2.hp);
 
-      // Suelo sutil para contraste
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+          p1.vx = 0;
+          if (keys.left) p1.vx = -250;
+          if (keys.right) p1.vx = 250;
+          p1.crouching = keys.down;
+          p1.blocking = keys.block;
+          if (keys.up && p1.y >= GROUND_Y) p1.vy = -520;
+          p1.facing = p1.x <= p2.x ? 1 : -1;
+          p2.facing = p2.x < p1.x ? 1 : -1;
 
-      if (p1 && p2) {
-        // Anillos de poder
+          // IA rival
+          const dist = p1.x - p2.x;
+          p2.vx = Math.abs(dist) > 95 ? Math.sign(dist) * (120 + towerDiff * 70) : 0;
+          if (Math.abs(dist) < 115 && p2.cooldown <= 0 && Math.random() < 0.03 * towerDiff) {
+            p2.attackTimer = 0.25;
+            p2.cooldown = 0.9 / Math.max(0.5, towerDiff);
+            const dmg = p1.blocking ? 2.5 : 8 * Math.max(0.7, towerDiff);
+            p1.hp = Math.max(0, p1.hp - dmg);
+            p1.hurtTimer = 0.2;
+            spawnHit(p1.x, p1.y - 80, p2.data.power);
+            if (p1.hp <= 0) handleRoundEnd(false);
+          }
+
+          document.getElementById('fatalityRow').style.display = p2.hp <= 20 && p2.hp > 0 ? 'flex' : 'none';
+        }
+
+        updateFighter(p1, dt);
+        updateFighter(p2, dt);
+
+        if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+        for (let i = effects.length - 1; i >= 0; i--) {
+          const ef = effects[i];
+          ef.life -= dt;
+          ef.r += (ef.maxR - ef.r) * Math.min(1, dt * 8);
+          if (ef.life <= 0) effects.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.life -= dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 420 * dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // Dibujar
+        ctx.save();
+        if (shakeTime > 0) {
+          ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+        }
+        ctx.clearRect(0, 0, 800, 500);
+        if (stageBg.complete && stageBg.naturalWidth > 0) {
+          ctx.drawImage(stageBg, 0, 0, 800, 500);
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(0, 0, 800, 500);
+        }
+
+        drawFighter(p1, t);
+        drawFighter(p2, t);
+
         effects.forEach(ef => {
-          const alpha = Math.max(0, ef.life / ef.maxLife);
-          ctx.save();
           ctx.strokeStyle = ef.color;
-          ctx.globalAlpha = alpha;
-          ctx.lineWidth = 6 * alpha + 2;
+          ctx.lineWidth = 4;
+          ctx.globalAlpha = Math.max(0, ef.life * 3);
           ctx.beginPath();
           ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.restore();
         });
+        ctx.globalAlpha = 1;
 
-        drawFighter(p1);
-        drawFighter(p2);
-
-        // Proyectiles luminosos
-        projectiles.forEach(pr => {
-          ctx.save();
-          ctx.shadowColor = pr.color;
-          ctx.shadowBlur = 24;
-          ctx.fillStyle = pr.color;
-          ctx.beginPath();
-          ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(pr.x, pr.y, pr.radius * 0.45, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        });
-
-        // Chispas / partículas
         particles.forEach(pt => {
-          const alpha = Math.max(0, pt.life / pt.maxLife);
-          ctx.save();
-          ctx.globalAlpha = alpha;
           ctx.fillStyle = pt.color;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+          ctx.fillRect(pt.x, pt.y, 5, 5);
         });
 
-        // HUD barras de vida
-        const barW = 460;
-        const barH = 26;
-        const pad = 40;
-        const top = 28;
-
-        // P1
-        ctx.fillStyle = 'rgba(0,0,0,0.65)';
-        ctx.fillRect(pad, top, barW, barH);
-        const p1Ratio = Math.max(0, p1.hp / p1.maxHp);
+        // Barras de vida
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(20, 16, 310, 20);
+        ctx.fillRect(470, 16, 310, 20);
         ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(pad, top, barW * p1Ratio, barH);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pad, top, barW, barH);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 20px system-ui, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(p1.f.name, pad, top + barH + 24);
-
-        // P2
-        ctx.fillStyle = 'rgba(0,0,0,0.65)';
-        ctx.fillRect(W - pad - barW, top, barW, barH);
-        const p2Ratio = Math.max(0, p2.hp / p2.maxHp);
+        ctx.fillRect(20, 16, 3.1 * p1.hp, 20);
         ctx.fillStyle = '#ef4444';
-        ctx.fillRect(W - pad - barW * p2Ratio, top, barW * p2Ratio, barH);
-        ctx.strokeStyle = '#ffffff';
-        ctx.strokeRect(W - pad - barW, top, barW, barH);
+        ctx.fillRect(470 + 3.1 * (100 - p2.hp), 16, 3.1 * p2.hp, 20);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(p1.data.name, 22, 52);
         ctx.textAlign = 'right';
-        ctx.fillText(p2.f.name, W - pad, top + barH + 24);
-
-        // Timer y nombre del escenario
+        ctx.fillText(p2.data.name, 778, 52);
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#f5c542';
-        ctx.font = '900 42px system-ui, sans-serif';
-        ctx.fillText(String(Math.ceil(roundTimer)), W / 2, top + 34);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 14px system-ui, sans-serif';
-        ctx.fillText(st.name, W / 2, top + 56);
-      }
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(Math.ceil(timer), 400, 36);
+        ctx.textAlign = 'left';
 
-      // Banner central
-      if (bannerText) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-        ctx.fillRect(0, H / 2 - 75, W, 150);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = bannerText === 'FATALITY!' ? '#ef4444' : '#f5c542';
-        ctx.font = '900 64px system-ui, sans-serif';
-        ctx.fillText(bannerText, W / 2, H / 2 + 8);
-        if (bannerSub) {
-          ctx.fillStyle = '#f8fafc';
-          ctx.font = 'bold 24px system-ui, sans-serif';
-          ctx.fillText(bannerSub, W / 2, H / 2 + 48);
+        if (flashAlpha > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`;
+          ctx.fillRect(0, 0, 800, 500);
+        }
+        if (winnerText) {
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          ctx.fillRect(0, 190, 800, 90);
+          ctx.fillStyle = '#facc15';
+          ctx.font = 'bold 34px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(winnerText, 400, 245);
+          ctx.textAlign = 'left';
         }
         ctx.restore();
       }
-
-      // Flash de impacto
-      if (flashAlpha > 0) {
-        ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
-        ctx.fillRect(0, 0, W, H);
-      }
-
-      ctx.restore();
-    }
-
-    let lastTime = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      update(dt);
-      draw();
       requestAnimationFrame(loop);
     }
 
-    // --- UI DEL MENÚ ---
-    const rosterGrid = document.getElementById('rosterGrid');
-    const shortNames = {
-      maradona: 'Maradona',
-      messi: 'Messi',
-      susana: 'Susana',
-      moria: 'Moria',
-      viale: 'Mauro Viale',
-      samid: 'Samid',
-      nomequemes: 'No me quemés',
-      enpedo: 'En Pedo',
-      boletero: 'Boletero'
-    };
-
-    FIGHTERS.forEach(f => {
-      const btn = document.createElement('button');
-      btn.className = 'char-btn' + (f.id === selectedFighterId ? ' selected' : '');
-      const img = document.createElement('img');
-      img.alt = f.name;
-      img.src = f.img;
-      img.onerror = () => {
-        if (!img.dataset.fallback) {
-          img.dataset.fallback = '1';
-          img.src = RAW_BASE + encodeURIComponent(f.img);
-        } else {
-          img.onerror = null;
-          img.src = `https://placehold.co/100x100/171a30/${f.accent.replace('#', '')}?text=${encodeURIComponent(f.name.slice(0, 2).toUpperCase())}`;
-        }
-      };
-      const label = document.createElement('span');
-      label.textContent = shortNames[f.id] || f.name;
-      btn.appendChild(img);
-      btn.appendChild(label);
-      btn.onclick = () => {
-        selectedFighterId = f.id;
-        document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-      };
-      rosterGrid.appendChild(btn);
-    });
-
-    const towersGrid = document.getElementById('towersGrid');
-    TOWERS.forEach(t => {
-      const btn = document.createElement('button');
-      btn.className = 'tower-btn';
-      btn.style.borderColor = t.color;
-      btn.innerHTML = `<b style="color:${t.color}">${t.name}</b><small>${t.desc}</small>`;
-      btn.onclick = () => startTower(t);
-      towersGrid.appendChild(btn);
-    });
-
-    document.getElementById('btnMenu').onclick = openMenu;
-    document.getElementById('btnStage').onclick = () => {
-      stageIndex = (stageIndex + 1) % STAGES.length;
-    };
-
-    let musicOn = false;
-    document.getElementById('btnMusic').onclick = (e) => {
-      musicOn = !musicOn;
-      e.target.textContent = musicOn ? '♪ MÚSICA: ON' : '♪ MÚSICA: OFF';
-    };
-
-    window.addEventListener('keydown', e => { keys[e.code] = true; });
-    window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-    document.querySelectorAll('[data-key]').forEach(btn => {
-      const code = btn.getAttribute('data-key');
-      const down = e => { e.preventDefault(); keys[code] = true; if (code === 'KeyF') triggerFatality(); };
-      const up = e => { e.preventDefault(); keys[code] = false; };
-      btn.addEventListener('touchstart', down, { passive: false });
-      btn.addEventListener('touchend', up, { passive: false });
-      btn.addEventListener('mousedown', down);
-      btn.addEventListener('mouseup', up);
-      btn.addEventListener('mouseleave', up);
-    });
-
+    startMatch();
     requestAnimationFrame(loop);
   </script>
 </body>
