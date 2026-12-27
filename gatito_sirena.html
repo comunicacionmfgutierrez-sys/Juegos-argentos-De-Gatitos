@@ -78,6 +78,10 @@
     color: #67e8f9;
     border-color: #67e8f9;
   }
+  .topBtn.diag {
+    color: #f9a8d4;
+    border-color: #f9a8d4;
+  }
   #controlsBar {
     flex: 0 0 auto;
     width: 100%;
@@ -190,7 +194,7 @@
   }
   #pauseOverlay.show { display: flex; }
   .pauseCard {
-    width: min(90vw, 320px);
+    width: min(90vw, 340px);
     background: #0f172a;
     border: 3px solid #38bdf8;
     border-radius: 14px;
@@ -212,12 +216,28 @@
     cursor: pointer;
   }
   .pBtn.primary { background: #0284c7; border-color: #bae6fd; }
+  #diagBox {
+    display: none;
+    position: fixed;
+    inset: 16px;
+    z-index: 60;
+    background: rgba(2, 6, 23, 0.96);
+    border: 2px solid #f472b6;
+    border-radius: 12px;
+    padding: 16px;
+    overflow: auto;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+  #diagBox.show { display: block; }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stageWrap">
     <div class="topBtns">
+      <button class="topBtn diag" id="diagBtn" type="button">DIAG</button>
       <button class="topBtn pause" id="pauseBtn" type="button">⏸ PAUSA</button>
       <button class="topBtn" id="muteBtn" type="button">♪ ON</button>
     </div>
@@ -249,6 +269,14 @@
   </div>
 </div>
 
+<div id="diagBox">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <strong style="color:#fde047;">DIAGNÓSTICO DE ASSETS (?v=44)</strong>
+    <button class="topBtn" id="closeDiagBtn" type="button">CERRAR</button>
+  </div>
+  <pre id="diagText" style="white-space:pre-wrap;"></pre>
+</div>
+
 <script>
 (() => {
   'use strict';
@@ -257,50 +285,78 @@
   const ctx = canvas.getContext('2d');
   const W = 960;
   const H = 540;
-  const V = '?v=42';
+  const V = '?v=44';
+  const RAW = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
 
-  const ASSETS = {
-    player_base: 'gatito_base_sheet.png',
-    player_pu: 'gatito_powerups_sheet.png',
-    pu_sheet: 'powerups_sheet.png',
+  const ASSET_VARIANTS = {
+    player_base: [
+      'gatito_base_sheet.png',
+      'gatito_sirena_base_sheet.png',
+      'gatito_base.png'
+    ],
+    player_pu: [
+      'gatito_powerups_sheet.png',
+      'gatito_sirena_powerups_sheet.png'
+    ],
+    pu_sheet: [
+      'powerups_sheet.png',
+      'Hoja de potenciadores.png',
+      'Hoja de potenciadores.PNG',
+      'Hoja%20de%20potenciadores.png',
+      'hoja_de_potenciadores.png'
+    ],
+    pu_impulso: ['powerup_impulso.png'],
+    pu_escudo: ['powerup_escudo_coral.png'],
+    pu_estrella: ['powerup_estrella_perla.png'],
+    pu_corazon: ['powerup_corazon_vida.png'],
 
-    stage_1: 'escenario_01_arrecife_cristal.jpg',
-    stage_2: 'escenario_02_bosque_kelp.jpg',
-    stage_3: 'escenario_03_barco_pirata.jpg',
-    stage_4: 'escenario_04_ruinas_atl%C3%A1ntida.jpg',
-    stage_5: 'escenario_05_cueva_hielo.jpg',
-    stage_6: 'escenario_06_gruta_bioluminiscente.jpg',
-    stage_7: 'escenario_07_fosa_perlas.jpg',
-    stage_8: 'escenario_08_fosa_volcanica.jpg',
-    stage_9: 'escenario_09_cementerio_abismal.jpg',
-    stage_10: 'escenario_10_salon_trono.jpg',
+    stage_1: ['escenario_01_arrecife_cristal.jpg', 'escenario_01_arrecife_cristal.png'],
+    stage_2: ['escenario_02_bosque_kelp.jpg', 'escenario_02_bosque_kelp.png'],
+    stage_3: ['escenario_03_barco_pirata.jpg', 'escenario_03_barco_pirata.png'],
+    stage_4: [
+      'escenario_04_ruinas_atlántida.jpg',
+      'escenario_04_ruinas_atlantida.jpg',
+      'escenario_04_ruinas_atl%C3%A1ntida.jpg',
+      'escenario_04_ruinas_atlantida.png'
+    ],
+    stage_5: ['escenario_05_cueva_hielo.jpg', 'escenario_05_cueva_hielo.png'],
+    stage_6: ['escenario_06_gruta_bioluminiscente.jpg', 'escenario_06_gruta_bioluminiscente.png'],
+    stage_7: ['escenario_07_fosa_perlas.jpg', 'escenario_07_fosa_perlas.png'],
+    stage_8: [
+      'escenario_08_fosa_volcanica.jpg',
+      'escenario_08_fosa_volcánica.jpg',
+      'escenario_08_fosa_volcanica.png'
+    ],
+    stage_9: ['escenario_09_cementerio_abismal.jpg', 'escenario_09_cementerio_abismal.png'],
+    stage_10: ['escenario_10_salon_trono.jpg', 'escenario_10_salon_trono.png'],
 
-    enemy_cangrejo: 'sheet_enemigo_cangrejo.png',
-    enemy_medusa: 'sheet_enemigo_medusa.png',
-    enemy_pez_globo: 'sheet_enemigo_pez_globo.png',
-    enemy_erizo: 'sheet_enemigo_erizo.png',
-    enemy_anguila: 'sheet_enemigo_anguila_electrica.png',
-    enemy_morena: 'sheet_enemigo_morena.png',
-    enemy_rape: 'sheet_enemigo_rape.png',
-    enemy_mecanico: 'sheet_enemigo_pez_mecanico.png',
+    enemy_cangrejo: ['sheet_enemigo_cangrejo.png'],
+    enemy_medusa: ['sheet_enemigo_medusa.png'],
+    enemy_pez_globo: ['sheet_enemigo_pez_globo.png'],
+    enemy_erizo: ['sheet_enemigo_erizo.png'],
+    enemy_anguila: ['sheet_enemigo_anguila_electrica.png'],
+    enemy_morena: ['sheet_enemigo_morena.png'],
+    enemy_rape: ['sheet_enemigo_rape.png'],
+    enemy_mecanico: ['sheet_enemigo_pez_mecanico.png'],
 
-    boss_cangrejo_rey: 'sheet_jefe_cangrejo_rey.png',
-    boss_serpiente_electrica: 'sheet_jefe_serpiente_electrica.png',
-    boss_capitan_pez_globo: 'sheet_jefe_capitan_pez_globo.png',
-    boss_medusa_cristal: 'sheet_jefe_medusa_cristal.png',
-    boss_narval_hielo: 'sheet_jefe_narval_hielo.png',
-    boss_mantarraya_abisal: 'sheet_jefe_mantarraya_abisal.png',
-    boss_ostra_ancestral: 'sheet_jefe_ostra_ancestral.png',
-    boss_erizo_magma: 'sheet_jefe_erizo_magma.png',
-    boss_leviatan_oseo: 'sheet_jefe_leviatan_oseo.png',
-    boss_emperador_cefalopodo: 'sheet_jefe_emperador_cefalopodo.png',
-    boss_senor_tiburon: 'sheet_jefe_senor_tiburon.png'
+    boss_cangrejo_rey: ['sheet_jefe_cangrejo_rey.png'],
+    boss_serpiente_electrica: ['sheet_jefe_serpiente_electrica.png'],
+    boss_capitan_pez_globo: ['sheet_jefe_capitan_pez_globo.png'],
+    boss_medusa_cristal: ['sheet_jefe_medusa_cristal.png'],
+    boss_narval_hielo: ['sheet_jefe_narval_hielo.png'],
+    boss_mantarraya_abisal: ['sheet_jefe_mantarraya_abisal.png'],
+    boss_ostra_ancestral: ['sheet_jefe_ostra_ancestral.png'],
+    boss_erizo_magma: ['sheet_jefe_erizo_magma.png'],
+    boss_leviatan_oseo: ['sheet_jefe_leviatan_oseo.png'],
+    boss_emperador_cefalopodo: ['sheet_jefe_emperador_cefalopodo.png'],
+    boss_senor_tiburon: ['sheet_jefe_senor_tiburon.png']
   };
 
   const sprites = {};
   const loaded = {};
+  const resolvedUrl = {};
   let doneCount = 0;
-  const totalCount = Object.keys(ASSETS).length;
+  const totalCount = Object.keys(ASSET_VARIANTS).length;
 
   function keyOutWhite(img) {
     try {
@@ -325,18 +381,31 @@
     }
   }
 
-  Object.entries(ASSETS).forEach(([key, file]) => {
+  Object.entries(ASSET_VARIANTS).forEach(([key, variants]) => {
+    const queue = [];
+    variants.forEach(name => queue.push(`./${name}${V}`));
+    variants.forEach(name => queue.push(`${RAW}${name}${V}`));
+
+    let idx = 0;
     const img = new Image();
-    img.onload = () => {
-      sprites[key] = key.startsWith('stage_') ? img : keyOutWhite(img);
-      loaded[key] = true;
-      doneCount++;
+    const tryNext = () => {
+      if (idx >= queue.length) {
+        loaded[key] = false;
+        resolvedUrl[key] = 'FAIL';
+        doneCount++;
+        return;
+      }
+      const url = queue[idx++];
+      img.onload = () => {
+        sprites[key] = key.startsWith('stage_') ? img : keyOutWhite(img);
+        loaded[key] = true;
+        resolvedUrl[key] = url;
+        doneCount++;
+      };
+      img.onerror = tryNext;
+      img.src = url;
     };
-    img.onerror = () => {
-      loaded[key] = false;
-      doneCount++;
-    };
-    img.src = `./${file}${V}`;
+    tryNext();
   });
 
   function ready(key) {
@@ -374,6 +443,18 @@
     { name: 'CEMENTERIO ABISMAL', stage: 'stage_9', enemies: ['rape', 'mecanico'], boss: 'boss_leviatan_oseo', bossName: 'LEVIATÁN ÓSEO', tint: '#64748b' },
     { name: 'SALÓN DEL TRONO', stage: 'stage_10', enemies: ['anguila', 'rape', 'mecanico'], boss: 'boss_emperador_cefalopodo', bossName: 'EMPERADOR CEFALÓPODO', tint: '#f59e0b', bonusBoss: 'boss_senor_tiburon' }
   ];
+
+  const diagBox = document.getElementById('diagBox');
+  const diagText = document.getElementById('diagText');
+  document.getElementById('diagBtn').onclick = () => {
+    const lines = Object.keys(ASSET_VARIANTS).map(k => {
+      const sz = getSize(k);
+      return `${ready(k) ? 'OK  ' : 'FAIL'} ${k} (${sz.w}x${sz.h}) -> ${resolvedUrl[k] || 'PEND'}`;
+    });
+    diagText.textContent = lines.join('\n');
+    diagBox.classList.add('show');
+  };
+  document.getElementById('closeDiagBtn').onclick = () => diagBox.classList.remove('show');
 
   let audioCtx = null, muted = false, paused = false;
   function initAudio() {
@@ -676,11 +757,16 @@
     });
 
     const puRow = { impulso: 0, escudo: 1, estrella: 2, corazon: 3 };
+    const puIcon = { impulso: 'pu_impulso', escudo: 'pu_escudo', estrella: 'pu_estrella', corazon: 'pu_corazon' };
     const puColor = { impulso: '#f472b6', escudo: '#2dd4bf', estrella: '#fde047', corazon: '#fb7185' };
     const puSym = { impulso: '⚡', escudo: '🛡', estrella: '★', corazon: '♥' };
     powerups.forEach(pu => {
       const py = pu.y + Math.sin(pu.bob) * 8;
-      const ok = drawFrame('pu_sheet', puRow[pu.type] ?? 0, Math.floor(t / 8) % 5, 5, 4, pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
+      let ok = drawFrame('pu_sheet', puRow[pu.type] ?? 0, Math.floor(t / 8) % 5, 5, 4, pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
+      if (!ok && ready(puIcon[pu.type])) {
+        ctx.drawImage(sprites[puIcon[pu.type]], pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
+        ok = true;
+      }
       if (!ok) {
         ctx.fillStyle = puColor[pu.type] || '#f472b6';
         ctx.beginPath(); ctx.arc(pu.x, py, 22, 0, Math.PI * 2); ctx.fill();
