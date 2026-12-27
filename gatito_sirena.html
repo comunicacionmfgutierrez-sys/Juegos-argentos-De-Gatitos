@@ -280,7 +280,10 @@
   const H = 540;
 
   const ASSET_VARIANTS = {
-    player_sheet: ['gatito_sirena_sheet.png'],
+    player_sheet: ['gatito_base_sheet.png'],
+    player_powerups_sheet: ['gatito_powerups_sheet.png'],
+    pu_sheet: ['powerups_sheet.png'],
+
     stage_1: ['escenario_01_arrecife_cristal.jpg'],
     stage_2: ['escenario_02_bosque_kelp.jpg'],
     stage_3: ['escenario_03_barco_pirata.jpg'],
@@ -323,7 +326,7 @@
     pu_corazon: ['powerup_corazon_vida.png']
   };
 
-  const CACHE_BUSTER = '?v=17';
+  const CACHE_BUSTER = '?v=25';
   const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
   const images = {};
   const loadedFlags = {};
@@ -377,32 +380,29 @@
     return Object.keys(ASSET_VARIANTS).filter(k => !hasImg(k));
   }
 
-  function drawSheetFrame(key, fallbackKey, row, col, cols, rows, dx, dy, dw, dh, flipX = false) {
+  function drawSheetFrame(key, row, col, cols, rows, dx, dy, dw, dh, flipX = false) {
+    if (!hasImg(key)) return false;
+
+    const img = images[key];
+    const fw = img.naturalWidth / cols;
+    const fh = img.naturalHeight / rows;
+    if (fw <= 0 || fh <= 0) return false;
+
+    const safeCol = Math.max(0, Math.min(cols - 1, Math.floor(col)));
+    const safeRow = Math.max(0, Math.min(rows - 1, Math.floor(row)));
+    const sx = safeCol * fw;
+    const sy = safeRow * fh;
+
     ctx.save();
     if (flipX) {
       ctx.translate(dx + dw, dy);
       ctx.scale(-1, 1);
-      dx = 0;
-      dy = 0;
-    }
-
-    if (hasImg(key)) {
-      const img = images[key];
-      const fw = img.naturalWidth / cols;
-      const fh = img.naturalHeight / rows;
-      const sx = Math.max(0, Math.min(cols - 1, col)) * fw;
-      const sy = Math.max(0, Math.min(rows - 1, row)) * fh;
+      ctx.drawImage(img, sx, sy, fw, fh, 0, 0, dw, dh);
+    } else {
       ctx.drawImage(img, sx, sy, fw, fh, dx, dy, dw, dh);
-      ctx.restore();
-      return true;
-    }
-    if (fallbackKey && hasImg(fallbackKey)) {
-      ctx.drawImage(images[fallbackKey], dx, dy, dw, dh);
-      ctx.restore();
-      return true;
     }
     ctx.restore();
-    return false;
+    return true;
   }
 
   const WORLDS = [
@@ -644,7 +644,7 @@
         enemies.push({ x, y, w: 76, h: 64, type, baseY: y, phase: Math.random() * Math.PI * 2, spd: 1.1 + worldIdx * 0.12, hp: 1 });
       }
       for (let x = 760; x < ACT_LENGTH - 320; x += 620) {
-        powerups.push({ x, y: 110 + Math.random() * (H - 220), type: puTypes[Math.floor(Math.random() * puTypes.length)], size: 52, bob: Math.random() * 6 });
+        powerups.push({ x, y: 110 + Math.random() * (H - 220), type: puTypes[Math.floor(Math.random() * puTypes.length)], size: 54, bob: Math.random() * 6 });
       }
     } else {
       boss = {
@@ -654,7 +654,7 @@
         key: w.bossKey, name: w.bossName, pattern: w.bossPattern,
         cols: w.bossCols, rows: w.bossRows, isSecondForm: false
       };
-      powerups.push({ x: W * 0.45, y: H * 0.5, type: 'impulso', size: 52, bob: 0 });
+      powerups.push({ x: W * 0.45, y: H * 0.5, type: 'impulso', size: 54, bob: 0 });
     }
 
     state = 'play';
@@ -855,7 +855,7 @@
           x: W * 0.48,
           y: 130 + Math.random() * (H - 240),
           type: puTypes[Math.floor(Math.random() * puTypes.length)],
-          size: 52,
+          size: 54,
           bob: 0
         });
       }
@@ -965,31 +965,52 @@
   }
 
   function drawPlayer() {
-    let row = 1;
-    let col = Math.floor(time / 8) % 5;
+    const hasPowerup = player.shield > 0 || player.star > 0 || player.boost > 0;
+    const usePowerupsSheet = hasPowerup && hasImg('player_powerups_sheet');
+    const activeKey = usePowerupsSheet ? 'player_powerups_sheet' : 'player_sheet';
 
-    if (player.victoryTimer > 0) { row = 4; col = Math.floor(time / 10) % 4; }
-    else if (player.hurtTimer > 0) { row = 3; col = Math.floor(time / 8) % 3; }
-    else if (player.dash > 0) { row = 2; col = Math.floor(time / 4) % 5; }
-    else if (player.star > 0) { row = 7; col = Math.floor(time / 6) % 5; }
-    else if (player.shield > 0) { row = 6; col = Math.floor(time / 7) % 5; }
-    else if (Math.abs(joyVec.x) < 0.1 && Math.abs(joyVec.y) < 0.1 && !keys.ArrowLeft && !keys.ArrowRight && !keys.KeyA && !keys.KeyD) {
-      row = 0; col = Math.floor(time / 10) % 5;
+    const cols = 5;
+    const rows = 4;
+    let row = 0;
+    let col = Math.floor(time / 8) % cols;
+
+    if (usePowerupsSheet) {
+      if (player.boost > 0 || player.dash > 0) {
+        row = 0;
+        col = Math.floor(time / 5) % cols;
+      } else if (player.shield > 0) {
+        row = 1;
+        col = Math.floor(time / 8) % cols;
+      } else if (player.star > 0) {
+        row = 2;
+        col = Math.floor(time / 6) % cols;
+      } else {
+        row = 3;
+        col = Math.floor(time / 8) % cols;
+      }
+    } else {
+      if (player.victoryTimer > 0) {
+        row = 3;
+        col = Math.floor(time / 10) % cols;
+      } else if (player.hurtTimer > 0) {
+        row = 2;
+        col = Math.floor(time / 8) % cols;
+      } else if (player.dash > 0) {
+        row = 1;
+        col = Math.floor(time / 5) % cols;
+      } else {
+        row = 0;
+        col = Math.floor(time / 10) % cols;
+      }
     }
 
     ctx.save();
     if (player.inv > 0 && Math.floor(time / 4) % 2 === 0) ctx.globalAlpha = 0.45;
 
-    if (player.shield > 0) {
-      ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(player.x + player.w / 2, player.y + player.h / 2, 54, 0, Math.PI * 2); ctx.stroke();
+    let ok = drawSheetFrame(activeKey, row, col, cols, rows, player.x, player.y, player.w, player.h);
+    if (!ok && activeKey !== 'player_sheet') {
+      ok = drawSheetFrame('player_sheet', 0, col, cols, rows, player.x, player.y, player.w, player.h);
     }
-    if (player.star > 0) {
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(player.x + player.w / 2, player.y + player.h / 2, 58 + Math.sin(time * 0.25) * 4, 0, Math.PI * 2); ctx.stroke();
-    }
-
-    const ok = drawSheetFrame('player_sheet', null, row, col, 5, 8, player.x, player.y, player.w, player.h);
     if (!ok) drawFallbackCat(player.x, player.y, player.w, player.h);
     ctx.restore();
   }
@@ -998,7 +1019,7 @@
     enemies.forEach(e => {
       const key = `enemy_${e.type}`;
       const col = Math.floor((time + e.phase * 10) / 8) % 6;
-      const ok = drawSheetFrame(key, null, 0, col, 6, 3, e.x, e.y, e.w, e.h);
+      const ok = drawSheetFrame(key, 0, col, 6, 3, e.x, e.y, e.w, e.h);
       if (!ok) {
         ctx.fillStyle = '#ef4444';
         ctx.beginPath(); ctx.arc(e.x + e.w / 2, e.y + e.h / 2, 26, 0, Math.PI * 2); ctx.fill();
@@ -1007,38 +1028,42 @@
   }
 
   function drawPowerups() {
-    const map = { impulso: 'pu_impulso', escudo: 'pu_escudo', estrella: 'pu_estrella', corazon: 'pu_corazon' };
+    const rowByType = { impulso: 0, escudo: 1, estrella: 2, corazon: 3 };
+    const fallbackMap = { impulso: 'pu_impulso', escudo: 'pu_escudo', estrella: 'pu_estrella', corazon: 'pu_corazon' };
     const colors = { impulso: '#f472b6', escudo: '#2dd4bf', estrella: '#fde047', corazon: '#fb7185' };
     const labels = { impulso: '⚡', escudo: '🛡', estrella: '★', corazon: '♥' };
 
     powerups.forEach(pu => {
       const py = pu.y + Math.sin(pu.bob) * 8;
-      const key = map[pu.type];
-      if (hasImg(key)) {
-        ctx.drawImage(images[key], pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
-      } else {
-        ctx.fillStyle = colors[pu.type] || '#f472b6';
-        ctx.beginPath(); ctx.arc(pu.x, py, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#030712'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-        ctx.fillText(labels[pu.type] || '+', pu.x, py + 6);
-        ctx.textAlign = 'left';
+      const row = rowByType[pu.type] ?? 0;
+      const col = Math.floor(time / 8) % 5;
+
+      const ok = drawSheetFrame(
+        'pu_sheet',
+        row,
+        col,
+        5,
+        4,
+        pu.x - pu.size / 2,
+        py - pu.size / 2,
+        pu.size,
+        pu.size
+      );
+
+      if (!ok) {
+        const fbKey = fallbackMap[pu.type];
+        if (fbKey && hasImg(fbKey)) {
+          ctx.drawImage(images[fbKey], pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
+        } else {
+          ctx.fillStyle = colors[pu.type] || '#f472b6';
+          ctx.beginPath(); ctx.arc(pu.x, py, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#030712'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(labels[pu.type] || '+', pu.x, py + 6);
+          ctx.textAlign = 'left';
+        }
       }
     });
-  }
-
-  function pickFallbackBossKey(currentKey) {
-    const pool = [
-      'boss_serpiente_electrica',
-      'boss_medusa_cristal',
-      'boss_ostra_ancestral',
-      'boss_cangrejo_rey',
-      'boss_senor_tiburon'
-    ];
-    for (const k of pool) {
-      if (k !== currentKey && hasImg(k)) return k;
-    }
-    return null;
   }
 
   function drawBoss() {
@@ -1046,8 +1071,7 @@
     const row = boss.hit > 0 ? 2 : (boss.chargeTimer > 0 ? 1 : 0);
     const col = Math.floor(time / 12) % boss.cols;
     ctx.save();
-    const fallbackBoss = pickFallbackBossKey(boss.key);
-    const ok = drawSheetFrame(boss.key, fallbackBoss, row, col, boss.cols, boss.rows, boss.x, boss.y, boss.w, boss.h);
+    const ok = drawSheetFrame(boss.key, row, col, boss.cols, boss.rows, boss.x, boss.y, boss.w, boss.h);
     if (!ok) {
       ctx.fillStyle = '#f97316';
       ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
@@ -1102,7 +1126,7 @@
     if (state === 'title') {
       ctx.fillStyle = 'rgba(3, 7, 18, 0.62)';
       ctx.fillRect(0, 0, W, H);
-      const ok = drawSheetFrame('player_sheet', null, 0, Math.floor(time / 10) % 5, 5, 8, W / 2 - 90, 130 + Math.sin(time * 0.06) * 8, 180, 120);
+      const ok = drawSheetFrame('player_sheet', 0, Math.floor(time / 10) % 5, 5, 4, W / 2 - 90, 130 + Math.sin(time * 0.06) * 8, 180, 120);
       if (!ok) drawFallbackCat(W / 2 - 90, 130 + Math.sin(time * 0.06) * 8, 180, 120);
       ctx.fillStyle = '#fde047'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
       ctx.fillText('GATITO SIRENA: REINO SUBMARINO', W / 2, 92);
