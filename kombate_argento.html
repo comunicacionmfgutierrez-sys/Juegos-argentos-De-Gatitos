@@ -432,22 +432,24 @@
       img.src = `./${s.file}`;
       return img;
     });
-    let stageBg = stageImgs[0];
+    let stageBg = null;
     let stageError = '';
     function loadStageBg(idx) {
       const s = STAGES[idx];
       const btn = document.getElementById('stageBtn');
       if (btn) btn.textContent = `ESC ${idx + 1}/${STAGES.length}: ${s.name}`;
 
+      stageBg = null;
+      stageError = '';
+
       if (stageImgs[idx] && stageImgs[idx].complete && stageImgs[idx].naturalWidth > 0) {
         stageBg = stageImgs[idx];
-        stageError = '';
         return;
       }
 
       const urls = [
-        `${RAW_BASE}${s.file}`,
         `./${s.file}`,
+        `${RAW_BASE}${s.file}`,
         `https://comunicacionmfgutierrez-sys.github.io/Juegos-argentos-De-Gatitos/${s.file}`
       ];
 
@@ -810,11 +812,11 @@
       lastTime = now;
       const t = now / 1000;
 
-      // Dibuja el escenario actual
+      // Dibuja el escenario actual (siempre usa el stageIdx activo, nunca el anterior)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const activeBg = (stageBg && stageBg.complete && stageBg.naturalWidth > 0)
-        ? stageBg
-        : (stageImgs[stageIdx] && stageImgs[stageIdx].complete && stageImgs[stageIdx].naturalWidth > 0 ? stageImgs[stageIdx] : null);
+      const activeBg = (stageImgs[stageIdx] && stageImgs[stageIdx].complete && stageImgs[stageIdx].naturalWidth > 0)
+        ? stageImgs[stageIdx]
+        : null;
       if (activeBg) {
         ctx.drawImage(activeBg, 0, 0, canvas.width, canvas.height);
       } else {
