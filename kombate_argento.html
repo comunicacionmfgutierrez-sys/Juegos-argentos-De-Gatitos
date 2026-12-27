@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -120,7 +119,6 @@
       margin-top: 4px;
     }
 
-    /* MENÚ EN PANTALLA COMPLETA CON SCROLL */
     .menu-overlay {
       position: fixed;
       inset: 0;
@@ -206,7 +204,7 @@
     <button class="btn" onclick="openMenu()">MENÚ</button>
     <button class="btn" onclick="nextStage()">ESCENARIO</button>
     <button class="btn" id="musicBtn" onclick="toggleMusic()">♪ MÚSICA: OFF</button>
-    <button class="btn" onclick="startMatch()">INICIO</button>
+    <button class="btn" onclick="startMatch(false)">INICIO</button>
   </div>
 
   <div class="game-wrap">
@@ -241,7 +239,6 @@
 
   <div class="hint">Teclado: A/D o ←/→ Mover | W/↑ Saltar | S/↓ Agacharse | J Piña | K Patada | L Especial | F Fatality | I Bloquear</div>
 
-  <!-- MENÚ PRINCIPAL -->
   <div class="menu-overlay" id="menuOverlay">
     <div class="menu-card">
       <div class="menu-title">KOMBATE ARGENTO</div>
@@ -291,57 +288,58 @@
       { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg', alt: 'escenario_purmamarca.png' }
     ];
 
+    function loadWithFallback(imgEl, urls) {
+      let i = 0;
+      const next = () => {
+        if (i >= urls.length) return;
+        const src = urls[i++];
+        imgEl.onerror = next;
+        imgEl.src = src;
+      };
+      next();
+    }
+
     const sprites = {};
     FIGHTERS.forEach(f => {
       const portraitFile = f.id === 'boletero' ? 'Boletero.png' : `${f.id}.png`;
       const portrait = new Image();
-      portrait.src = `./${portraitFile}`;
-      portrait.onerror = () => {
-        if (f.id === 'boletero') {
-          portrait.onerror = () => { portrait.onerror = null; portrait.src = `${RAW_BASE}boletero.png`; };
-          portrait.src = `${RAW_BASE}Boletero.png`;
-        } else {
-          portrait.onerror = null;
-          portrait.src = `${RAW_BASE}${portraitFile}`;
-        }
-      };
+      portrait.crossOrigin = 'anonymous';
+      loadWithFallback(portrait, [
+        `./${portraitFile}`,
+        `${RAW_BASE}${portraitFile}`,
+        `${RAW_BASE}${f.id}.png`
+      ]);
+
       const sheet = new Image();
-      sheet.src = `./${f.id}_sheet.png`;
-      sheet.onerror = () => { sheet.onerror = null; sheet.src = `${RAW_BASE}${f.id}_sheet.png`; };
+      sheet.crossOrigin = 'anonymous';
+      loadWithFallback(sheet, [
+        `./${f.id}_sheet.png`,
+        `${RAW_BASE}${f.id}_sheet.png`
+      ]);
+
       sprites[f.id] = { portrait, sheet };
     });
 
-    // Recorte exacto y seguro: detecta un cuadro de cuerpo entero o usa el retrato
     function getSheetFrame(sp, f, t) {
       const nw = sp.sheet.naturalWidth;
       const nh = sp.sheet.naturalHeight;
-      // Muchos spritesheets vienen en proporción 4x2 (paisaje) o 2x4 (vertical)
-      let cols = 4;
-      let rows = 2;
-      if (nh > nw) {
-        cols = 2;
-        rows = 4;
-      }
+      let cols = 4, rows = 2;
+      if (nh > nw) { cols = 2; rows = 4; }
       const fw = nw / cols;
       const fh = nh / rows;
       const isMoving = Math.abs(f.vx) > 5;
-      let col = 0;
-      let row = 0;
-      if (f.attackTimer > 0) {
-        col = 1 % cols;
-        row = 0;
-      } else if (f.crouching) {
-        col = 0;
-        row = 1 % rows;
-      } else if (isMoving) {
-        col = Math.floor(t * 6) % cols;
-        row = 0;
-      }
+      let col = 0, row = 0;
+      if (f.attackTimer > 0) { col = 1 % cols; row = 0; }
+      else if (f.crouching) { col = 0; row = 1 % rows; }
+      else if (isMoving) { col = Math.floor(t * 6) % cols; row = 0; }
       return { sx: col * fw, sy: row * fh, fw, fh };
     }
 
     let stageIdx = 0;
     const stageBg = new Image();
+    stageBg.crossOrigin = 'anonymous';
+    let stageLoaded = false;
+
     function loadStageBg(idx) {
       const s = STAGES[idx];
       const candidates = [
@@ -351,22 +349,26 @@
         `${RAW_BASE}${s.alt}`
       ];
       let i = 0;
+      stageLoaded = false;
       const tryNext = () => {
         if (i >= candidates.length) return;
-        const src = candidates[i++];
-        stageBg.onerror = tryNext;
-        stageBg.src = src;
+        const probe = new Image();
+        probe.crossOrigin = 'anonymous';
+        probe.onload = () => {
+          stageBg.src = probe.src;
+          stageLoaded = true;
+        };
+        probe.onerror = tryNext;
+        probe.src = candidates[i++];
       };
       tryNext();
     }
-    loadStageBg(0);
 
     function nextStage() {
       stageIdx = (stageIdx + 1) % STAGES.length;
       loadStageBg(stageIdx);
     }
 
-    // UI Menú
     let selectedId = FIGHTERS[0].id;
     let towerQueue = [];
     let towerDiff = 0.65;
@@ -382,16 +384,7 @@
         card.onclick = () => { selectedId = f.id; renderRoster(); };
         const img = document.createElement('img');
         const pFile = f.id === 'boletero' ? 'Boletero.png' : `${f.id}.png`;
-        img.src = `./${pFile}`;
-        img.onerror = () => {
-          if (f.id === 'boletero') {
-            img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}boletero.png`; };
-            img.src = `${RAW_BASE}Boletero.png`;
-          } else {
-            img.onerror = null;
-            img.src = `${RAW_BASE}${pFile}`;
-          }
-        };
+        loadWithFallback(img, [`./${pFile}`, `${RAW_BASE}${pFile}`, `${RAW_BASE}${f.id}.png`]);
         const span = document.createElement('span');
         span.textContent = f.short;
         card.appendChild(img);
@@ -411,15 +404,12 @@
       towerName = name;
       const pool = FIGHTERS.filter(f => f.id !== selectedId).map(f => f.id);
       towerQueue = [];
-      for (let i = 0; i < count; i++) {
-        towerQueue.push(pool[i % pool.length]);
-      }
+      for (let i = 0; i < count; i++) towerQueue.push(pool[i % pool.length]);
       inMenu = false;
       document.getElementById('menuOverlay').classList.add('hidden');
-      startMatch();
+      startMatch(true);
     }
 
-    // Estado del juego
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const GROUND_Y = 440;
@@ -438,23 +428,15 @@
     function makeFighter(id, x, facing) {
       const data = FIGHTERS.find(f => f.id === id) || FIGHTERS[0];
       return {
-        id: data.id,
-        data,
-        x, y: GROUND_Y, vx: 0, vy: 0,
-        facing,
-        hp: 100,
-        crouching: false,
-        blocking: false,
-        attackTimer: 0,
-        attackType: '',
-        hurtTimer: 0,
-        cooldown: 0
+        id: data.id, data, x, y: GROUND_Y, vx: 0, vy: 0,
+        facing, hp: 100, crouching: false, blocking: false,
+        attackTimer: 0, attackType: '', hurtTimer: 0, cooldown: 0
       };
     }
 
-    function startMatch() {
+    function startMatch(advanceStage = true) {
       const foeId = towerQueue.length > 0 ? towerQueue[0] : FIGHTERS.find(f => f.id !== selectedId).id;
-      stageIdx = (stageIdx + 1) % STAGES.length;
+      if (advanceStage) stageIdx = (stageIdx + 1) % STAGES.length;
       loadStageBg(stageIdx);
       p1 = makeFighter(selectedId, 200, 1);
       p2 = makeFighter(foeId, 600, -1);
@@ -469,16 +451,7 @@
 
       const img = document.getElementById('p1Portrait');
       const pFile = p1.id === 'boletero' ? 'Boletero.png' : `${p1.id}.png`;
-      img.src = `./${pFile}`;
-      img.onerror = () => {
-        if (p1.id === 'boletero') {
-          img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}boletero.png`; };
-          img.src = `${RAW_BASE}Boletero.png`;
-        } else {
-          img.onerror = null;
-          img.src = `${RAW_BASE}${pFile}`;
-        }
-      };
+      loadWithFallback(img, [`./${pFile}`, `${RAW_BASE}${pFile}`, `${RAW_BASE}${p1.id}.png`]);
       document.getElementById('p1Name').textContent = p1.data.name.toUpperCase();
       document.getElementById('p1Quote').textContent = p1.data.quote;
     }
@@ -510,11 +483,8 @@
       effects.push({ x, y, r: 10, maxR: 70, life: 0.25, color });
       for (let i = 0; i < 10; i++) {
         particles.push({
-          x, y,
-          vx: (Math.random() - 0.5) * 320,
-          vy: (Math.random() - 0.8) * 280,
-          life: 0.35,
-          color
+          x, y, vx: (Math.random() - 0.5) * 320, vy: (Math.random() - 0.8) * 280,
+          life: 0.35, color
         });
       }
       shakeTime = 0.14;
@@ -547,7 +517,7 @@
       matchOver = true;
       setTimeout(() => {
         towerQueue.shift();
-        if (towerQueue.length > 0) startMatch();
+        if (towerQueue.length > 0) startMatch(true);
         else openMenu();
       }, 1500);
     }
@@ -558,7 +528,7 @@
         winnerText = '¡GANASTE!';
         setTimeout(() => {
           towerQueue.shift();
-          if (towerQueue.length > 0) startMatch();
+          if (towerQueue.length > 0) startMatch(true);
           else openMenu();
         }, 1400);
       } else {
@@ -574,7 +544,7 @@
       f.vy += 1200 * dt;
       f.y += f.vy * dt;
       if (f.y >= GROUND_Y) { f.y = GROUND_Y; f.vy = 0; }
-      f.x = Math.max(55, Math.min(745, f.x + f.vx * dt));
+      f.x = Math.max(65, Math.min(735, f.x + f.vx * dt));
     }
 
     function drawFighter(f, t) {
@@ -585,27 +555,32 @@
       ctx.save();
       ctx.translate(f.x, f.y);
 
-      // Sombra en el piso
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, 38, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, 34, 9, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.scale(f.facing, 1);
 
-      if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
+      const sheetOk = sp?.sheet?.complete && sp.sheet.naturalWidth >= sp.sheet.naturalHeight * 1.4;
+      const portraitOk = sp?.portrait?.complete && sp.portrait.naturalWidth > 0;
+
+      if (sheetOk) {
         const { sx, sy, fw, fh } = getSheetFrame(sp, f, t);
-        const drawH = f.crouching ? 120 : 165;
-        const drawW = drawH * (fw / fh);
-        ctx.drawImage(sp.sheet, sx, sy, fw, fh, -drawW / 2, -drawH, drawW, drawH);
-      } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
-        const drawH = f.crouching ? 95 : 125;
-        ctx.drawImage(sp.portrait, -drawH / 2, -drawH, drawH, drawH);
+        const drawH = f.crouching ? 115 : 155;
+        const drawW = Math.min(170, drawH * (fw / fh));
+        ctx.drawImage(sp.sheet, sx, sy, fw, fh, -drawW / 2, -drawH + 6, drawW, drawH);
+      } else if (portraitOk) {
+        const size = f.crouching ? 96 : 124;
+        ctx.drawImage(sp.portrait, -size / 2, -size + 6, size, size);
+      } else {
+        ctx.fillStyle = f.data.color;
+        ctx.fillRect(-35, -dh + 6, 70, dh);
       }
 
       if (f.hurtTimer > 0) {
         ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.fillRect(-dw / 2, -dh, dw, dh);
+        ctx.fillRect(-dw / 2, -dh + 6, dw, dh);
       }
       ctx.restore();
     }
@@ -630,7 +605,6 @@
           p1.facing = p1.x <= p2.x ? 1 : -1;
           p2.facing = p2.x < p1.x ? 1 : -1;
 
-          // IA rival
           const dist = p1.x - p2.x;
           p2.vx = Math.abs(dist) > 95 ? Math.sign(dist) * (120 + towerDiff * 70) : 0;
           if (Math.abs(dist) < 115 && p2.cooldown <= 0 && Math.random() < 0.03 * towerDiff) {
@@ -667,13 +641,11 @@
           if (pt.life <= 0) particles.splice(i, 1);
         }
 
-        // Dibujar
         ctx.save();
-        if (shakeTime > 0) {
-          ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-        }
+        if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
         ctx.clearRect(0, 0, 800, 500);
-        if (stageBg.complete && stageBg.naturalWidth > 0) {
+
+        if (stageLoaded && stageBg.naturalWidth > 0) {
           ctx.drawImage(stageBg, 0, 0, 800, 500);
         } else {
           const grad = ctx.createLinearGradient(0, 0, 0, 500);
@@ -703,7 +675,6 @@
           ctx.fillRect(pt.x, pt.y, 5, 5);
         });
 
-        // Barras de vida
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(20, 16, 310, 20);
         ctx.fillRect(470, 16, 310, 20);
@@ -741,7 +712,7 @@
       requestAnimationFrame(loop);
     }
 
-    startMatch();
+    startMatch(false);
     requestAnimationFrame(loop);
   </script>
 </body>
