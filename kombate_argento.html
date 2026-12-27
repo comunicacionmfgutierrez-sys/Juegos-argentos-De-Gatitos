@@ -287,21 +287,22 @@
     ];
 
     const STAGES = [
-      { name: 'SHOPPING NAVIDEÑO', file: 'escenario_shopping.png', alt: 'shopping.png' },
-      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.png', alt: 'parque.png' },
-      { name: 'OBELISCO', file: 'escenario_obelisco.png', alt: 'obelisco.png' },
-      { name: 'LA BOMBONERA', file: 'escenario_bombonera.png', alt: 'bombonera.png' },
-      { name: 'EL MONUMENTAL', file: 'escenario_monumental.png', alt: 'monumental.png' },
-      { name: 'SUBTE D', file: 'escenario_subte.png', alt: 'subte.png' },
-      { name: 'CORRIENTES', file: 'escenario_corrientes.png', alt: 'corrientes.png' },
-      { name: 'RUTA 40', file: 'escenario_ruta.png', alt: 'ruta.png' }
+      { name: 'SHOPPING NAVIDEÑO', file: 'escenario_shopping.jpg', alt: 'escenario_shopping.png' },
+      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.jpg', alt: 'escenario_parque.png' },
+      { name: 'OBELISCO', file: 'escenario_obelisco.jpg', alt: 'escenario_obelisco.png' },
+      { name: 'LA CANCHA', file: 'escenario_cancha.jpg', alt: 'escenario_cancha.png' },
+      { name: 'CORRIENTES', file: 'escenario_corrientes.jpg', alt: 'escenario_corrientes.png' },
+      { name: 'ESTUDIO DE TV', file: 'escenario_estudio.jpg', alt: 'escenario_estudio.png' },
+      { name: 'BARILOCHE', file: 'escenario_bariloche.jpg', alt: 'escenario_bariloche.png' },
+      { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg', alt: 'escenario_purmamarca.png' }
     ];
 
     const sprites = {};
     FIGHTERS.forEach(f => {
+      const portraitFile = f.id === 'boletero' ? 'Boletero.png' : `${f.id}.png`;
       const portrait = new Image();
-      portrait.src = `./${f.id}.png`;
-      portrait.onerror = () => { portrait.onerror = null; portrait.src = `${RAW_BASE}${f.id}.png`; };
+      portrait.src = `./${portraitFile}`;
+      portrait.onerror = () => { portrait.onerror = null; portrait.src = `${RAW_BASE}${portraitFile}`; };
 
       const sheet = new Image();
       sheet.src = `./${f.id}_sheet.png`;
@@ -543,7 +544,21 @@
 
       ctx.scale(f.facing, 1);
 
-      if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
+      if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
+        const sw = sp.sheet.naturalWidth;
+        const sh = sp.sheet.naturalHeight;
+        // Detección de grilla según la proporción real del sheet
+        const cols = sw >= sh ? 4 : 2;
+        const rows = sw >= sh ? 2 : 4;
+        const fw = sw / cols;
+        const fh = sh / rows;
+        const isMoving = Math.abs(f.vx) > 5;
+        const col = f.attackTimer > 0 ? 1 : (isMoving ? Math.floor(t * 8) % cols : 0);
+        const row = f.crouching ? rows - 1 : 0;
+        const drawH = f.crouching ? 120 : 165;
+        const drawW = drawH * (fw / fh);
+        ctx.drawImage(sp.sheet, col * fw, row * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+      } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         ctx.drawImage(sp.portrait, -dw / 2, -dh, dw, dh);
       } else {
         ctx.fillStyle = f.data.color;
