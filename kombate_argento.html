@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kombate Argento v32</title>
+  <title>Kombate Argento v33</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -287,14 +287,14 @@
     ];
 
     const STAGES = [
-      { name: 'SHOPPING NAVIDEÑO', file: 'escenario_shopping.png' },
-      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.png' },
-      { name: 'OBELISCO', file: 'escenario_obelisco.png' },
-      { name: 'LA BOMBONERA', file: 'escenario_bombonera.png' },
-      { name: 'EL MONUMENTAL', file: 'escenario_monumental.png' },
-      { name: 'SUBTE D', file: 'escenario_subte.png' },
-      { name: 'CORRIENTES', file: 'escenario_corrientes.png' },
-      { name: 'RUTA 40', file: 'escenario_ruta.png' }
+      { name: 'SHOPPING NAVIDEÑO', file: 'escenario_shopping.png', alt: 'shopping.png' },
+      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.png', alt: 'parque.png' },
+      { name: 'OBELISCO', file: 'escenario_obelisco.png', alt: 'obelisco.png' },
+      { name: 'LA BOMBONERA', file: 'escenario_bombonera.png', alt: 'bombonera.png' },
+      { name: 'EL MONUMENTAL', file: 'escenario_monumental.png', alt: 'monumental.png' },
+      { name: 'SUBTE D', file: 'escenario_subte.png', alt: 'subte.png' },
+      { name: 'CORRIENTES', file: 'escenario_corrientes.png', alt: 'corrientes.png' },
+      { name: 'RUTA 40', file: 'escenario_ruta.png', alt: 'ruta.png' }
     ];
 
     const sprites = {};
@@ -316,7 +316,9 @@
       const st = STAGES[idx % STAGES.length];
       const candidates = [
         `./${st.file}`,
+        `./${st.alt}`,
         `${RAW_BASE}${st.file}`,
+        `${RAW_BASE}${st.alt}`,
         `${RAW_BASE}${st.file.replace('.png', '%E2%80%8B.png')}`
       ];
       let c = 0;
@@ -544,13 +546,15 @@
       if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
         const natW = sp.sheet.naturalWidth;
         const natH = sp.sheet.naturalHeight;
-        // Solo dibuja 1 personaje de cuerpo entero (sin mostrar varios chiquitos)
-        const rows = natH > natW * 0.45 ? 2 : 1;
+        // 2 columnas x 4 filas (8 cuadros verticales)
+        const cols = 2;
+        const rows = 4;
+        const fw = natW / cols;
         const fh = natH / rows;
-        const fw = Math.min(fh * 0.72, natW);
-        const col = f.attackTimer > 0 ? 1 : (Math.abs(f.vx) > 10 ? Math.floor(t * 6) % 2 : 0);
-        const sx = Math.min(natW - fw, col * fw);
-        const sy = f.crouching && rows > 1 ? fh : 0;
+        const col = f.attackTimer > 0 ? 1 : (Math.abs(f.vx) > 10 ? Math.floor(t * 6) % cols : 0);
+        const row = f.crouching ? 3 : (f.y < GROUND_Y ? 2 : (f.attackTimer > 0 ? 1 : 0));
+        const sx = col * fw;
+        const sy = row * fh;
         ctx.drawImage(sp.sheet, sx, sy, fw, fh, -dw / 2, -dh, dw, dh);
       } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         ctx.drawImage(sp.portrait, -dw / 2, -dh, dw, dh);
