@@ -257,7 +257,7 @@
   const ctx = canvas.getContext('2d');
   const W = 960;
   const H = 540;
-  const V = '?v=40';
+  const V = '?v=41';
   const RAW = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
 
   const FILES = {
@@ -328,7 +328,9 @@
       const data = g.getImageData(0, 0, c.width, c.height);
       const d = data.data;
       for (let i = 0; i < d.length; i += 4) {
-        if (d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240) {
+        const r = d[i], gr = d[i + 1], b = d[i + 2];
+        const maxDiff = Math.max(Math.abs(r - gr), Math.abs(gr - b), Math.abs(r - b));
+        if ((r > 240 && gr > 240 && b > 240) || (r > 205 && gr > 205 && b > 205 && maxDiff < 16)) {
           d[i + 3] = 0;
         }
       }
@@ -377,15 +379,10 @@
   }
 
   function detectGrid(key, isBoss) {
+    if (isBoss) return { cols: 5, rows: 3 };
     const { w, h } = getSize(key);
     if (!w || !h) return { cols: 1, rows: 1 };
     const ratio = w / h;
-    if (isBoss) {
-      if (ratio >= 2.2) return { cols: 2, rows: 1 };
-      if (w >= 1400 && h >= 750) return { cols: 3, rows: 2 };
-      if (w >= 1000 && h >= 600) return { cols: 2, rows: 2 };
-      return { cols: 1, rows: 1 };
-    }
     if (ratio >= 2.8) return { cols: 4, rows: 1 };
     if (w >= 900 && h >= 500) return { cols: 6, rows: 3 };
     if (w >= 600 && h >= 350) return { cols: 4, rows: 2 };
@@ -750,9 +747,9 @@
 
     if (boss) {
       const grid = detectGrid(boss.key, true);
-      const row = boss.hit > 0 ? Math.min(grid.rows - 1, 1) : 0;
-      const col = Math.floor(t / 14) % grid.cols;
-      if (!drawFrame(boss.key, row, col, grid.cols, grid.rows, boss.x - 20, boss.y, boss.w + 20, boss.h)) {
+      const row = boss.hit > 0 ? 2 : 0;
+      const col = Math.floor(t / 10) % grid.cols;
+      if (!drawFrame(boss.key, row, col, grid.cols, grid.rows, boss.x - 10, boss.y, boss.w, boss.h)) {
         ctx.fillStyle = '#f97316'; ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
       }
       const bw = 420, bx = (W - bw) / 2, by = H - 28;
