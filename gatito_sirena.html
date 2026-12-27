@@ -282,7 +282,11 @@
   const ASSET_VARIANTS = {
     player_sheet: ['gatito_base_sheet.png'],
     player_powerups_sheet: ['gatito_powerups_sheet.png'],
-    pu_sheet: ['powerups_sheet.png'],
+    pu_sheet: [
+      'Hoja de potenciadores.png',
+      'Hoja%20de%20potenciadores.png',
+      'powerups_sheet.png'
+    ],
 
     stage_1: ['escenario_01_arrecife_cristal.jpg'],
     stage_2: ['escenario_02_bosque_kelp.jpg'],
@@ -326,7 +330,7 @@
     pu_corazon: ['powerup_corazon_vida.png']
   };
 
-  const CACHE_BUSTER = '?v=25';
+  const CACHE_BUSTER = '?v=31';
   const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
   const images = {};
   const loadedFlags = {};
@@ -772,7 +776,7 @@
     player.x = Math.max(16, Math.min(W - player.w - 16, player.x + mx * spd));
     player.y = Math.max(52, Math.min(H - player.h - 16, player.y + my * spd));
 
-    const scroll = actIdx === 1 ? 3.8 : 1.6;
+    const scroll = actIdx === 1 ? 3.8 : 0;
     bgScroll = (bgScroll + scroll) % W;
 
     particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life--; });
@@ -923,9 +927,13 @@
     const w = WORLDS[worldIdx];
     if (hasImg(w.stage)) {
       const img = images[w.stage];
-      const x = -Math.floor(bgScroll);
-      ctx.drawImage(img, x, 0, W, H);
-      ctx.drawImage(img, x + W, 0, W, H);
+      if (actIdx === 2) {
+        ctx.drawImage(img, 0, 0, W, H);
+      } else {
+        const x = -Math.floor(bgScroll);
+        ctx.drawImage(img, x, 0, W, H);
+        ctx.drawImage(img, x + W, 0, W, H);
+      }
     } else {
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, '#082f49');
