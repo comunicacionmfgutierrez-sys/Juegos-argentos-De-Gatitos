@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kombate Argento v34</title>
+  <title>Kombate Argento</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -120,7 +120,7 @@
       margin-top: 4px;
     }
 
-    /* MENÚ EN PANTALLA COMPLETA CON SCROLL */
+    /* MENÚ PRINCIPAL */
     .menu-overlay {
       position: fixed;
       inset: 0;
@@ -204,7 +204,8 @@
 
   <div class="top-bar">
     <button class="btn" onclick="openMenu()">MENÚ</button>
-    <button class="btn" onclick="nextStage()">ESCENARIO</button>
+    <button class="btn" id="stageBtn" onclick="nextStage()">ESCENARIO</button>
+    <button class="btn" id="gridBtn" onclick="cycleGrid()">GRILLA: 4×2</button>
     <button class="btn" id="musicBtn" onclick="toggleMusic()">♪ MÚSICA: OFF</button>
     <button class="btn" onclick="startMatch()">INICIO</button>
   </div>
@@ -268,96 +269,165 @@
   <script>
     const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
 
+    // Nombres exactos de archivos según tu repositorio en GitHub
     const FIGHTERS = [
-      { id: 'maradona', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', color: '#38bdf8', power: '#38bdf8' },
-      { id: 'messi', name: 'Lionel Messi', short: 'Messi', quote: '¿Qué mirás, bobo?', color: '#60a5fa', power: '#facc15' },
-      { id: 'susana', name: 'Susana Giménez', short: 'Susana', quote: '¡Hola Susana!', color: '#f472b6', power: '#f472b6' },
-      { id: 'moria', name: 'Moria Casán', short: 'Moria', quote: '¡Si querés llorar, llorá!', color: '#c084fc', power: '#c084fc' },
-      { id: 'viale', name: 'Mauro Viale', short: 'Mauro Viale', quote: '¡Usted se tiene que arrepentir!', color: '#fbbf24', power: '#fbbf24' },
-      { id: 'samid', name: 'Alberto Samid', short: 'Alberto Samid', quote: '¡Usted avaló la bomba!', color: '#fb923c', power: '#ef4444' },
-      { id: 'nomequemes', name: 'No me quemés', short: 'No me quemés', quote: '¡No me quemés!', color: '#ef4444', power: '#f97316' },
-      { id: 'enpedo', name: 'El En Pedo', short: 'El En Pedo', quote: '¡Está todo bien, loco!', color: '#4ade80', power: '#22c55e' },
-      { id: 'boletero', name: 'El Boletero', short: 'El Boletero', quote: '¡Pasaje, maestro!', color: '#94a3b8', power: '#eab308' }
+      { id: 'maradona', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', portrait: 'maradona.png', sheet: 'maradona_sheet.png', power: '#38bdf8' },
+      { id: 'messi', name: 'Lionel Messi', short: 'Messi', quote: '¿Qué mirás, bobo?', portrait: 'messi.png', sheet: 'messi_sheet.png', power: '#facc15' },
+      { id: 'susana', name: 'Susana Giménez', short: 'Susana', quote: '¡Hola Susana!', portrait: 'susana.png', sheet: 'susana_sheet.png', power: '#f472b6' },
+      { id: 'moria', name: 'Moria Casán', short: 'Moria', quote: '¡Si querés llorar, llorá!', portrait: 'moria.png', sheet: 'moria_sheet.png', power: '#c084fc' },
+      { id: 'viale', name: 'Mauro Viale', short: 'Mauro Viale', quote: '¡Usted se tiene que arrepentir!', portrait: 'viale.png', sheet: 'viale_sheet.png', power: '#fbbf24' },
+      { id: 'samid', name: 'Alberto Samid', short: 'Alberto Samid', quote: '¡Usted avaló la bomba!', portrait: 'samid.png', sheet: 'samid_sheet.png', power: '#ef4444' },
+      { id: 'nomequemes', name: 'No me quemés', short: 'No me quemés', quote: '¡No me quemés!', portrait: 'nomequemes.png', sheet: 'nomequemes_sheet.png', power: '#f97316' },
+      { id: 'enpedo', name: 'El En Pedo', short: 'El En Pedo', quote: '¡Está todo bien, loco!', portrait: 'enpedo.png', sheet: 'enpedo_sheet.png', power: '#22c55e' },
+      { id: 'boletero', name: 'El Boletero', short: 'El Boletero', quote: '¡Pasaje, maestro!', portrait: 'Boletero.png', sheet: 'boletero_sheet.png', power: '#eab308' }
     ];
 
+    // Escenarios exactos (.jpg) según tu repositorio en GitHub
     const STAGES = [
-      { name: 'SHOPPING NAVIDEÑO', file: 'escenario_shopping.jpg', alt: 'escenario_shopping.png' },
-      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.jpg', alt: 'escenario_parque.png' },
-      { name: 'OBELISCO', file: 'escenario_obelisco.jpg', alt: 'escenario_obelisco.png' },
-      { name: 'LA CANCHA', file: 'escenario_cancha.jpg', alt: 'escenario_cancha.png' },
-      { name: 'CORRIENTES', file: 'escenario_corrientes.jpg', alt: 'escenario_corrientes.png' },
-      { name: 'ESTUDIO DE TV', file: 'escenario_estudio.jpg', alt: 'escenario_estudio.png' },
-      { name: 'BARILOCHE', file: 'escenario_bariloche.jpg', alt: 'escenario_bariloche.png' },
-      { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg', alt: 'escenario_purmamarca.png' }
+      { name: 'SHOPPING', file: 'escenario_shopping.jpg' },
+      { name: 'BARILOCHE', file: 'escenario_bariloche.jpg' },
+      { name: 'LA CANCHA', file: 'escenario_cancha.jpg' },
+      { name: 'CORRIENTES', file: 'escenario_corrientes.jpg' },
+      { name: 'ESTUDIO DE TV', file: 'escenario_estudio.jpg' },
+      { name: 'OBELISCO', file: 'escenario_obelisco.jpg' },
+      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.jpg' },
+      { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg' }
     ];
 
+    // Precarga de retratos y spritesheets con respaldo a GitHub raw
     const sprites = {};
-    FIGHTERS.forEach(f => {
-      const portraitFile = f.id === 'boletero' ? 'Boletero.png' : `${f.id}.png`;
-      const portrait = new Image();
-      portrait.src = `./${portraitFile}`;
-      portrait.onerror = () => {
-        if (f.id === 'boletero') {
-          portrait.onerror = () => { portrait.onerror = null; portrait.src = `${RAW_BASE}boletero.png`; };
-          portrait.src = `${RAW_BASE}Boletero.png`;
-        } else {
-          portrait.onerror = null;
-          portrait.src = `${RAW_BASE}${portraitFile}`;
-        }
-      };
-      const sheet = new Image();
-      sheet.src = `./${f.id}_sheet.png`;
-      sheet.onerror = () => { sheet.onerror = null; sheet.src = `${RAW_BASE}${f.id}_sheet.png`; };
-      sprites[f.id] = { portrait, sheet };
-    });
 
-    // Recorte exacto y seguro: detecta un cuadro de cuerpo entero o usa el retrato
-    function getSheetFrame(sp, f, t) {
-      const nw = sp.sheet.naturalWidth;
-      const nh = sp.sheet.naturalHeight;
-      // Muchos spritesheets vienen en proporción 4x2 (paisaje) o 2x4 (vertical)
-      let cols = 4;
-      let rows = 2;
-      if (nh > nw) {
-        cols = 2;
-        rows = 4;
+    // Detecta automáticamente las filas y columnas reales de cada *_sheet.png
+    // según el espacio transparente, para aislar 1 solo dibujo por movimiento.
+    function extractFrames(img) {
+      try {
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        if (!w || !h) return null;
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0);
+        const data = octx.getImageData(0, 0, w, h).data;
+
+        const rowHasPixel = new Uint8Array(h);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (data[(y * w + x) * 4 + 3] > 20) {
+              rowHasPixel[y] = 1;
+              break;
+            }
+          }
+        }
+
+        const rowBands = [];
+        let inBand = false, start = 0;
+        for (let y = 0; y < h; y++) {
+          if (rowHasPixel[y] && !inBand) { inBand = true; start = y; }
+          else if (!rowHasPixel[y] && inBand) {
+            if (y - start > 10) rowBands.push([start, y]);
+            inBand = false;
+          }
+        }
+        if (inBand && h - start > 10) rowBands.push([start, h]);
+
+        const frames = [];
+        for (const [ry1, ry2] of rowBands) {
+          const colHasPixel = new Uint8Array(w);
+          for (let x = 0; x < w; x++) {
+            for (let y = ry1; y < ry2; y++) {
+              if (data[(y * w + x) * 4 + 3] > 20) {
+                colHasPixel[x] = 1;
+                break;
+              }
+            }
+          }
+          let inCol = false, cx = 0;
+          for (let x = 0; x < w; x++) {
+            if (colHasPixel[x] && !inCol) { inCol = true; cx = x; }
+            else if (!colHasPixel[x] && inCol) {
+              if (x - cx > 10) frames.push({ x: cx, y: ry1, w: x - cx, h: ry2 - ry1 });
+              inCol = false;
+            }
+          }
+          if (inCol && w - cx > 10) frames.push({ x: cx, y: ry1, w: w - cx, h: ry2 - ry1 });
+        }
+        return frames.length > 0 ? frames : null;
+      } catch (e) {
+        return null;
       }
-      const fw = nw / cols;
-      const fh = nh / rows;
-      const isMoving = Math.abs(f.vx) > 5;
-      let col = 0;
-      let row = 0;
-      if (f.attackTimer > 0) {
-        col = 1 % cols;
-        row = 0;
-      } else if (f.crouching) {
-        col = 0;
-        row = 1 % rows;
-      } else if (isMoving) {
-        col = Math.floor(t * 6) % cols;
-        row = 0;
-      }
-      return { sx: col * fw, sy: row * fh, fw, fh };
     }
 
+    FIGHTERS.forEach(f => {
+      const portrait = new Image();
+      portrait.crossOrigin = 'anonymous';
+      portrait.src = `./${f.portrait}`;
+      portrait.onerror = () => {
+        portrait.onerror = null;
+        portrait.src = `${RAW_BASE}${f.portrait}`;
+      };
+
+      const sheet = new Image();
+      sheet.crossOrigin = 'anonymous';
+      const entry = { portrait, sheet, frames: null };
+      sheet.onload = () => {
+        entry.frames = extractFrames(sheet);
+      };
+      sheet.onerror = () => {
+        sheet.onerror = null;
+        sheet.src = `${RAW_BASE}${f.sheet}`;
+      };
+      sheet.src = `./${f.sheet}`;
+      sprites[f.id] = entry;
+    });
+
+    // Carga de escenarios .jpg (precarga todos para que cambien al instante)
     let stageIdx = 0;
-    const stageBg = new Image();
+    const stageImgs = STAGES.map((s) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = `${RAW_BASE}${s.file}`;
+      };
+      img.src = `./${s.file}`;
+      return img;
+    });
+    let stageBg = stageImgs[0];
+    // Permite probar la grilla real del sheet en vivo con un toque
+    const GRIDS = [
+      { cols: 4, rows: 2 },
+      { cols: 2, rows: 4 },
+      { cols: 4, rows: 4 },
+      { cols: 2, rows: 2 },
+      { cols: 3, rows: 3 }
+    ];
+    let gridIdx = 0;
+    function cycleGrid() {
+      gridIdx = (gridIdx + 1) % GRIDS.length;
+      const g = GRIDS[gridIdx];
+      document.getElementById('gridBtn').textContent = `GRILLA: ${g.cols}×${g.rows}`;
+    }
     function loadStageBg(idx) {
       const s = STAGES[idx];
-      const candidates = [
-        `./${s.file}`,
-        `${RAW_BASE}${s.file}`,
-        `./${s.alt}`,
-        `${RAW_BASE}${s.alt}`
-      ];
-      let i = 0;
-      const tryNext = () => {
-        if (i >= candidates.length) return;
-        const src = candidates[i++];
-        stageBg.onerror = tryNext;
-        stageBg.src = src;
+      const btn = document.getElementById('stageBtn');
+      if (btn) btn.textContent = `ESC: ${s.name}`;
+
+      const candidate = stageImgs[idx];
+      if (candidate && candidate.complete && candidate.naturalWidth > 0) {
+        stageBg = candidate;
+        return;
+      }
+
+      const rawImg = new Image();
+      rawImg.crossOrigin = 'anonymous';
+      rawImg.onload = () => {
+        stageImgs[idx] = rawImg;
+        if (stageIdx === idx) stageBg = rawImg;
       };
-      tryNext();
+      rawImg.src = `${RAW_BASE}${s.file}`;
+      stageBg = rawImg;
     }
     loadStageBg(0);
 
@@ -366,11 +436,10 @@
       loadStageBg(stageIdx);
     }
 
-    // UI Menú
+    // Estado del menú y torres
     let selectedId = FIGHTERS[0].id;
     let towerQueue = [];
-    let towerDiff = 0.65;
-    let towerName = 'Torre Porteña';
+    let towerDiff = 0.75;
     let inMenu = true;
 
     const rosterGrid = document.getElementById('rosterGrid');
@@ -380,20 +449,17 @@
         const card = document.createElement('button');
         card.className = 'fighter-card' + (f.id === selectedId ? ' selected' : '');
         card.onclick = () => { selectedId = f.id; renderRoster(); };
+
         const img = document.createElement('img');
-        const pFile = f.id === 'boletero' ? 'Boletero.png' : `${f.id}.png`;
-        img.src = `./${pFile}`;
+        img.src = `./${f.portrait}`;
         img.onerror = () => {
-          if (f.id === 'boletero') {
-            img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}boletero.png`; };
-            img.src = `${RAW_BASE}Boletero.png`;
-          } else {
-            img.onerror = null;
-            img.src = `${RAW_BASE}${pFile}`;
-          }
+          img.onerror = null;
+          img.src = `${RAW_BASE}${f.portrait}`;
         };
+
         const span = document.createElement('span');
         span.textContent = f.short;
+
         card.appendChild(img);
         card.appendChild(span);
         rosterGrid.appendChild(card);
@@ -406,9 +472,8 @@
       document.getElementById('menuOverlay').classList.remove('hidden');
     }
 
-    function startTower(count, diff, name) {
+    function startTower(count, diff) {
       towerDiff = diff;
-      towerName = name;
       const pool = FIGHTERS.filter(f => f.id !== selectedId).map(f => f.id);
       towerQueue = [];
       for (let i = 0; i < count; i++) {
@@ -419,10 +484,10 @@
       startMatch();
     }
 
-    // Estado del juego
+    // Lógica principal de pelea
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const GROUND_Y = 440;
+    const GROUND_Y = 445;
     const keys = { left: false, right: false, up: false, down: false, block: false };
 
     let p1, p2, timer = 99, matchOver = false, winnerText = '';
@@ -453,9 +518,11 @@
     }
 
     function startMatch() {
-      const foeId = towerQueue.length > 0 ? towerQueue[0] : FIGHTERS.find(f => f.id !== selectedId).id;
-      stageIdx = (stageIdx + 1) % STAGES.length;
-      loadStageBg(stageIdx);
+      const foeId = towerQueue.length > 0
+        ? towerQueue[0]
+        : FIGHTERS.find(f => f.id !== selectedId).id;
+
+      nextStage();
       p1 = makeFighter(selectedId, 200, 1);
       p2 = makeFighter(foeId, 600, -1);
       timer = 99;
@@ -468,16 +535,10 @@
       document.getElementById('fatalityRow').style.display = 'none';
 
       const img = document.getElementById('p1Portrait');
-      const pFile = p1.id === 'boletero' ? 'Boletero.png' : `${p1.id}.png`;
-      img.src = `./${pFile}`;
+      img.src = `./${p1.data.portrait}`;
       img.onerror = () => {
-        if (p1.id === 'boletero') {
-          img.onerror = () => { img.onerror = null; img.src = `${RAW_BASE}boletero.png`; };
-          img.src = `${RAW_BASE}Boletero.png`;
-        } else {
-          img.onerror = null;
-          img.src = `${RAW_BASE}${pFile}`;
-        }
+        img.onerror = null;
+        img.src = `${RAW_BASE}${p1.data.portrait}`;
       };
       document.getElementById('p1Name').textContent = p1.data.name.toUpperCase();
       document.getElementById('p1Quote').textContent = p1.data.quote;
@@ -518,13 +579,13 @@
         });
       }
       shakeTime = 0.14;
-      flashAlpha = 0.25;
+      flashAlpha = 0.22;
     }
 
     function triggerAttack(type) {
       if (inMenu || matchOver || !p1 || p1.cooldown > 0) return;
       p1.attackType = type;
-      p1.attackTimer = type === 'special' ? 0.38 : 0.22;
+      p1.attackTimer = type === 'special' ? 0.38 : 0.24;
       p1.cooldown = type === 'special' ? 0.7 : 0.32;
       const range = type === 'special' ? 230 : 120;
       const dmg = type === 'special' ? 18 : (type === 'kick' ? 11 : 8);
@@ -579,13 +640,13 @@
 
     function drawFighter(f, t) {
       const sp = sprites[f.id];
-      const dw = 110;
-      const dh = f.crouching ? 105 : 150;
+      const dw = 120;
+      const dh = f.crouching ? 115 : 165;
 
       ctx.save();
       ctx.translate(f.x, f.y);
 
-      // Sombra en el piso
+      // Sombra en el suelo
       ctx.fillStyle = 'rgba(0,0,0,0.4)';
       ctx.beginPath();
       ctx.ellipse(0, 4, 38, 10, 0, 0, Math.PI * 2);
@@ -593,18 +654,70 @@
 
       ctx.scale(f.facing, 1);
 
+      const bob = Math.abs(f.vx) > 5 ? Math.sin(t * 14) * 5 : 0;
+      const punchOffset = f.attackTimer > 0 ? 12 : 0;
+
       if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
-        const frame = getSheetFrame(sp, f, t);
-        const bob = Math.abs(f.vx) > 5 ? Math.sin(t * 14) * 4 : 0;
-        ctx.drawImage(
-          sp.sheet,
-          frame.sx, frame.sy, frame.fw, frame.fh,
-          -dw / 2, -dh + bob, dw, dh
-        );
+        const img = sp.sheet;
+        const frames = sp.frames;
+        let sx, sy, sw, sh;
+
+        const maxIdx = (frames && frames.length >= 2)
+          ? frames.length - 1
+          : (GRIDS[gridIdx].cols * GRIDS[gridIdx].rows - 1);
+
+        let poseIdx = 0;
+        if (f.hurtTimer > 0 || f.hp <= 0) {
+          poseIdx = maxIdx; // Golpeado / Derrota
+        } else if (f.attackTimer > 0) {
+          if (f.attackType === 'special') poseIdx = Math.min(6, maxIdx);
+          else if (f.attackType === 'kick') poseIdx = Math.min(5, maxIdx);
+          else poseIdx = Math.min(4, maxIdx); // Piña
+        } else if (f.blocking || f.crouching) {
+          poseIdx = Math.min(3, maxIdx); // Guardia / Agachado
+        } else if (f.y < GROUND_Y - 6) {
+          poseIdx = Math.min(2, maxIdx); // Salto
+        } else if (Math.abs(f.vx) > 5) {
+          poseIdx = Math.min((Math.floor(t * 10) % 2) + 1, maxIdx); // Caminar 1 y 2
+        } else {
+          poseIdx = 0; // Parado
+        }
+
+        if (frames && frames.length >= 2) {
+          const fr = frames[poseIdx];
+          sx = fr.x; sy = fr.y; sw = fr.w; sh = fr.h;
+        } else {
+          const w = img.naturalWidth;
+          const h = img.naturalHeight;
+          const g = GRIDS[gridIdx];
+          const cols = g.cols;
+          const rows = g.rows;
+          const fw = w / cols;
+          const fh = h / rows;
+
+          const col = poseIdx % cols;
+          const row = Math.floor(poseIdx / cols) % rows;
+          sx = col * fw; sy = row * fh; sw = fw; sh = fh;
+        }
+
+        const ratio = sw / sh;
+        const drawH = f.crouching ? 115 : 165;
+        const drawW = Math.min(180, drawH * ratio);
+
+        ctx.save();
+        if (f.attackTimer > 0) ctx.rotate(f.attackType === 'kick' ? -0.08 : 0.08);
+        if (f.hurtTimer > 0) ctx.rotate(-0.12);
+        ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2 + punchOffset, -drawH + bob, drawW, drawH);
+        ctx.restore();
       } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
-        const drawH = f.crouching ? 105 : 140;
-        const bob = Math.abs(f.vx) > 5 ? Math.sin(t * 14) * 5 : 0;
-        ctx.drawImage(sp.portrait, -drawH / 2, -drawH + bob, drawH, drawH);
+        ctx.save();
+        if (f.attackTimer > 0) ctx.rotate(0.12);
+        if (f.hurtTimer > 0) ctx.rotate(-0.12);
+        ctx.drawImage(sp.portrait, -dw / 2 + punchOffset, -dh + bob, dw, dh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = f.data.power;
+        ctx.fillRect(-35, -dh, 70, dh);
       }
 
       if (f.hurtTimer > 0) {
@@ -638,9 +751,11 @@
           const dist = p1.x - p2.x;
           p2.vx = Math.abs(dist) > 95 ? Math.sign(dist) * (120 + towerDiff * 70) : 0;
           if (Math.abs(dist) < 115 && p2.cooldown <= 0 && Math.random() < 0.03 * towerDiff) {
-            p2.attackTimer = 0.25;
+            const types = ['punch', 'kick', 'special'];
+            p2.attackType = types[Math.floor(Math.random() * types.length)];
+            p2.attackTimer = p2.attackType === 'special' ? 0.35 : 0.25;
             p2.cooldown = 0.9 / Math.max(0.5, towerDiff);
-            const dmg = p1.blocking ? 2.5 : 8 * Math.max(0.7, towerDiff);
+            const dmg = p1.blocking ? 2.5 : (p2.attackType === 'special' ? 12 : 8) * Math.max(0.7, towerDiff);
             p1.hp = Math.max(0, p1.hp - dmg);
             p1.hurtTimer = 0.2;
             spawnHit(p1.x, p1.y - 80, p2.data.power);
@@ -671,7 +786,7 @@
           if (pt.life <= 0) particles.splice(i, 1);
         }
 
-        // Dibujar
+        // Render
         ctx.save();
         if (shakeTime > 0) {
           ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
