@@ -272,10 +272,10 @@
   </div>
 
   <script>
-    const RAW_MAIN = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-de-gatitos/principal/';
-    const RAW_MASTER = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-de-gatitos/main/';
-    const RAW_LEGACY = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
-    const CDN_MAIN = 'https://cdn.jsdelivr.net/gh/comunicacionmfgutierrez-sys/Juegos-argentos-de-gatitos@principal/';
+    const RAW_MAIN = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
+    const RAW_MASTER = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-de-gatitos/principal/';
+    const RAW_LEGACY = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-de-gatitos/main/';
+    const CDN_MAIN = 'https://cdn.jsdelivr.net/gh/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos@main/';
 
     const FIGHTERS = [
       { id: 'maradona', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', portrait: 'maradona.png', sheet: 'maradona_sheet.png', power: '#38bdf8' },
@@ -301,8 +301,8 @@
     ];
 
     function buildAssetUrls(file) {
-      const names = [file];
-      if (file === 'Boletero.png') names.push('boletero.png');
+      const names = [file, `%E2%80%8B${file}`];
+      if (file === 'Boletero.png') names.push('boletero.png', '%E2%80%8Bboletero.png');
       const urls = [];
       for (const n of names) {
         urls.push(`./${n}`);
@@ -437,12 +437,17 @@
 
     function buildStageUrls(file) {
       const base = file.replace(/\.(jpg|jpeg|png|webp)$/i, '');
-      const names = [file, `${base}.JPG`, `${base}.jpeg`, `${base}.png`, `${base}.webp`];
+      const rawNames = [file, `${base}.JPG`, `${base}.jpeg`, `${base}.png`, `${base}.webp`];
+      const names = [];
+      for (const n of rawNames) {
+        names.push(`%E2%80%8B${n}`);
+        names.push(n);
+      }
       const urls = [];
       for (const n of names) {
-        urls.push(`./${n}`);
         urls.push(`${RAW_MAIN}${n}`);
         urls.push(`${CDN_MAIN}${n}`);
+        urls.push(`./${n}`);
         urls.push(`${RAW_MASTER}${n}`);
         urls.push(`${RAW_LEGACY}${n}`);
       }
