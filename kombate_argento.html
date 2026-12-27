@@ -462,7 +462,6 @@
       const tryNext = () => {
         if (u >= urls.length) return;
         const img = new Image();
-        img.crossOrigin = 'anonymous';
         img.onload = () => {
           stageImgs[idx] = img;
           if (stageIdx === idx) stageBg = img;
