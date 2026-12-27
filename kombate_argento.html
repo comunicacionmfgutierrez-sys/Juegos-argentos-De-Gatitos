@@ -593,7 +593,15 @@
 
       ctx.scale(f.facing, 1);
 
-      if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
+      if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
+        const frame = getSheetFrame(sp, f, t);
+        const bob = Math.abs(f.vx) > 5 ? Math.sin(t * 14) * 4 : 0;
+        ctx.drawImage(
+          sp.sheet,
+          frame.sx, frame.sy, frame.fw, frame.fh,
+          -dw / 2, -dh + bob, dw, dh
+        );
+      } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         const drawH = f.crouching ? 105 : 140;
         const bob = Math.abs(f.vx) > 5 ? Math.sin(t * 14) * 5 : 0;
         ctx.drawImage(sp.portrait, -drawH / 2, -drawH + bob, drawH, drawH);
