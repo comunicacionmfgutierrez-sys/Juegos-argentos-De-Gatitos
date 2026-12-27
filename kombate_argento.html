@@ -316,8 +316,14 @@
       if (!sp.frames && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
         const w = sp.sheet.naturalWidth;
         const h = sp.sheet.naturalHeight;
-        // Respaldo seguro si no se puede leer píxeles por CORS
-        sp.frames = { cols: w > h * 1.4 ? 4 : (h > w * 1.3 ? 2 : 4), rows: h > w * 1.3 ? 4 : 2 };
+        // Respaldo seguro basado en la proporción real de cada spritesheet
+        if (w / h > 1.6) {
+          sp.frames = { cols: 6, rows: 2 };
+        } else if (h / w > 1.3) {
+          sp.frames = { cols: 2, rows: 4 };
+        } else {
+          sp.frames = { cols: 4, rows: 2 };
+        }
         try {
           const off = document.createElement('canvas');
           off.width = w; off.height = h;
@@ -341,7 +347,7 @@
           };
           const rows = countBands(h, true);
           const cols = countBands(w, false);
-          if (cols >= 1 && cols <= 12 && rows >= 1 && rows <= 12) {
+          if (cols >= 2 && cols <= 12 && rows >= 1 && rows <= 12) {
             sp.frames = { cols, rows };
           }
         } catch (e) {}
@@ -461,6 +467,8 @@
 
     function startMatch() {
       const foeId = towerQueue.length > 0 ? towerQueue[0] : FIGHTERS.find(f => f.id !== selectedId).id;
+      stageIdx = (stageIdx + 1) % STAGES.length;
+      loadStageBg(stageIdx);
       p1 = makeFighter(selectedId, 200, 1);
       p2 = makeFighter(foeId, 600, -1);
       timer = 99;
