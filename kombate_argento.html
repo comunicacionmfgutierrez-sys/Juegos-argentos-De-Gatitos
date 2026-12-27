@@ -284,14 +284,14 @@
 
     // Escenarios exactos (.jpg) según tu repositorio en GitHub
     const STAGES = [
-      { name: 'SHOPPING', file: 'escenario_shopping.jpg' },
-      { name: 'BARILOCHE', file: 'escenario_bariloche.jpg' },
-      { name: 'LA CANCHA', file: 'escenario_cancha.jpg' },
-      { name: 'CORRIENTES', file: 'escenario_corrientes.jpg' },
-      { name: 'ESTUDIO DE TV', file: 'escenario_estudio.jpg' },
-      { name: 'OBELISCO', file: 'escenario_obelisco.jpg' },
-      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.jpg' },
-      { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg' }
+      { name: 'SHOPPING', file: 'escenario_shopping.jpg', bg1: '#3b0764', bg2: '#0f172a' },
+      { name: 'BARILOCHE', file: 'escenario_bariloche.jpg', bg1: '#0c4a6e', bg2: '#1e293b' },
+      { name: 'LA CANCHA', file: 'escenario_cancha.jpg', bg1: '#14532d', bg2: '#052e16' },
+      { name: 'CORRIENTES', file: 'escenario_corrientes.jpg', bg1: '#7c2d12', bg2: '#1e1b4b' },
+      { name: 'ESTUDIO DE TV', file: 'escenario_estudio.jpg', bg1: '#1e3a8a', bg2: '#090d16' },
+      { name: 'OBELISCO', file: 'escenario_obelisco.jpg', bg1: '#3730a3', bg2: '#0f172a' },
+      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.jpg', bg1: '#166534', bg2: '#0f172a' },
+      { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg', bg1: '#9a3412', bg2: '#451a03' }
     ];
 
     // Precarga de retratos y spritesheets con respaldo a GitHub raw
@@ -797,11 +797,16 @@
       if (activeBg) {
         ctx.drawImage(activeBg, 0, 0, canvas.width, canvas.height);
       } else {
+        const st = STAGES[stageIdx] || STAGES[0];
         const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        g.addColorStop(0, '#1e293b');
-        g.addColorStop(1, '#0f172a');
+        g.addColorStop(0, st.bg1 || '#1e293b');
+        g.addColorStop(1, st.bg2 || '#0f172a');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.font = 'bold 12px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Cargando: ${st.file}`, 14, canvas.height - 12);
       }
 
       if (!inMenu && p1 && p2) {
