@@ -543,20 +543,7 @@
 
       ctx.scale(f.facing, 1);
 
-      if (sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0) {
-        const natW = sp.sheet.naturalWidth;
-        const natH = sp.sheet.naturalHeight;
-        // 2 columnas x 4 filas (8 cuadros verticales)
-        const cols = 2;
-        const rows = 4;
-        const fw = natW / cols;
-        const fh = natH / rows;
-        const col = f.attackTimer > 0 ? 1 : (Math.abs(f.vx) > 10 ? Math.floor(t * 6) % cols : 0);
-        const row = f.crouching ? 3 : (f.y < GROUND_Y ? 2 : (f.attackTimer > 0 ? 1 : 0));
-        const sx = col * fw;
-        const sy = row * fh;
-        ctx.drawImage(sp.sheet, sx, sy, fw, fh, -dw / 2, -dh, dw, dh);
-      } else if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
+      if (sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0) {
         ctx.drawImage(sp.portrait, -dw / 2, -dh, dw, dh);
       } else {
         ctx.fillStyle = f.data.color;
@@ -636,7 +623,12 @@
         if (stageBg.complete && stageBg.naturalWidth > 0) {
           ctx.drawImage(stageBg, 0, 0, 800, 500);
         } else {
-          ctx.fillStyle = '#1e293b';
+          const grad = ctx.createLinearGradient(0, 0, 0, 500);
+          grad.addColorStop(0, '#0f172a');
+          grad.addColorStop(0.75, '#1e293b');
+          grad.addColorStop(0.76, '#334155');
+          grad.addColorStop(1, '#0f172a');
+          ctx.fillStyle = grad;
           ctx.fillRect(0, 0, 800, 500);
         }
 
