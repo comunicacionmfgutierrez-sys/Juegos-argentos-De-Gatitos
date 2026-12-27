@@ -69,12 +69,18 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const W = 960, H = 540;
-  const V = '?v=35';
+  const V = '?v=38';
 
   const FILES = {
-    player_base: ['gatito_base_sheet.png'],
-    player_pu: ['gatito_powerups_sheet.png'],
-    pu_sheet: ['powerups_sheet.png', 'Hoja de potenciadores.png', 'Hoja%20de%20potenciadores.png'],
+    player_base: ['gatito_base_sheet.png', 'gatito_sirena_base_sheet.png'],
+    player_pu: ['gatito_powerups_sheet.png', 'gatito_sirena_powerups_sheet.png'],
+    pu_sheet: [
+      'powerups_sheet.png',
+      'Hoja de potenciadores.png',
+      'Hoja de potenciadores.PNG',
+      'Hoja%20de%20potenciadores.png',
+      'hoja_de_potenciadores.png'
+    ],
 
     stage_1: ['escenario_01_arrecife_cristal.jpg'],
     stage_2: ['escenario_02_bosque_kelp.jpg'],
@@ -161,11 +167,30 @@
     return !!(loaded[key] && sprites[key]);
   }
 
+  function getSpriteSize(key) {
+    const s = sprites[key];
+    if (!s) return { w: 0, h: 0 };
+    return { w: s.width || s.naturalWidth || 0, h: s.height || s.naturalHeight || 0 };
+  }
+
+  function detectBossGrid(key) {
+    const { w, h } = getSpriteSize(key);
+    if (!w || !h) return { cols: 1, rows: 1 };
+    const ratio = w / h;
+    // Si la hoja es ancha pero no muy alta, evita partirla en columnas dobles
+    if (ratio >= 2.2 && h < 520) return { cols: 2, rows: 1 };
+    if (ratio >= 1.6 && w < 1000) return { cols: 1, rows: 1 };
+    if (w >= 1400 && h >= 750) return { cols: 3, rows: 2 };
+    if (w >= 1000 && h >= 600) return { cols: 2, rows: 2 };
+    return { cols: 1, rows: 1 };
+  }
+
   function drawFrame(key, row, col, cols, rows, dx, dy, dw, dh) {
     if (!ready(key)) return false;
     const s = sprites[key];
-    const sw = (s.width || s.naturalWidth) / cols;
-    const sh = (s.height || s.naturalHeight) / rows;
+    const { w, h } = getSpriteSize(key);
+    const sw = w / cols;
+    const sh = h / rows;
     if (!sw || !sh) return false;
     const c = Math.max(0, Math.min(cols - 1, Math.floor(col)));
     const r = Math.max(0, Math.min(rows - 1, Math.floor(row)));
@@ -293,7 +318,7 @@
         powerups.push({ x, y: 120 + Math.random() * (H - 220), type: puTypes[Math.floor(Math.random() * 4)], size: 64, bob: Math.random() * 6 });
       }
     } else {
-      boss = { x: W + 60, targetX: W - 250, y: H / 2 - 105, w: 220, h: 190, hp: 16 + worldIdx * 4, maxHp: 16 + worldIdx * 4, vy: 1.6, hit: 0, cd: 90, charge: 0, key: w.boss, name: w.bossName, pattern: w.pattern, second: false };
+      boss = { x: W + 60, targetX: W - 260, y: H / 2 - 110, w: 230, h: 200, hp: 16 + worldIdx * 4, maxHp: 16 + worldIdx * 4, vy: 1.6, hit: 0, cd: 90, charge: 0, key: w.boss, name: w.bossName, pattern: w.pattern, second: false };
       powerups.push({ x: W * 0.46, y: H * 0.5, type: 'impulso', size: 64, bob: 0 });
     }
     state = 'play';
@@ -438,7 +463,8 @@
 
     if (state === 'title') {
       ctx.fillStyle = 'rgba(3,7,18,0.65)'; ctx.fillRect(0, 0, W, H);
-      if (!drawFrame('player_base', 0, Math.floor(t / 10) % 5, 5, 4, W / 2 - 90, 140, 180, 120)) {
+      const tKey = ready('player_base') ? 'player_base' : (ready('player_pu') ? 'player_pu' : null);
+      if (!tKey || !drawFrame(tKey, 0, Math.floor(t / 10) % 5, 5, 4, W / 2 - 90, 140, 180, 120)) {
         ctx.fillStyle = '#38bdf8'; ctx.fillRect(W / 2 - 40, 170, 80, 50);
       }
       ctx.fillStyle = '#fde047'; ctx.font = 'bold 32px monospace'; ctx.textAlign = 'center';
@@ -465,20 +491,19 @@
 
     enemies.forEach(e => {
       const k = `enemy_${e.type}`;
-      const s = sprites[k];
-      const cols = s && (s.width || s.naturalWidth) > 900 ? 6 : 4;
-      const rows = s && (s.height || s.naturalHeight) > 500 ? 3 : 2;
+      const { w: sw, h: sh } = getSpriteSize(k);
+      const cols = sw > 900 ? 6 : 4;
+      const rows = sh > 500 ? 3 : 2;
       if (!drawFrame(k, 0, Math.floor(t / 8) % cols, cols, rows, e.x, e.y, e.w, e.h)) {
         ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(e.x + e.w / 2, e.y + e.h / 2, 26, 0, Math.PI * 2); ctx.fill();
       }
     });
 
     if (boss) {
-      const s = sprites[boss.key];
-      const cols = s && (s.width || s.naturalWidth) > 900 ? 6 : 4;
-      const rows = s && (s.height || s.naturalHeight) > 500 ? 3 : 2;
-      const row = boss.hit > 0 ? Math.min(rows - 1, 2) : 0;
-      if (!drawFrame(boss.key, row, Math.floor(t / 12) % cols, cols, rows, boss.x, boss.y, boss.w, boss.h)) {
+      const grid = detectBossGrid(boss.key);
+      const row = boss.hit > 0 ? Math.min(grid.rows - 1, 1) : 0;
+      const col = Math.floor(t / 14) % grid.cols;
+      if (!drawFrame(boss.key, row, col, grid.cols, grid.rows, boss.x - 45, boss.y, boss.w + 75, boss.h)) {
         ctx.fillStyle = '#f97316'; ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
       }
       const bw = 420, bx = (W - bw) / 2, by = H - 28;
@@ -489,11 +514,11 @@
     bullets.forEach(b => { ctx.fillStyle = w.tint; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); });
 
     const hasPu = player.shield > 0 || player.star > 0 || player.boost > 0;
-    const pKey = hasPu && ready('player_pu') ? 'player_pu' : 'player_base';
+    const pKey = hasPu && ready('player_pu') ? 'player_pu' : (ready('player_base') ? 'player_base' : (ready('player_pu') ? 'player_pu' : null));
     const pRow = hasPu ? (player.boost > 0 ? 0 : (player.shield > 0 ? 1 : (player.star > 0 ? 2 : 3))) : (player.win > 0 ? 3 : (player.hurt > 0 ? 2 : (player.dash > 0 ? 1 : 0)));
     ctx.save();
     if (player.inv > 0 && Math.floor(t / 4) % 2 === 0) ctx.globalAlpha = 0.45;
-    if (!drawFrame(pKey, pRow, Math.floor(t / 8) % 5, 5, 4, player.x, player.y, player.w, player.h)) {
+    if (!pKey || !drawFrame(pKey, pRow, Math.floor(t / 8) % 5, 5, 4, player.x, player.y, player.w, player.h)) {
       ctx.fillStyle = '#38bdf8'; ctx.fillRect(player.x + 15, player.y + 18, 80, 44);
     }
     ctx.restore();
