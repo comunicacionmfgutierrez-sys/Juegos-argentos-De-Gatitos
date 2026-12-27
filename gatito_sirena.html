@@ -74,14 +74,8 @@
     padding: 6px 11px;
     cursor: pointer;
   }
-  .topBtn.pause {
-    color: #67e8f9;
-    border-color: #67e8f9;
-  }
-  .topBtn.diag {
-    color: #f9a8d4;
-    border-color: #f9a8d4;
-  }
+  .topBtn.pause { color: #67e8f9; border-color: #67e8f9; }
+  .topBtn.diag { color: #f9a8d4; border-color: #f9a8d4; }
   #controlsBar {
     flex: 0 0 auto;
     width: 100%;
@@ -124,10 +118,7 @@
     color: #bae6fd;
     padding: 0 8px;
   }
-  .centerInfo strong {
-    color: #fde047;
-    font-size: 12px;
-  }
+  .centerInfo strong { color: #fde047; font-size: 12px; }
   #dashWrap {
     position: relative;
     width: 98px;
@@ -271,7 +262,7 @@
 
 <div id="diagBox">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <strong style="color:#fde047;">DIAGNÓSTICO DE ASSETS (?v=44)</strong>
+    <strong style="color:#fde047;">DIAGNÓSTICO DE ASSETS (?v=45)</strong>
     <button class="topBtn" id="closeDiagBtn" type="button">CERRAR</button>
   </div>
   <pre id="diagText" style="white-space:pre-wrap;"></pre>
@@ -285,7 +276,7 @@
   const ctx = canvas.getContext('2d');
   const W = 960;
   const H = 540;
-  const V = '?v=44';
+  const V = '?v=45';
   const RAW = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/principal/';
 
   const ASSET_VARIANTS = {
@@ -387,7 +378,6 @@
     variants.forEach(name => queue.push(`${RAW}${name}${V}`));
 
     let idx = 0;
-    const img = new Image();
     const tryNext = () => {
       if (idx >= queue.length) {
         loaded[key] = false;
@@ -396,6 +386,7 @@
         return;
       }
       const url = queue[idx++];
+      const img = new Image();
       img.onload = () => {
         sprites[key] = key.startsWith('stage_') ? img : keyOutWhite(img);
         loaded[key] = true;
