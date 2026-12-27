@@ -96,18 +96,18 @@
 
   <script>
     const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
-    const VER = '?v=20261226c';
+    const VER = '?v=20261226d';
 
     const FIGHTERS = [
-      { id: 'maradona', file: 'maradona.png', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', color: '#38bdf8', power: '#38bdf8' },
-      { id: 'messi', file: 'messi.png', name: 'Lionel Messi', short: 'Messi', quote: '¿Qué mirás, bobo?', color: '#60a5fa', power: '#facc15' },
-      { id: 'susana', file: 'susana.png', name: 'Susana Giménez', short: 'Susana', quote: '¡Hola Susana!', color: '#f472b6', power: '#f472b6' },
-      { id: 'moria', file: 'moria.png', name: 'Moria Casán', short: 'Moria', quote: '¡Si querés llorar, llorá!', color: '#c084fc', power: '#c084fc' },
-      { id: 'viale', file: 'viale.png', name: 'Mauro Viale', short: 'Mauro Viale', quote: '¡Usted se tiene que arrepentir!', color: '#fbbf24', power: '#fbbf24' },
-      { id: 'samid', file: 'samid.png', name: 'Alberto Samid', short: 'Alberto Samid', quote: '¡Usted avaló la bomba!', color: '#fb923c', power: '#ef4444' },
-      { id: 'nomequemes', file: 'nomequemes.png', name: 'No me quemés', short: 'No me quemés', quote: '¡No me quemés!', color: '#ef4444', power: '#f97316' },
-      { id: 'enpedo', file: 'enpedo.png', name: 'El En Pedo', short: 'El En Pedo', quote: '¡Está todo bien, loco!', color: '#4ade80', power: '#22c55e' },
-      { id: 'boletero', file: 'Boletero.png', name: 'El Boletero', short: 'El Boletero', quote: '¡Pasaje, maestro!', color: '#94a3b8', power: '#eab308' }
+      { id: 'maradona', file: 'maradona.png', sheet: 'maradona_sheet.png', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', color: '#38bdf8', power: '#38bdf8' },
+      { id: 'messi', file: 'messi.png', sheet: 'messi_sheet.png', name: 'Lionel Messi', short: 'Messi', quote: '¿Qué mirás, bobo?', color: '#60a5fa', power: '#facc15' },
+      { id: 'susana', file: 'susana.png', sheet: 'susana_sheet.png', name: 'Susana Giménez', short: 'Susana', quote: '¡Hola Susana!', color: '#f472b6', power: '#f472b6' },
+      { id: 'moria', file: 'moria.png', sheet: 'moria_sheet.png', name: 'Moria Casán', short: 'Moria', quote: '¡Si querés llorar, llorá!', color: '#c084fc', power: '#c084fc' },
+      { id: 'viale', file: 'viale.png', sheet: 'viale_sheet.png', name: 'Mauro Viale', short: 'Mauro Viale', quote: '¡Usted se tiene que arrepentir!', color: '#fbbf24', power: '#fbbf24' },
+      { id: 'samid', file: 'samid.png', sheet: 'samid_sheet.png', name: 'Alberto Samid', short: 'Alberto Samid', quote: '¡Usted avaló la bomba!', color: '#fb923c', power: '#ef4444' },
+      { id: 'nomequemes', file: 'nomequemes.png', sheet: 'nomequemes_sheet.png', name: 'No me quemés', short: 'No me quemés', quote: '¡No me quemés!', color: '#ef4444', power: '#f97316' },
+      { id: 'enpedo', file: 'enpedo.png', sheet: 'enpedo_sheet.png', name: 'El En Pedo', short: 'El En Pedo', quote: '¡Está todo bien, loco!', color: '#4ade80', power: '#22c55e' },
+      { id: 'boletero', file: 'Boletero.png', sheet: 'boletero_sheet.png', name: 'El Boletero', short: 'El Boletero', quote: '¡Pasaje, maestro!', color: '#94a3b8', power: '#eab308' }
     ];
 
     const STAGES = [
@@ -132,25 +132,27 @@
       img.src = tries[0];
     }
 
-    const portraits = {};
+    const sprites = {};
     FIGHTERS.forEach(f => {
-      const im = new Image();
-      setImgWithFallback(im, f.file);
-      portraits[f.id] = im;
+      const portrait = new Image();
+      setImgWithFallback(portrait, f.file);
+      const sheet = new Image();
+      setImgWithFallback(sheet, f.sheet);
+      sprites[f.id] = { portrait, sheet };
     });
 
     let stageIdx = 0;
     const stageBg = new Image();
-    let stageOk = false;
+    let stageHasImage = false;
 
     function loadStage(idx) {
       stageIdx = (idx + STAGES.length) % STAGES.length;
       const s = STAGES[stageIdx];
       const probe = new Image();
-      probe.onload = () => { stageBg.src = probe.src; stageOk = true; };
+      probe.onload = () => { stageBg.src = probe.src; stageHasImage = true; };
       probe.onerror = () => {
         const raw = new Image();
-        raw.onload = () => { stageBg.src = raw.src; stageOk = true; };
+        raw.onload = () => { stageBg.src = raw.src; stageHasImage = true; };
         raw.src = `${RAW_BASE}${s.file}${VER}`;
       };
       probe.src = `./${s.file}${VER}`;
@@ -204,7 +206,7 @@
     function startMatch(advanceStage = true) {
       const foeId = towerQueue.length > 0 ? towerQueue[0] : FIGHTERS.find(f => f.id !== selectedId).id;
       if (advanceStage) loadStage(stageIdx + 1);
-      else if (!stageOk) loadStage(stageIdx);
+      else if (!stageHasImage) loadStage(stageIdx);
       p1 = makeFighter(selectedId, 200, 1);
       p2 = makeFighter(foeId, 600, -1);
       timer = 99; matchOver = false; winnerText = ''; effects = []; particles = []; flashAlpha = 0; shakeTime = 0;
@@ -283,8 +285,8 @@
       f.x = Math.max(65, Math.min(735, f.x + f.vx * dt));
     }
 
-    function drawFighter(f) {
-      const im = portraits[f.id];
+    function drawFighter(f, t) {
+      const sp = sprites[f.id];
       const h = f.crouching ? 96 : 128;
       ctx.save();
       ctx.translate(f.x, f.y);
@@ -292,9 +294,22 @@
       ctx.beginPath(); ctx.ellipse(0, 4, 36, 10, 0, 0, Math.PI * 2); ctx.fill();
       ctx.scale(f.facing, 1);
 
-      if (im && im.complete && im.naturalWidth > 0) {
-        ctx.drawImage(im, -48, -h - 14, 96, 96);
+      const sheetOk = sp && sp.sheet && sp.sheet.complete && sp.sheet.naturalWidth > 0;
+      const portraitOk = sp && sp.portrait && sp.portrait.complete && sp.portrait.naturalWidth > 0;
+
+      if (sheetOk) {
+        const cols = 3, rows = 4;
+        const fw = sp.sheet.naturalWidth / cols;
+        const fh = sp.sheet.naturalHeight / rows;
+        const col = f.attackTimer > 0 ? 2 : (Math.abs(f.vx) > 5 ? Math.floor(t * 7) % cols : 0);
+        const row = f.crouching ? 2 : 0;
+        const drawH = f.crouching ? 112 : 152;
+        const drawW = Math.min(165, drawH * (fw / fh));
+        ctx.drawImage(sp.sheet, col * fw, row * fh, fw, fh, -drawW / 2, -drawH + 6, drawW, drawH);
+      } else if (portraitOk) {
+        ctx.drawImage(sp.portrait, -48, -h - 14, 96, 96);
       }
+
       if (f.hurtTimer > 0) { ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.fillRect(-48, -h - 14, 96, 96); }
       ctx.restore();
     }
@@ -303,6 +318,7 @@
     function loop(ts) {
       const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
       lastTime = ts;
+      const t = ts / 1000;
 
       if (!inMenu && p1 && p2) {
         if (!matchOver) {
@@ -341,7 +357,7 @@
           ctx.fillStyle = st.ground; ctx.fillRect(0, 390, 800, 110);
         }
 
-        drawFighter(p1); drawFighter(p2);
+        drawFighter(p1, t); drawFighter(p2, t);
         effects.forEach(ef => { ctx.strokeStyle = ef.color; ctx.lineWidth = 4; ctx.globalAlpha = Math.max(0, ef.life * 3); ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2); ctx.stroke(); });
         ctx.globalAlpha = 1;
         particles.forEach(pt => { ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, 5, 5); });
