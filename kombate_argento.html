@@ -3,717 +3,208 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kombate Argento v34</title>
+  <title>Kombate Argento</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      background: #0d101b;
-      color: #fff;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      padding: 8px;
-      overflow-x: hidden;
+      background: #0d101b; color: #fff; font-family: system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 8px;
     }
-    h1 {
-      color: #facc15;
-      font-size: 1.5rem;
-      letter-spacing: 1px;
-      margin: 4px 0 6px;
-      text-transform: uppercase;
-    }
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      justify-content: center;
-      margin-bottom: 8px;
-      width: 100%;
-      max-width: 520px;
-    }
-    .btn {
-      background: #1e2438;
-      color: #fff;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-weight: 700;
-      font-size: 0.78rem;
-      cursor: pointer;
-    }
-    .btn:active { transform: scale(0.96); }
+    h1 { color: #facc15; font-size: 1.4rem; margin: 4px 0 8px; text-transform: uppercase; }
+    .top-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; width: 100%; max-width: 520px; }
+    .btn { background: #1e2438; color: #fff; border: 1px solid #334155; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 0.78rem; }
     .btn-gold { border-color: #facc15; color: #facc15; }
-    .btn-red { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
-
-    .game-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 520px;
-      aspect-ratio: 16 / 10;
-      background: #000;
-      border: 2px solid #334155;
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    .info-box {
-      width: 100%;
-      max-width: 520px;
-      margin-top: 8px;
-      background: #151a2d;
-      border: 1px solid #2b3452;
-      border-radius: 12px;
-      padding: 8px 10px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .info-box img {
-      width: 52px;
-      height: 52px;
-      border-radius: 10px;
-      border: 2px solid #facc15;
-      object-fit: cover;
-      background: #0d101b;
-    }
+    .game-wrap { width: 100%; max-width: 520px; aspect-ratio: 16 / 10; background: #000; border: 2px solid #334155; border-radius: 12px; overflow: hidden; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .info-box { width: 100%; max-width: 520px; margin-top: 8px; background: #151a2d; border: 1px solid #2b3452; border-radius: 12px; padding: 8px 10px; display: flex; align-items: center; gap: 10px; }
+    .info-box img { width: 52px; height: 52px; border-radius: 10px; border: 2px solid #facc15; object-fit: cover; background: #0d101b; }
     .info-name { color: #facc15; font-weight: 800; font-size: 0.95rem; }
     .info-quote { color: #cbd5e1; font-size: 0.82rem; }
-
-    .controls {
-      width: 100%;
-      max-width: 520px;
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .ctrl-row {
-      display: flex;
-      gap: 6px;
-      justify-content: center;
-    }
-    .ctrl-btn {
-      flex: 1;
-      background: #1e2438;
-      color: #fff;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 12px 6px;
-      font-weight: 800;
-      font-size: 0.82rem;
-      user-select: none;
-      touch-action: none;
-    }
-    .ctrl-btn:active { background: #334155; }
-    .hint {
-      text-align: center;
-      font-size: 0.72rem;
-      color: #94a3b8;
-      margin-top: 4px;
-    }
-
-    .menu-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(9, 12, 22, 0.97);
-      z-index: 50;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+    .controls { width: 100%; max-width: 520px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .ctrl-row { display: flex; gap: 6px; }
+    .ctrl-btn { flex: 1; background: #1e2438; color: #fff; border: 1px solid #334155; border-radius: 10px; padding: 12px 6px; font-weight: 800; font-size: 0.82rem; touch-action: none; }
+    .menu-overlay { position: fixed; inset: 0; background: rgba(9,12,22,0.97); z-index: 50; overflow-y: auto; padding: 14px; display: flex; justify-content: center; }
     .menu-overlay.hidden { display: none; }
-    .menu-card {
-      width: 100%;
-      max-width: 480px;
-      background: #14192b;
-      border: 1px solid #2b3554;
-      border-radius: 16px;
-      padding: 14px;
-      text-align: center;
-    }
-    .menu-title { color: #facc15; font-size: 1.6rem; font-weight: 900; }
-    .menu-sub { color: #cbd5e1; font-size: 0.82rem; margin: 4px 0 10px; }
-    .section-title { color: #facc15; font-size: 0.9rem; font-weight: 800; margin: 10px 0 8px; }
-
-    .roster {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .fighter-card {
-      background: #1d243b;
-      border: 2px solid #334155;
-      border-radius: 12px;
-      padding: 6px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .fighter-card.selected {
-      border-color: #facc15;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
-    }
-    .fighter-card img {
-      width: 56px;
-      height: 56px;
-      border-radius: 8px;
-      object-fit: cover;
-      background: #0d101b;
-    }
-    .fighter-card span {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: #fff;
-      line-height: 1.1;
-    }
-
-    .towers {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-top: 6px;
-    }
-    .tower-btn {
-      background: #1b2238;
-      border: 2px solid #475569;
-      border-radius: 12px;
-      padding: 10px 8px;
-      color: #fff;
-      cursor: pointer;
-      text-align: center;
-    }
-    .tower-btn b { display: block; font-size: 0.85rem; }
-    .tower-btn small { color: #cbd5e1; font-size: 0.72rem; }
+    .menu-card { width: 100%; max-width: 460px; background: #14192b; border: 1px solid #2b3554; border-radius: 16px; padding: 14px; text-align: center; height: fit-content; }
+    .roster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .fighter-card { background: #1d243b; border: 2px solid #334155; border-radius: 12px; padding: 6px; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .fighter-card.selected { border-color: #facc15; }
+    .fighter-card img { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; }
+    .towers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tower-btn { background: #1b2238; border: 2px solid #475569; border-radius: 12px; padding: 10px; color: #fff; }
   </style>
 </head>
 <body>
   <h1>Kombate Argento</h1>
-
   <div class="top-bar">
     <button class="btn" onclick="openMenu()">MENÚ</button>
     <button class="btn" onclick="nextStage()">ESCENARIO</button>
-    <button class="btn" id="musicBtn" onclick="toggleMusic()">♪ MÚSICA: OFF</button>
-    <button class="btn" onclick="startMatch(false)">INICIO</button>
+    <button class="btn" onclick="startMatch()">REINICIAR</button>
   </div>
-
-  <div class="game-wrap">
-    <canvas id="gameCanvas" width="800" height="500"></canvas>
-  </div>
-
+  <div class="game-wrap"><canvas id="c" width="800" height="500"></canvas></div>
   <div class="info-box">
-    <img id="p1Portrait" src="./maradona.png" alt="P1" />
+    <img id="p1Img" src="./Boletero.png" alt="P1" />
     <div>
-      <div class="info-name" id="p1Name">DIEGO MARADONA</div>
-      <div class="info-quote" id="p1Quote">¡La pelota no se mancha!</div>
+      <div class="info-name" id="p1Name">EL BOLETERO</div>
+      <div class="info-quote" id="p1Quote">¡Pasaje, maestro!</div>
     </div>
   </div>
-
   <div class="controls">
     <div class="ctrl-row">
-      <button class="ctrl-btn" onpointerdown="setKey('left',true)" onpointerup="setKey('left',false)" onpointercancel="setKey('left',false)">◄</button>
-      <button class="ctrl-btn" onpointerdown="setKey('down',true)" onpointerup="setKey('down',false)" onpointercancel="setKey('down',false)">▼</button>
-      <button class="ctrl-btn" onpointerdown="setKey('up',true)" onpointerup="setKey('up',false)" onpointercancel="setKey('up',false)">▲</button>
-      <button class="ctrl-btn" onpointerdown="setKey('right',true)" onpointerup="setKey('right',false)" onpointercancel="setKey('right',false)">►</button>
+      <button class="ctrl-btn" onpointerdown="K.l=1" onpointerup="K.l=0" onpointercancel="K.l=0">◄</button>
+      <button class="ctrl-btn" onpointerdown="K.d=1" onpointerup="K.d=0" onpointercancel="K.d=0">▼</button>
+      <button class="ctrl-btn" onpointerdown="K.u=1" onpointerup="K.u=0" onpointercancel="K.u=0">▲</button>
+      <button class="ctrl-btn" onpointerdown="K.r=1" onpointerup="K.r=0" onpointercancel="K.r=0">►</button>
     </div>
     <div class="ctrl-row">
-      <button class="ctrl-btn" onpointerdown="triggerAttack('punch')">J PIÑA</button>
-      <button class="ctrl-btn" onpointerdown="triggerAttack('kick')">K PATADA</button>
-      <button class="ctrl-btn btn-gold" onpointerdown="triggerAttack('special')">L ESPECIAL</button>
-      <button class="ctrl-btn" onpointerdown="setKey('block',true)" onpointerup="setKey('block',false)" onpointercancel="setKey('block',false)">I BLOQ</button>
-    </div>
-    <div class="ctrl-row" id="fatalityRow" style="display:none;">
-      <button class="ctrl-btn btn-red" onpointerdown="triggerFatality()">☠ F FATALITY</button>
+      <button class="ctrl-btn" onpointerdown="hit('p')">PIÑA</button>
+      <button class="ctrl-btn" onpointerdown="hit('k')">PATADA</button>
+      <button class="ctrl-btn btn-gold" onpointerdown="hit('s')">ESPECIAL</button>
+      <button class="ctrl-btn" onpointerdown="K.b=1" onpointerup="K.b=0" onpointercancel="K.b=0">BLOQ</button>
     </div>
   </div>
 
-  <div class="hint">Teclado: A/D o ←/→ Mover | W/↑ Saltar | S/↓ Agacharse | J Piña | K Patada | L Especial | F Fatality | I Bloquear</div>
-
-  <div class="menu-overlay" id="menuOverlay">
+  <div class="menu-overlay" id="menu">
     <div class="menu-card">
-      <div class="menu-title">KOMBATE ARGENTO</div>
-      <div class="menu-sub">Elegí tu luchador y una de las 3 torres para pelear</div>
-
-      <div class="section-title">1. LUCHADORES</div>
-      <div class="roster" id="rosterGrid"></div>
-
-      <div class="section-title">2. ELEGÍ TU TORRE</div>
+      <h2 style="color:#facc15;">ELEGÍ TU LUCHADOR</h2>
+      <div class="roster" id="roster"></div>
       <div class="towers">
-        <button class="tower-btn" style="border-color:#22c55e" onclick="startTower(3,0.45,'Torre Barrial')">
-          <b style="color:#4ade80">Torre Barrial</b><small>3 peleas • Fácil</small>
-        </button>
-        <button class="tower-btn" style="border-color:#38bdf8" onclick="startTower(5,0.75,'Torre Porteña')">
-          <b style="color:#7dd3fc">Torre Porteña</b><small>5 peleas • Normal</small>
-        </button>
-        <button class="tower-btn" style="border-color:#f43f5e; grid-column: span 2;" onclick="startTower(8,1.1,'Torre Leyenda')">
-          <b style="color:#fda4af">Torre Leyenda</b><small>8 peleas • Difícil</small>
-        </button>
+        <button class="tower-btn" style="border-color:#22c55e" onclick="playTower(3,0.5)">Torre Barrial</button>
+        <button class="tower-btn" style="border-color:#38bdf8" onclick="playTower(5,0.8)">Torre Porteña</button>
+        <button class="tower-btn" style="border-color:#f43f5e;grid-column:span 2" onclick="playTower(8,1.1)">Torre Leyenda</button>
       </div>
     </div>
   </div>
 
   <script>
-    const RAW_BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
-
+    const BASE = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
     const FIGHTERS = [
-      { id: 'maradona', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', color: '#38bdf8', power: '#38bdf8' },
-      { id: 'messi', name: 'Lionel Messi', short: 'Messi', quote: '¿Qué mirás, bobo?', color: '#60a5fa', power: '#facc15' },
-      { id: 'susana', name: 'Susana Giménez', short: 'Susana', quote: '¡Hola Susana!', color: '#f472b6', power: '#f472b6' },
-      { id: 'moria', name: 'Moria Casán', short: 'Moria', quote: '¡Si querés llorar, llorá!', color: '#c084fc', power: '#c084fc' },
-      { id: 'viale', name: 'Mauro Viale', short: 'Mauro Viale', quote: '¡Usted se tiene que arrepentir!', color: '#fbbf24', power: '#fbbf24' },
-      { id: 'samid', name: 'Alberto Samid', short: 'Alberto Samid', quote: '¡Usted avaló la bomba!', color: '#fb923c', power: '#ef4444' },
-      { id: 'nomequemes', name: 'No me quemés', short: 'No me quemés', quote: '¡No me quemés!', color: '#ef4444', power: '#f97316' },
-      { id: 'enpedo', name: 'El En Pedo', short: 'El En Pedo', quote: '¡Está todo bien, loco!', color: '#4ade80', power: '#22c55e' },
-      { id: 'boletero', name: 'El Boletero', short: 'El Boletero', quote: '¡Pasaje, maestro!', color: '#94a3b8', power: '#eab308' }
+      { id:'boletero', file:'Boletero.png', name:'El Boletero', quote:'¡Pasaje, maestro!', color:'#eab308' },
+      { id:'maradona', file:'maradona.png', name:'Diego Maradona', quote:'¡La pelota no se mancha!', color:'#38bdf8' },
+      { id:'messi', file:'messi.png', name:'Lionel Messi', quote:'¿Qué mirás, bobo?', color:'#60a5fa' },
+      { id:'susana', file:'susana.png', name:'Susana Giménez', quote:'¡Hola Susana!', color:'#f472b6' },
+      { id:'moria', file:'moria.png', name:'Moria Casán', quote:'¡Si querés llorar, llorá!', color:'#c084fc' },
+      { id:'viale', file:'viale.png', name:'Mauro Viale', quote:'¡Usted se tiene que arrepentir!', color:'#fbbf24' },
+      { id:'samid', file:'samid.png', name:'Alberto Samid', quote:'¡Usted avaló la bomba!', color:'#fb923c' },
+      { id:'nomequemes', file:'nomequemes.png', name:'No me quemés', quote:'¡No me quemés!', color:'#ef4444' },
+      { id:'enpedo', file:'enpedo.png', name:'El En Pedo', quote:'¡Está todo bien, loco!', color:'#4ade80' }
     ];
-
     const STAGES = [
-      { name: 'SHOPPING NAVIDEÑO', file: 'escenario_shopping.jpg', alt: 'escenario_shopping.png' },
-      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.jpg', alt: 'escenario_parque.png' },
-      { name: 'OBELISCO', file: 'escenario_obelisco.jpg', alt: 'escenario_obelisco.png' },
-      { name: 'LA CANCHA', file: 'escenario_cancha.jpg', alt: 'escenario_cancha.png' },
-      { name: 'CORRIENTES', file: 'escenario_corrientes.jpg', alt: 'escenario_corrientes.png' },
-      { name: 'ESTUDIO DE TV', file: 'escenario_estudio.jpg', alt: 'escenario_estudio.png' },
-      { name: 'BARILOCHE', file: 'escenario_bariloche.jpg', alt: 'escenario_bariloche.png' },
-      { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg', alt: 'escenario_purmamarca.png' }
+      'escenario_shopping.jpg','escenario_parque.jpg','escenario_obelisco.jpg','escenario_cancha.jpg',
+      'escenario_corrientes.jpg','escenario_estudio.jpg','escenario_bariloche.jpg','escenario_purmamarca.jpg'
     ];
 
-    function loadWithFallback(imgEl, urls) {
-      let i = 0;
-      const next = () => {
-        if (i >= urls.length) return;
-        const src = urls[i++];
-        imgEl.onerror = next;
-        imgEl.src = src;
-      };
-      next();
-    }
-
-    const sprites = {};
+    const imgs = {};
     FIGHTERS.forEach(f => {
-      const portraitFile = f.id === 'boletero' ? 'Boletero.png' : `${f.id}.png`;
-      const portrait = new Image();
-      portrait.crossOrigin = 'anonymous';
-      loadWithFallback(portrait, [
-        `./${portraitFile}`,
-        `${RAW_BASE}${portraitFile}`,
-        `${RAW_BASE}${f.id}.png`
-      ]);
-
-      const sheet = new Image();
-      sheet.crossOrigin = 'anonymous';
-      loadWithFallback(sheet, [
-        `./${f.id}_sheet.png`,
-        `${RAW_BASE}${f.id}_sheet.png`
-      ]);
-
-      sprites[f.id] = { portrait, sheet };
+      const im = new Image();
+      im.src = `./${f.file}`;
+      im.onerror = () => { im.onerror = null; im.src = BASE + f.file; };
+      imgs[f.id] = im;
     });
-
-    function getSheetFrame(sp, f, t) {
-      const nw = sp.sheet.naturalWidth;
-      const nh = sp.sheet.naturalHeight;
-      let cols = 4, rows = 2;
-      if (nh > nw) { cols = 2; rows = 4; }
-      const fw = nw / cols;
-      const fh = nh / rows;
-      const isMoving = Math.abs(f.vx) > 5;
-      let col = 0, row = 0;
-      if (f.attackTimer > 0) { col = 1 % cols; row = 0; }
-      else if (f.crouching) { col = 0; row = 1 % rows; }
-      else if (isMoving) { col = Math.floor(t * 6) % cols; row = 0; }
-      return { sx: col * fw, sy: row * fh, fw, fh };
-    }
 
     let stageIdx = 0;
-    const stageBg = new Image();
-    stageBg.crossOrigin = 'anonymous';
-    let stageLoaded = false;
-
-    function loadStageBg(idx) {
-      const s = STAGES[idx];
-      const candidates = [
-        `./${s.file}`,
-        `${RAW_BASE}${s.file}`,
-        `./${s.alt}`,
-        `${RAW_BASE}${s.alt}`
-      ];
-      let i = 0;
-      stageLoaded = false;
-      const tryNext = () => {
-        if (i >= candidates.length) return;
-        const probe = new Image();
-        probe.crossOrigin = 'anonymous';
-        probe.onload = () => {
-          stageBg.src = probe.src;
-          stageLoaded = true;
-        };
-        probe.onerror = tryNext;
-        probe.src = candidates[i++];
-      };
-      tryNext();
+    const bg = new Image();
+    function setStage(i) {
+      stageIdx = (i + STAGES.length) % STAGES.length;
+      const fn = STAGES[stageIdx];
+      bg.onerror = () => { bg.onerror = null; bg.src = BASE + fn; };
+      bg.src = `./${fn}`;
     }
+    function nextStage() { setStage(stageIdx + 1); }
 
-    function nextStage() {
-      stageIdx = (stageIdx + 1) % STAGES.length;
-      loadStageBg(stageIdx);
-    }
-
-    let selectedId = FIGHTERS[0].id;
-    let towerQueue = [];
-    let towerDiff = 0.65;
-    let towerName = 'Torre Porteña';
-    let inMenu = true;
-
-    const rosterGrid = document.getElementById('rosterGrid');
-    function renderRoster() {
-      rosterGrid.innerHTML = '';
+    let sel = 'boletero', queue = [], diff = 0.7, over = false, msg = '';
+    const roster = document.getElementById('roster');
+    function drawRoster() {
+      roster.innerHTML = '';
       FIGHTERS.forEach(f => {
-        const card = document.createElement('button');
-        card.className = 'fighter-card' + (f.id === selectedId ? ' selected' : '');
-        card.onclick = () => { selectedId = f.id; renderRoster(); };
-        const img = document.createElement('img');
-        const pFile = f.id === 'boletero' ? 'Boletero.png' : `${f.id}.png`;
-        loadWithFallback(img, [`./${pFile}`, `${RAW_BASE}${pFile}`, `${RAW_BASE}${f.id}.png`]);
-        const span = document.createElement('span');
-        span.textContent = f.short;
-        card.appendChild(img);
-        card.appendChild(span);
-        rosterGrid.appendChild(card);
+        const b = document.createElement('button');
+        b.className = 'fighter-card' + (f.id === sel ? ' selected' : '');
+        b.onclick = () => { sel = f.id; drawRoster(); };
+        b.innerHTML = `<img src="./${f.file}" onerror="this.onerror=null;this.src='${BASE}${f.file}'"><span>${f.name.split(' ')[0]}</span>`;
+        roster.appendChild(b);
       });
     }
-    renderRoster();
+    drawRoster();
 
-    function openMenu() {
-      inMenu = true;
-      document.getElementById('menuOverlay').classList.remove('hidden');
+    function openMenu() { document.getElementById('menu').classList.remove('hidden'); }
+    function playTower(n, d) {
+      diff = d;
+      const pool = FIGHTERS.filter(f => f.id !== sel).map(f => f.id);
+      queue = Array.from({length:n}, (_,i) => pool[i % pool.length]);
+      document.getElementById('menu').classList.add('hidden');
+      startMatch();
     }
 
-    function startTower(count, diff, name) {
-      towerDiff = diff;
-      towerName = name;
-      const pool = FIGHTERS.filter(f => f.id !== selectedId).map(f => f.id);
-      towerQueue = [];
-      for (let i = 0; i < count; i++) towerQueue.push(pool[i % pool.length]);
-      inMenu = false;
-      document.getElementById('menuOverlay').classList.add('hidden');
-      startMatch(true);
+    const c = document.getElementById('c'), ctx = c.getContext('2d');
+    const K = {l:0,r:0,u:0,d:0,b:0};
+    let p1, p2, timer = 99;
+
+    function mk(id, x, dir) {
+      const f = FIGHTERS.find(x => x.id === id) || FIGHTERS[0];
+      return { f, x, y:430, vx:0, vy:0, dir, hp:100, cd:0, hitT:0 };
+    }
+    function startMatch() {
+      const foe = queue[0] || FIGHTERS.find(f => f.id !== sel).id;
+      p1 = mk(sel, 210, 1); p2 = mk(foe, 590, -1);
+      timer = 99; over = false; msg = '';
+      document.getElementById('p1Img').src = `./${p1.f.file}`;
+      document.getElementById('p1Name').textContent = p1.f.name.toUpperCase();
+      document.getElementById('p1Quote').textContent = p1.f.quote;
     }
 
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const GROUND_Y = 440;
-    const keys = { left: false, right: false, up: false, down: false, block: false };
-
-    let p1, p2, timer = 99, matchOver = false, winnerText = '';
-    let flashAlpha = 0, shakeTime = 0;
-    let effects = [], particles = [];
-    let audioOn = false;
-
-    function toggleMusic() {
-      audioOn = !audioOn;
-      document.getElementById('musicBtn').textContent = `♪ MÚSICA: ${audioOn ? 'ON' : 'OFF'}`;
-    }
-
-    function makeFighter(id, x, facing) {
-      const data = FIGHTERS.find(f => f.id === id) || FIGHTERS[0];
-      return {
-        id: data.id, data, x, y: GROUND_Y, vx: 0, vy: 0,
-        facing, hp: 100, crouching: false, blocking: false,
-        attackTimer: 0, attackType: '', hurtTimer: 0, cooldown: 0
-      };
-    }
-
-    function startMatch(advanceStage = true) {
-      const foeId = towerQueue.length > 0 ? towerQueue[0] : FIGHTERS.find(f => f.id !== selectedId).id;
-      if (advanceStage) stageIdx = (stageIdx + 1) % STAGES.length;
-      loadStageBg(stageIdx);
-      p1 = makeFighter(selectedId, 200, 1);
-      p2 = makeFighter(foeId, 600, -1);
-      timer = 99;
-      matchOver = false;
-      winnerText = '';
-      effects = [];
-      particles = [];
-      flashAlpha = 0;
-      shakeTime = 0;
-      document.getElementById('fatalityRow').style.display = 'none';
-
-      const img = document.getElementById('p1Portrait');
-      const pFile = p1.id === 'boletero' ? 'Boletero.png' : `${p1.id}.png`;
-      loadWithFallback(img, [`./${pFile}`, `${RAW_BASE}${pFile}`, `${RAW_BASE}${p1.id}.png`]);
-      document.getElementById('p1Name').textContent = p1.data.name.toUpperCase();
-      document.getElementById('p1Quote').textContent = p1.data.quote;
-    }
-
-    function setKey(k, val) { keys[k] = val; }
-
-    window.addEventListener('keydown', e => {
-      const k = e.key.toLowerCase();
-      if (k === 'a' || k === 'arrowleft') keys.left = true;
-      if (k === 'd' || k === 'arrowright') keys.right = true;
-      if (k === 'w' || k === 'arrowup') keys.up = true;
-      if (k === 's' || k === 'arrowdown') keys.down = true;
-      if (k === 'i') keys.block = true;
-      if (k === 'j') triggerAttack('punch');
-      if (k === 'k') triggerAttack('kick');
-      if (k === 'l') triggerAttack('special');
-      if (k === 'f') triggerFatality();
-    });
-    window.addEventListener('keyup', e => {
-      const k = e.key.toLowerCase();
-      if (k === 'a' || k === 'arrowleft') keys.left = false;
-      if (k === 'd' || k === 'arrowright') keys.right = false;
-      if (k === 'w' || k === 'arrowup') keys.up = false;
-      if (k === 's' || k === 'arrowdown') keys.down = false;
-      if (k === 'i') keys.block = false;
-    });
-
-    function spawnHit(x, y, color) {
-      effects.push({ x, y, r: 10, maxR: 70, life: 0.25, color });
-      for (let i = 0; i < 10; i++) {
-        particles.push({
-          x, y, vx: (Math.random() - 0.5) * 320, vy: (Math.random() - 0.8) * 280,
-          life: 0.35, color
-        });
-      }
-      shakeTime = 0.14;
-      flashAlpha = 0.25;
-    }
-
-    function triggerAttack(type) {
-      if (inMenu || matchOver || !p1 || p1.cooldown > 0) return;
-      p1.attackType = type;
-      p1.attackTimer = type === 'special' ? 0.38 : 0.22;
-      p1.cooldown = type === 'special' ? 0.7 : 0.32;
-      const range = type === 'special' ? 230 : 120;
-      const dmg = type === 'special' ? 18 : (type === 'kick' ? 11 : 8);
-      if (Math.abs(p1.x - p2.x) < range) {
-        const finalDmg = p2.blocking ? dmg * 0.25 : dmg;
-        p2.hp = Math.max(0, p2.hp - finalDmg);
-        p2.hurtTimer = 0.22;
-        spawnHit(p2.x, p2.y - 80, p1.data.power);
-        if (p2.hp <= 0) handleRoundEnd(true);
-      } else if (type === 'special') {
-        effects.push({ x: p1.x + p1.facing * 120, y: p1.y - 80, r: 12, maxR: 90, life: 0.28, color: p1.data.power });
+    function hit(t) {
+      if (over || !p1 || p1.cd > 0) return;
+      p1.cd = t === 's' ? 0.65 : 0.3;
+      const dmg = t === 's' ? 18 : (t === 'k' ? 11 : 8);
+      if (Math.abs(p1.x - p2.x) < (t === 's' ? 220 : 120)) {
+        p2.hp = Math.max(0, p2.hp - dmg); p2.hitT = 0.2;
+        if (p2.hp <= 0) { over = true; msg = '¡GANASTE!'; setTimeout(() => { queue.shift(); queue.length ? startMatch() : openMenu(); }, 1300); }
       }
     }
 
-    function triggerFatality() {
-      if (inMenu || matchOver || !p2 || p2.hp > 20) return;
-      p2.hp = 0;
-      spawnHit(p2.x, p2.y - 80, '#ef4444');
-      winnerText = '¡FATALITY! GANASTE';
-      matchOver = true;
-      setTimeout(() => {
-        towerQueue.shift();
-        if (towerQueue.length > 0) startMatch(true);
-        else openMenu();
-      }, 1500);
-    }
-
-    function handleRoundEnd(playerWon) {
-      matchOver = true;
-      if (playerWon) {
-        winnerText = '¡GANASTE!';
-        setTimeout(() => {
-          towerQueue.shift();
-          if (towerQueue.length > 0) startMatch(true);
-          else openMenu();
-        }, 1400);
-      } else {
-        winnerText = 'PERDISTE — VOLVIENDO AL MENÚ';
-        setTimeout(() => openMenu(), 1600);
+    function drawFighter(p) {
+      ctx.save(); ctx.translate(p.x, p.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(0, 6, 38, 10, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = p.f.color; ctx.fillRect(-26, -110, 52, 110);
+      const im = imgs[p.f.id];
+      if (im && im.complete && im.naturalWidth > 0) {
+        ctx.save(); ctx.scale(p.dir, 1);
+        ctx.drawImage(im, -46, -148, 92, 92);
+        ctx.restore();
       }
-    }
-
-    function updateFighter(f, dt) {
-      if (f.attackTimer > 0) f.attackTimer -= dt;
-      if (f.hurtTimer > 0) f.hurtTimer -= dt;
-      if (f.cooldown > 0) f.cooldown -= dt;
-      f.vy += 1200 * dt;
-      f.y += f.vy * dt;
-      if (f.y >= GROUND_Y) { f.y = GROUND_Y; f.vy = 0; }
-      f.x = Math.max(65, Math.min(735, f.x + f.vx * dt));
-    }
-
-    function drawFighter(f, t) {
-      const sp = sprites[f.id];
-      const dw = 110;
-      const dh = f.crouching ? 105 : 150;
-
-      ctx.save();
-      ctx.translate(f.x, f.y);
-
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath();
-      ctx.ellipse(0, 4, 34, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.scale(f.facing, 1);
-
-      const sheetOk = sp?.sheet?.complete && sp.sheet.naturalWidth >= sp.sheet.naturalHeight * 1.4;
-      const portraitOk = sp?.portrait?.complete && sp.portrait.naturalWidth > 0;
-
-      if (sheetOk) {
-        const { sx, sy, fw, fh } = getSheetFrame(sp, f, t);
-        const drawH = f.crouching ? 115 : 155;
-        const drawW = Math.min(170, drawH * (fw / fh));
-        ctx.drawImage(sp.sheet, sx, sy, fw, fh, -drawW / 2, -drawH + 6, drawW, drawH);
-      } else if (portraitOk) {
-        const size = f.crouching ? 96 : 124;
-        ctx.drawImage(sp.portrait, -size / 2, -size + 6, size, size);
-      } else {
-        ctx.fillStyle = f.data.color;
-        ctx.fillRect(-35, -dh + 6, 70, dh);
-      }
-
-      if (f.hurtTimer > 0) {
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.fillRect(-dw / 2, -dh + 6, dw, dh);
-      }
+      if (p.hitT > 0) { ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(-30, -150, 60, 150); }
       ctx.restore();
     }
 
-    let lastTime = 0;
+    let prev = 0;
     function loop(ts) {
-      const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
-      lastTime = ts;
-      const t = ts / 1000;
-
-      if (!inMenu && p1 && p2) {
-        if (!matchOver) {
-          timer = Math.max(0, timer - dt);
-          if (timer <= 0) handleRoundEnd(p1.hp >= p2.hp);
-
-          p1.vx = 0;
-          if (keys.left) p1.vx = -250;
-          if (keys.right) p1.vx = 250;
-          p1.crouching = keys.down;
-          p1.blocking = keys.block;
-          if (keys.up && p1.y >= GROUND_Y) p1.vy = -520;
-          p1.facing = p1.x <= p2.x ? 1 : -1;
-          p2.facing = p2.x < p1.x ? 1 : -1;
-
-          const dist = p1.x - p2.x;
-          p2.vx = Math.abs(dist) > 95 ? Math.sign(dist) * (120 + towerDiff * 70) : 0;
-          if (Math.abs(dist) < 115 && p2.cooldown <= 0 && Math.random() < 0.03 * towerDiff) {
-            p2.attackTimer = 0.25;
-            p2.cooldown = 0.9 / Math.max(0.5, towerDiff);
-            const dmg = p1.blocking ? 2.5 : 8 * Math.max(0.7, towerDiff);
-            p1.hp = Math.max(0, p1.hp - dmg);
-            p1.hurtTimer = 0.2;
-            spawnHit(p1.x, p1.y - 80, p2.data.power);
-            if (p1.hp <= 0) handleRoundEnd(false);
-          }
-
-          document.getElementById('fatalityRow').style.display = p2.hp <= 20 && p2.hp > 0 ? 'flex' : 'none';
+      const dt = Math.min(0.05, (ts - prev)/1000 || 0.016); prev = ts;
+      if (p1 && p2 && !over) {
+        timer = Math.max(0, timer - dt);
+        p1.vx = (K.r - K.l) * 240;
+        if (K.u && p1.y >= 430) p1.vy = -520;
+        p1.dir = p1.x <= p2.x ? 1 : -1; p2.dir = -p1.dir;
+        p2.vx = Math.abs(p1.x - p2.x) > 100 ? Math.sign(p1.x - p2.x) * 140 * diff : 0;
+        if (Math.abs(p1.x - p2.x) < 115 && p2.cd <= 0 && Math.random() < 0.03 * diff) {
+          p2.cd = 0.9; p1.hp = Math.max(0, p1.hp - (K.b ? 2 : 7 * diff)); p1.hitT = 0.2;
+          if (p1.hp <= 0) { over = true; msg = 'PERDISTE'; setTimeout(openMenu, 1400); }
         }
-
-        updateFighter(p1, dt);
-        updateFighter(p2, dt);
-
-        if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
-        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
-
-        for (let i = effects.length - 1; i >= 0; i--) {
-          const ef = effects[i];
-          ef.life -= dt;
-          ef.r += (ef.maxR - ef.r) * Math.min(1, dt * 8);
-          if (ef.life <= 0) effects.splice(i, 1);
-        }
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const pt = particles[i];
-          pt.life -= dt;
-          pt.x += pt.vx * dt;
-          pt.y += pt.vy * dt;
-          pt.vy += 420 * dt;
-          if (pt.life <= 0) particles.splice(i, 1);
-        }
-
-        ctx.save();
-        if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-        ctx.clearRect(0, 0, 800, 500);
-
-        if (stageLoaded && stageBg.naturalWidth > 0) {
-          ctx.drawImage(stageBg, 0, 0, 800, 500);
-        } else {
-          const grad = ctx.createLinearGradient(0, 0, 0, 500);
-          grad.addColorStop(0, '#0f172a');
-          grad.addColorStop(0.75, '#1e293b');
-          grad.addColorStop(0.76, '#334155');
-          grad.addColorStop(1, '#0f172a');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, 800, 500);
-        }
-
-        drawFighter(p1, t);
-        drawFighter(p2, t);
-
-        effects.forEach(ef => {
-          ctx.strokeStyle = ef.color;
-          ctx.lineWidth = 4;
-          ctx.globalAlpha = Math.max(0, ef.life * 3);
-          ctx.beginPath();
-          ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
-          ctx.stroke();
-        });
-        ctx.globalAlpha = 1;
-
-        particles.forEach(pt => {
-          ctx.fillStyle = pt.color;
-          ctx.fillRect(pt.x, pt.y, 5, 5);
-        });
-
-        ctx.fillStyle = 'rgba(0,0,0,0.6)';
-        ctx.fillRect(20, 16, 310, 20);
-        ctx.fillRect(470, 16, 310, 20);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(20, 16, 3.1 * p1.hp, 20);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(470 + 3.1 * (100 - p2.hp), 16, 3.1 * p2.hp, 20);
-
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 13px sans-serif';
-        ctx.fillText(p1.data.name, 22, 52);
-        ctx.textAlign = 'right';
-        ctx.fillText(p2.data.name, 778, 52);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#facc15';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.fillText(Math.ceil(timer), 400, 36);
-        ctx.textAlign = 'left';
-
-        if (flashAlpha > 0) {
-          ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`;
-          ctx.fillRect(0, 0, 800, 500);
-        }
-        if (winnerText) {
-          ctx.fillStyle = 'rgba(0,0,0,0.65)';
-          ctx.fillRect(0, 190, 800, 90);
-          ctx.fillStyle = '#facc15';
-          ctx.font = 'bold 34px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(winnerText, 400, 245);
-          ctx.textAlign = 'left';
-        }
-        ctx.restore();
       }
+      [p1,p2].forEach(p => { if (!p) return; p.cd=Math.max(0,p.cd-dt); p.hitT=Math.max(0,p.hitT-dt); p.vy+=1200*dt; p.y+=p.vy*dt; if(p.y>430){p.y=430;p.vy=0;} p.x=Math.max(60,Math.min(740,p.x+p.vx*dt)); });
+
+      ctx.clearRect(0,0,800,500);
+      if (bg.complete && bg.naturalWidth > 0) ctx.drawImage(bg,0,0,800,500);
+      else { ctx.fillStyle='#1e293b'; ctx.fillRect(0,0,800,500); ctx.fillStyle='#334155'; ctx.fillRect(0,390,800,110); }
+      if (p1 && p2) { drawFighter(p1); drawFighter(p2); }
+
+      ctx.fillStyle='#000'; ctx.fillRect(20,16,310,20); ctx.fillRect(470,16,310,20);
+      ctx.fillStyle='#38bdf8'; ctx.fillRect(20,16,3.1*(p1?.hp||0),20);
+      ctx.fillStyle='#ef4444'; ctx.fillRect(470+3.1*(100-(p2?.hp||0)),16,3.1*(p2?.hp||0),20);
+      ctx.fillStyle='#facc15'; ctx.font='bold 26px sans-serif'; ctx.textAlign='center'; ctx.fillText(Math.ceil(timer),400,36);
+      if (msg) { ctx.fillStyle='rgba(0,0,0,0.7)'; ctx.fillRect(0,200,800,90); ctx.fillStyle='#facc15'; ctx.font='bold 36px sans-serif'; ctx.fillText(msg,400,256); }
       requestAnimationFrame(loop);
     }
-
-    startMatch(false);
-    requestAnimationFrame(loop);
+    setStage(0); startMatch(); requestAnimationFrame(loop);
   </script>
 </body>
 </html>
