@@ -345,29 +345,38 @@
     pu_sheet: 'powerup_impulso.png'
   };
 
-  // =========================================================================
-  // CARGADOR SIMPLE Y DIRECTO DESDE LA RAÍZ (sin CORS)
-  // =========================================================================
-  const CACHE_BUSTER = '?v=11';
+  const CACHE_BUSTER = '?v=12';
   const images = {};
   const loadedFlags = {};
+  const retryCount = {};
   let totalAssets = 0;
   let readyAssets = 0;
 
-  Object.entries(ASSET_PATHS).forEach(([key, src]) => {
-    totalAssets++;
+  function loadAsset(key, src) {
     const img = new Image();
     img.onload = () => {
       loadedFlags[key] = true;
       readyAssets++;
     };
     img.onerror = () => {
-      loadedFlags[key] = false;
-      readyAssets++;
-      console.warn('NO SE CARGÓ:', key, src);
+      const tries = retryCount[key] || 0;
+      if (tries < 2) {
+        retryCount[key] = tries + 1;
+        setTimeout(() => {
+          img.src = `${src}?v=12&r=${tries + 1}`;
+        }, 500 * (tries + 1));
+      } else {
+        loadedFlags[key] = false;
+        readyAssets++;
+      }
     };
     img.src = src + CACHE_BUSTER;
     images[key] = img;
+  }
+
+  Object.entries(ASSET_PATHS).forEach(([key, src]) => {
+    totalAssets++;
+    loadAsset(key, src);
   });
 
   function hasImg(key) {
@@ -391,8 +400,8 @@
       const img = images[key];
       const fw = img.naturalWidth / cols;
       const fh = img.naturalHeight / rows;
-      const sx = col * fw;
-      const sy = row * fh;
+      const sx = Math.max(0, Math.min(cols - 1, col)) * fw;
+      const sy = Math.max(0, Math.min(rows - 1, row)) * fh;
       ctx.drawImage(img, sx, sy, fw, fh, dx, dy, dw, dh);
       ctx.restore();
       return true;
@@ -645,6 +654,8 @@
     boss = null;
     actDist = 0;
 
+    const puTypes = ['impulso', 'escudo', 'estrella', 'corazon'];
+
     if (actIdx === 1) {
       for (let x = 420; x < ACT_LENGTH; x += 170) {
         pearls.push({ x, y: 100 + Math.sin(x * 0.008) * 140 + 140, r: 10, bob: Math.random() * 6 });
@@ -654,18 +665,18 @@
         const y = 90 + Math.random() * (H - 180);
         enemies.push({ x, y, w: 76, h: 64, type, baseY: y, phase: Math.random() * Math.PI * 2, spd: 1.1 + worldIdx * 0.12, hp: 1 });
       }
-      const puTypes = ['impulso', 'escudo', 'estrella', 'corazon'];
-      for (let x = 900; x < ACT_LENGTH - 400; x += 820) {
-        powerups.push({ x, y: 110 + Math.random() * (H - 220), type: puTypes[Math.floor(Math.random() * puTypes.length)], size: 46, bob: Math.random() * 6 });
+      for (let x = 760; x < ACT_LENGTH - 320; x += 620) {
+        powerups.push({ x, y: 110 + Math.random() * (H - 220), type: puTypes[Math.floor(Math.random() * puTypes.length)], size: 52, bob: Math.random() * 6 });
       }
     } else {
       boss = {
         x: W + 80, targetX: W - 245, y: H / 2 - 110, w: 220, h: 190,
-        hp: 16 + worldIdx * 4, maxHp: 16 + worldIdx * 4, vy: 2.0 + worldIdx * 0.15,
+        hp: 16 + worldIdx * 4, maxHp: 16 + worldIdx * 4, vy: 1.6 + worldIdx * 0.1,
         hit: 0, atkCd: 95, chargeTimer: 0, phase: 0,
         key: w.bossKey, sheet: w.bossSheet, name: w.bossName, pattern: w.bossPattern,
         cols: w.bossCols, rows: w.bossRows, isSecondForm: false
       };
+      powerups.push({ x: W * 0.45, y: H * 0.5, type: 'impulso', size: 52, bob: 0 });
     }
 
     state = 'play';
@@ -741,7 +752,7 @@
     } else {
       const ang = Math.atan2((player.y + player.h / 2) - cy, (player.x + player.w / 2) - cx);
       bullets.push({ x: cx, y: cy, vx: Math.cos(ang) * 6.0, vy: Math.sin(ang) * 6.0, r: 11, color: w.tint });
-      boss.chargeTimer = 38;
+      boss.chargeTimer = 32;
     }
     playTone(260, 0.14, 'square', 0.04, -90);
   }
@@ -786,7 +797,7 @@
     player.x = Math.max(16, Math.min(W - player.w - 16, player.x + mx * spd));
     player.y = Math.max(52, Math.min(H - player.h - 16, player.y + my * spd));
 
-    const scroll = actIdx === 1 ? 3.2 : 1.1;
+    const scroll = actIdx === 1 ? 4.2 : 2.2;
     bgScroll = (bgScroll + scroll) % (W * 2);
 
     particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life--; });
@@ -812,7 +823,7 @@
       powerups.forEach(pu => { pu.x -= scroll; pu.bob += 0.07; });
       powerups = powerups.filter(pu => {
         const py = pu.y + Math.sin(pu.bob) * 8;
-        if (Math.hypot(pcx - pu.x, pcy - py) < 52) {
+        if (Math.hypot(pcx - pu.x, pcy - py) < 56) {
           applyPowerup(pu.type);
           return false;
         }
@@ -849,8 +860,8 @@
       boss.phase += 0.04;
       if (boss.chargeTimer > 0) {
         boss.chargeTimer--;
-        boss.x += boss.chargeTimer > 19 ? -6.5 : 6.5;
-        boss.x = Math.max(80, Math.min(boss.targetX, boss.x));
+        boss.x += boss.chargeTimer > 16 ? -4.2 : 4.2;
+        boss.x = Math.max(140, Math.min(boss.targetX, boss.x));
       } else {
         boss.y += boss.vy;
         if (boss.y < 60 || boss.y > H - boss.h - 24) boss.vy *= -1;
@@ -860,8 +871,29 @@
       boss.atkCd--;
       if (boss.atkCd <= 0) {
         fireBossBullets();
-        boss.atkCd = Math.max(48, 95 - worldIdx * 4);
+        boss.atkCd = Math.max(52, 96 - worldIdx * 4);
       }
+
+      // Reaparición suave de un power-up si no hay ninguno en batalla
+      if (powerups.length === 0 && time % 420 === 0) {
+        const puTypes = ['impulso', 'escudo', 'estrella', 'corazon'];
+        powerups.push({
+          x: W * 0.48,
+          y: 130 + Math.random() * (H - 240),
+          type: puTypes[Math.floor(Math.random() * puTypes.length)],
+          size: 52,
+          bob: 0
+        });
+      }
+      powerups.forEach(pu => { pu.bob += 0.07; });
+      powerups = powerups.filter(pu => {
+        const py = pu.y + Math.sin(pu.bob) * 8;
+        if (Math.hypot(pcx - pu.x, pcy - py) < 56) {
+          applyPowerup(pu.type);
+          return false;
+        }
+        return true;
+      });
 
       bullets.forEach(b => {
         b.x += b.vx; b.y += b.vy;
@@ -915,14 +947,14 @@
   }
 
   // =========================================================================
-  // 7. RENDERIZADO (scroll continuo hacia adelante con espejo)
+  // 7. RENDERIZADO
   // =========================================================================
   function drawBackground() {
     const w = WORLDS[worldIdx];
     if (hasImg(w.stage)) {
       const img = images[w.stage];
-      const scrollW = W * 2;
-      const x = Math.floor(bgScroll % scrollW);
+      const cycle = W * 2;
+      const x = Math.floor(bgScroll % cycle);
 
       ctx.drawImage(img, -x, 0, W, H);
       ctx.save();
@@ -946,6 +978,31 @@
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
       ctx.stroke();
     });
+  }
+
+  function drawFallbackCat(x, y, w, h) {
+    const cx = x + w * 0.45;
+    const cy = y + h * 0.55;
+    // Cola de sirena
+    ctx.fillStyle = '#06b6d4';
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.45, cy + 8);
+    ctx.quadraticCurveTo(x + 8, cy + 20 + Math.sin(time * 0.18) * 8, x - 6, cy - 4);
+    ctx.quadraticCurveTo(x + 12, cy + 2, x + w * 0.45, cy - 4);
+    ctx.fill();
+    // Cuerpo de gatito
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(cx + 8, cy, 24, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Orejas
+    ctx.beginPath();
+    ctx.moveTo(cx + 20, cy - 10); ctx.lineTo(cx + 28, cy - 26); ctx.lineTo(cx + 34, cy - 10);
+    ctx.moveTo(cx + 8, cy - 10); ctx.lineTo(cx + 12, cy - 25); ctx.lineTo(cx + 20, cy - 10);
+    ctx.fill();
+    // Ojos
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cx + 22, cy - 4, 4, 5);
   }
 
   function drawPlayer() {
@@ -974,10 +1031,7 @@
     }
 
     const ok = drawSheetFrame('player_sheet', 'player_base', row, col, 5, 8, player.x, player.y, player.w, player.h);
-    if (!ok) {
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(player.x, player.y, player.w, player.h);
-    }
+    if (!ok) drawFallbackCat(player.x, player.y, player.w, player.h);
     ctx.restore();
   }
 
@@ -996,14 +1050,21 @@
 
   function drawPowerups() {
     const map = { impulso: 'pu_impulso', escudo: 'pu_escudo', estrella: 'pu_estrella', corazon: 'pu_corazon' };
+    const colors = { impulso: '#f472b6', escudo: '#2dd4bf', estrella: '#fde047', corazon: '#fb7185' };
+    const labels = { impulso: '⚡', escudo: '🛡', estrella: '★', corazon: '♥' };
+
     powerups.forEach(pu => {
       const py = pu.y + Math.sin(pu.bob) * 8;
       const key = map[pu.type];
       if (hasImg(key)) {
         ctx.drawImage(images[key], pu.x - pu.size / 2, py - pu.size / 2, pu.size, pu.size);
       } else {
-        ctx.fillStyle = '#f472b6';
-        ctx.beginPath(); ctx.arc(pu.x, py, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = colors[pu.type] || '#f472b6';
+        ctx.beginPath(); ctx.arc(pu.x, py, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#030712'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(labels[pu.type] || '+', pu.x, py + 6);
+        ctx.textAlign = 'left';
       }
     });
   }
@@ -1011,7 +1072,7 @@
   function drawBoss() {
     if (!boss) return;
     const row = boss.hit > 0 ? 2 : (boss.chargeTimer > 0 ? 1 : 0);
-    const col = Math.floor(time / 8) % boss.cols;
+    const col = Math.floor(time / 12) % boss.cols;
     ctx.save();
     const ok = drawSheetFrame(boss.sheet, boss.key, row, col, boss.cols, boss.rows, boss.x, boss.y, boss.w, boss.h);
     if (!ok) {
@@ -1068,9 +1129,8 @@
     if (state === 'title') {
       ctx.fillStyle = 'rgba(3, 7, 18, 0.62)';
       ctx.fillRect(0, 0, W, H);
-      if (hasImg('player_sheet')) {
-        drawSheetFrame('player_sheet', 'player_base', 0, Math.floor(time / 10) % 5, 5, 8, W / 2 - 90, 130 + Math.sin(time * 0.06) * 8, 180, 120);
-      }
+      const ok = drawSheetFrame('player_sheet', 'player_base', 0, Math.floor(time / 10) % 5, 5, 8, W / 2 - 90, 130 + Math.sin(time * 0.06) * 8, 180, 120);
+      if (!ok) drawFallbackCat(W / 2 - 90, 130 + Math.sin(time * 0.06) * 8, 180, 120);
       ctx.fillStyle = '#fde047'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
       ctx.fillText('GATITO SIRENA: REINO SUBMARINO', W / 2, 92);
       ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 16px monospace';
