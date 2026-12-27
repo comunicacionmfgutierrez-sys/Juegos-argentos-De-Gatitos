@@ -272,10 +272,11 @@
   </div>
 
   <script>
-    const RAW_MAIN = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
-    const RAW_MASTER = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/master/';
-    const CDN_MAIN = 'https://cdn.jsdelivr.net/gh/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos@main/';
-    // Nombres exactos de archivos según tu repositorio en GitHub
+    const RAW_MAIN = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-de-gatitos/principal/';
+    const RAW_MASTER = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-de-gatitos/main/';
+    const RAW_LEGACY = 'https://raw.githubusercontent.com/comunicacionmfgutierrez-sys/Juegos-argentos-De-Gatitos/main/';
+    const CDN_MAIN = 'https://cdn.jsdelivr.net/gh/comunicacionmfgutierrez-sys/Juegos-argentos-de-gatitos@principal/';
+
     const FIGHTERS = [
       { id: 'maradona', name: 'Diego Maradona', short: 'Maradona', quote: '¡La pelota no se mancha!', portrait: 'maradona.png', sheet: 'maradona_sheet.png', power: '#38bdf8' },
       { id: 'messi', name: 'Lionel Messi', short: 'Messi', quote: '¿Qué mirás, bobo?', portrait: 'messi.png', sheet: 'messi_sheet.png', power: '#facc15' },
@@ -288,17 +289,41 @@
       { id: 'boletero', name: 'El Boletero', short: 'El Boletero', quote: '¡Pasaje, maestro!', portrait: 'Boletero.png', sheet: 'boletero_sheet.png', power: '#eab308' }
     ];
 
-    // Escenarios exactos (.jpg) según tu repositorio en GitHub
     const STAGES = [
-      { name: 'SHOPPING', file: 'escenario_shopping.jpg', bg1: '#3b0764', bg2: '#0f172a' },
-      { name: 'BARILOCHE', file: 'escenario_bariloche.jpg', bg1: '#0c4a6e', bg2: '#1e293b' },
-      { name: 'LA CANCHA', file: 'escenario_cancha.jpg', bg1: '#14532d', bg2: '#052e16' },
-      { name: 'CORRIENTES', file: 'escenario_corrientes.jpg', bg1: '#7c2d12', bg2: '#1e1b4b' },
-      { name: 'ESTUDIO DE TV', file: 'escenario_estudio.jpg', bg1: '#1e3a8a', bg2: '#090d16' },
-      { name: 'OBELISCO', file: 'escenario_obelisco.jpg', bg1: '#3730a3', bg2: '#0f172a' },
-      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.jpg', bg1: '#166534', bg2: '#0f172a' },
-      { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg', bg1: '#9a3412', bg2: '#451a03' }
+      { name: 'SHOPPING', file: 'escenario_shopping.jpg' },
+      { name: 'BARILOCHE', file: 'escenario_bariloche.jpg' },
+      { name: 'LA CANCHA', file: 'escenario_cancha.jpg' },
+      { name: 'CORRIENTES', file: 'escenario_corrientes.jpg' },
+      { name: 'ESTUDIO DE TV', file: 'escenario_estudio.jpg' },
+      { name: 'OBELISCO', file: 'escenario_obelisco.jpg' },
+      { name: 'PARQUE RIVADAVIA', file: 'escenario_parque.jpg' },
+      { name: 'PURMAMARCA', file: 'escenario_purmamarca.jpg' }
     ];
+
+    function buildAssetUrls(file) {
+      const names = [file];
+      if (file === 'Boletero.png') names.push('boletero.png');
+      const urls = [];
+      for (const n of names) {
+        urls.push(`./${n}`);
+        urls.push(`${RAW_MAIN}${n}`);
+        urls.push(`${CDN_MAIN}${n}`);
+        urls.push(`${RAW_MASTER}${n}`);
+        urls.push(`${RAW_LEGACY}${n}`);
+      }
+      return [...new Set(urls)];
+    }
+
+    function applyFallbackSrc(img, file) {
+      const urls = buildAssetUrls(file);
+      let i = 0;
+      const tryNext = () => {
+        if (i >= urls.length) return;
+        img.onerror = () => { i++; tryNext(); };
+        img.src = urls[i];
+      };
+      tryNext();
+    }
 
     const sprites = {};
 
@@ -394,12 +419,7 @@
 
     FIGHTERS.forEach(f => {
       const portrait = new Image();
-      portrait.crossOrigin = 'anonymous';
-      portrait.src = `./${f.portrait}`;
-      portrait.onerror = () => {
-        portrait.onerror = null;
-        portrait.src = `${RAW_MAIN}${f.portrait}`;
-      };
+      applyFallbackSrc(portrait, f.portrait);
 
       const sheet = new Image();
       sheet.crossOrigin = 'anonymous';
@@ -407,15 +427,10 @@
       sheet.onload = () => {
         entry.frames = extractFrames(sheet);
       };
-      sheet.onerror = () => {
-        sheet.onerror = null;
-        sheet.src = `${RAW_MAIN}${f.sheet}`;
-      };
-      sheet.src = `./${f.sheet}`;
+      applyFallbackSrc(sheet, f.sheet);
       sprites[f.id] = entry;
     });
 
-    // Carga directa de escenarios priorizando la misma carpeta donde está este archivo HTML
     let stageIdx = 0;
     const stageImgs = new Array(STAGES.length).fill(null);
     let stageError = '';
@@ -425,13 +440,11 @@
       const names = [file, `${base}.JPG`, `${base}.jpeg`, `${base}.png`, `${base}.webp`];
       const urls = [];
       for (const n of names) {
-        try {
-          urls.push(new URL(n, window.location.href).href);
-        } catch (e) {}
         urls.push(`./${n}`);
         urls.push(`${RAW_MAIN}${n}`);
         urls.push(`${CDN_MAIN}${n}`);
         urls.push(`${RAW_MASTER}${n}`);
+        urls.push(`${RAW_LEGACY}${n}`);
       }
       return [...new Set(urls)];
     }
@@ -452,7 +465,7 @@
 
       const tryNext = () => {
         if (u >= urls.length) {
-          if (stageIdx === idx) stageError = s.file;
+          if (stageIdx === idx) stageError = `${s.file}`;
           return;
         }
         const img = new Image();
@@ -469,7 +482,6 @@
       tryNext();
     }
 
-    // Precarga todos los escenarios en segundo plano para que cambien al instante
     STAGES.forEach((_, i) => loadStageBg(i));
     loadStageBg(0);
 
@@ -478,7 +490,6 @@
       loadStageBg(stageIdx);
     }
 
-    // Estado del menú y torres
     let selectedId = FIGHTERS[0].id;
     let towerQueue = [];
     let towerDiff = 0.75;
@@ -493,22 +504,8 @@
         card.onclick = () => { selectedId = f.id; renderRoster(); };
 
         const img = document.createElement('img');
-        img.src = `./${f.portrait}`;
-        img.onerror = () => {
-          const fallbackUrls = [];
-          if (f.id === 'boletero') {
-            fallbackUrls.push('./boletero.png', `${RAW_MAIN}Boletero.png`, `${RAW_MAIN}boletero.png`);
-          } else {
-            fallbackUrls.push(`${RAW_MAIN}${f.portrait}`);
-          }
-          let fi = 0;
-          const tryImg = () => {
-            if (fi >= fallbackUrls.length) return;
-            img.onerror = () => { fi++; tryImg(); };
-            img.src = fallbackUrls[fi];
-          };
-          tryImg();
-        };
+        img.alt = f.short;
+        applyFallbackSrc(img, f.portrait);
 
         const span = document.createElement('span');
         span.textContent = f.short;
@@ -537,7 +534,6 @@
       startMatch(true);
     }
 
-    // Lógica principal de pelea
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const GROUND_Y = 445;
@@ -595,15 +591,7 @@
       document.getElementById('fatalityRow').style.display = 'none';
 
       const img = document.getElementById('p1Portrait');
-      img.src = `./${p1.data.portrait}`;
-      img.onerror = () => {
-        if (p1.id === 'boletero' && img.src.includes('Boletero.png')) {
-          img.src = `./boletero.png`;
-          return;
-        }
-        img.onerror = null;
-        img.src = `${RAW_MAIN}${p1.data.portrait}`;
-      };
+      applyFallbackSrc(img, p1.data.portrait);
       document.getElementById('p1Name').textContent = p1.data.name.toUpperCase();
       document.getElementById('p1Quote').textContent = p1.data.quote;
     }
@@ -815,148 +803,140 @@
       if (activeBg) {
         ctx.drawImage(activeBg, 0, 0, canvas.width, canvas.height);
       } else {
-        const st = STAGES[stageIdx] || STAGES[0];
-        const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        g.addColorStop(0, st.bg1 || '#1e293b');
-        g.addColorStop(1, st.bg2 || '#0f172a');
-        ctx.fillStyle = g;
+        ctx.fillStyle = '#0f172a';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        // Piso del escenario de respaldo para que siempre haya profundidad visual
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
-        ctx.fillRect(0, GROUND_Y - 12, canvas.width, canvas.height - (GROUND_Y - 12));
-        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, GROUND_Y - 12);
-        ctx.lineTo(canvas.width, GROUND_Y - 12);
-        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.fillText(stageError ? `Error cargando: ${stageError}` : `Cargando escenario: ${STAGES[stageIdx].file}`, 16, canvas.height - 16);
       }
 
       if (!inMenu && p1 && p2) {
-        if (roundBannerTimer > 0) roundBannerTimer = Math.max(0, roundBannerTimer - dt);
         if (!matchOver) {
           timer = Math.max(0, timer - dt);
-          if (timer <= 0) handleRoundEnd(p1.hp >= p2.hp);
+          if (timer <= 0) {
+            handleRoundEnd(p1.hp >= p2.hp);
+          }
 
-          p1.vx = (keys.right ? 260 : 0) - (keys.left ? 260 : 0);
-          p1.crouching = keys.down && p1.y >= GROUND_Y - 2;
-          p1.blocking = keys.block;
+          p1.vx = 0;
+          if (keys.left) p1.vx = -260;
+          if (keys.right) p1.vx = 260;
           if (keys.up && p1.y >= GROUND_Y - 2) p1.vy = -560;
+          p1.crouching = keys.down;
+          p1.blocking = keys.block;
           p1.facing = p1.x <= p2.x ? 1 : -1;
+          p2.facing = p2.x < p1.x ? 1 : -1;
 
-          p2.facing = p2.x >= p1.x ? -1 : 1;
-          const dist = Math.abs(p1.x - p2.x);
-          if (dist > 115) {
-            p2.vx = (p2.x > p1.x ? -1 : 1) * (120 + towerDiff * 70);
-          } else {
-            p2.vx = 0;
-            if (p2.cooldown <= 0 && Math.random() < 0.03 * towerDiff) {
-              p2.attackType = Math.random() < 0.4 ? 'kick' : 'punch';
-              p2.attackTimer = 0.24;
-              p2.cooldown = 0.7;
-              const dmg = p1.blocking ? 2 : 7;
-              p1.hp = Math.max(0, p1.hp - dmg);
-              p1.hurtTimer = 0.2;
-              spawnHit(p1.x, p1.y - 80, p2.data.power);
-              if (p1.hp <= 0) handleRoundEnd(false);
-            }
+          const dist = p1.x - p2.x;
+          p2.vx = 0;
+          p2.blocking = false;
+          if (Math.abs(dist) > 105) {
+            p2.vx = Math.sign(dist) * (150 * towerDiff);
+          } else if (p2.cooldown <= 0 && Math.random() < 0.035 * towerDiff) {
+            const r = Math.random();
+            const type = r < 0.2 ? 'special' : (r < 0.55 ? 'kick' : 'punch');
+            p2.attackType = type;
+            p2.attackTimer = type === 'special' ? 0.5 : 0.26;
+            p2.cooldown = type === 'special' ? 1.15 : 0.65;
+            const dmg = type === 'special' ? 14 : (type === 'kick' ? 9 : 6);
+            const finalDmg = p1.blocking ? dmg * 0.25 : dmg;
+            p1.hp = Math.max(0, p1.hp - finalDmg);
+            p1.hurtTimer = 0.2;
+            spawnHit(p1.x, p1.y - 80, p2.data.power);
+            if (p1.hp <= 0) handleRoundEnd(false);
           }
 
-          if (p2.hp <= 20) {
-            document.getElementById('fatalityRow').style.display = 'flex';
-          }
+          updateFighter(p1, dt);
+          updateFighter(p2, dt);
+
+          document.getElementById('fatalityRow').style.display = p2.hp <= 20 ? 'flex' : 'none';
         }
-
-        updateFighter(p1, dt);
-        updateFighter(p2, dt);
 
         ctx.save();
         if (shakeTime > 0) {
-          ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+          shakeTime -= dt;
+          ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 10);
         }
+
         drawFighter(p1, t);
         drawFighter(p2, t);
-        ctx.restore();
 
-        if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
-        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
-
-        for (let i = effects.length - 1; i >= 0; i--) {
-          const ef = effects[i];
-          ef.life -= dt;
-          ef.r += (ef.maxR - ef.r) * Math.min(1, dt * 8);
-          ctx.strokeStyle = ef.color;
+        effects = effects.filter(e => e.life > 0);
+        for (const e of effects) {
+          e.life -= dt;
+          e.r += (e.maxR - e.r) * 0.25;
+          ctx.strokeStyle = e.color;
           ctx.lineWidth = 4;
+          ctx.globalAlpha = Math.max(0, e.life / 0.25);
           ctx.beginPath();
-          ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
           ctx.stroke();
-          if (ef.life <= 0) effects.splice(i, 1);
         }
+        ctx.globalAlpha = 1;
 
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const pt = particles[i];
+        particles = particles.filter(pt => pt.life > 0);
+        for (const pt of particles) {
           pt.life -= dt;
           pt.x += pt.vx * dt;
           pt.y += pt.vy * dt;
-          pt.vy += 420 * dt;
           ctx.fillStyle = pt.color;
           ctx.fillRect(pt.x, pt.y, 5, 5);
-          if (pt.life <= 0) particles.splice(i, 1);
         }
 
         if (flashAlpha > 0) {
+          flashAlpha = Math.max(0, flashAlpha - dt * 1.4);
           ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`;
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
+        ctx.restore();
 
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(20, 18, 320, 22);
+        ctx.fillRect(20, 18, 300, 22);
+        ctx.fillRect(480, 18, 300, 22);
+
         ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(20, 18, 3.2 * p1.hp, 22);
+        ctx.fillRect(20, 18, 3 * p1.hp, 22);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(480 + (300 - 3 * p2.hp), 18, 3 * p2.hp, 22);
+
         ctx.fillStyle = '#fff';
-        ctx.font = 'bold 14px system-ui';
+        ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(p1.data.name, 22, 56);
+        ctx.textAlign = 'right';
+        ctx.fillText(p2.data.name, 778, 56);
+
         for (let i = 0; i < 2; i++) {
           ctx.fillStyle = i < p1Rounds ? '#facc15' : '#334155';
           ctx.beginPath();
-          ctx.arc(330 - i * 18, 52, 6, 0, Math.PI * 2);
+          ctx.arc(335 - i * 20, 52, 6, 0, Math.PI * 2);
           ctx.fill();
-        }
 
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(460, 18, 320, 22);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(460 + 3.2 * (100 - p2.hp), 18, 3.2 * p2.hp, 22);
-        ctx.fillStyle = '#fff';
-        ctx.textAlign = 'right';
-        ctx.fillText(p2.data.name, 778, 56);
-        for (let i = 0; i < 2; i++) {
           ctx.fillStyle = i < p2Rounds ? '#facc15' : '#334155';
           ctx.beginPath();
-          ctx.arc(470 + i * 18, 52, 6, 0, Math.PI * 2);
+          ctx.arc(465 + i * 20, 52, 6, 0, Math.PI * 2);
           ctx.fill();
         }
 
         ctx.fillStyle = '#facc15';
-        ctx.font = '900 28px system-ui';
+        ctx.font = 'bold 26px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(Math.ceil(timer), 400, 38);
 
-        if (roundBannerTimer > 0 && !winnerText) {
+        if (roundBannerTimer > 0 && !matchOver) {
+          roundBannerTimer -= dt;
           ctx.fillStyle = 'rgba(0,0,0,0.45)';
           ctx.fillRect(0, 195, canvas.width, 75);
           ctx.fillStyle = '#facc15';
-          ctx.font = '900 34px system-ui';
-          ctx.fillText(roundBanner, 400, 244);
+          ctx.font = 'bold 42px system-ui, sans-serif';
+          ctx.fillText(roundBanner, 400, 246);
         }
 
-        if (winnerText) {
-          ctx.fillStyle = 'rgba(0,0,0,0.6)';
-          ctx.fillRect(0, 190, canvas.width, 90);
+        if (matchOver && winnerText) {
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          ctx.fillRect(0, 180, canvas.width, 100);
           ctx.fillStyle = '#facc15';
-          ctx.font = '900 36px system-ui';
-          ctx.fillText(winnerText, 400, 248);
+          ctx.font = 'bold 34px system-ui, sans-serif';
+          ctx.fillText(winnerText, 400, 242);
         }
       }
 
