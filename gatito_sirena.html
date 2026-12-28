@@ -378,7 +378,7 @@
   const ACTS_PER_WORLD = 3; // 2 niveles normales + 1 monstruo final
 
   const qs = new URLSearchParams(location.search);
-  const vParam = (qs.get('v') || '113').replace(/[^a-zA-Z0-9._-]/g, '');
+  const vParam = (qs.get('v') || '114').replace(/[^a-zA-Z0-9._-]/g, '');
   const V = `?v=${vParam}`;
   document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
@@ -706,18 +706,17 @@
     { name: 'SALÓN DEL TRONO', stage: 'stage_10', enemies: ['anguila', 'rape', 'mecanico'], boss: 'boss_emperador_cefalopodo', bossName: 'EMPERADOR CEFALÓPODO', tint: '#f59e0b', bonusBoss: 'boss_senor_tiburon', theme: 'Coronación Marina' }
   ];
 
-  // Secuenciador musical estilo sirenita (30 melodías distintas: 1 por cada acto + himno de victoria)
   const MERMAID_SCALES = [
-    [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25], // Do mayor lírico
-    [293.66, 329.63, 392.00, 440.00, 493.88, 587.33, 659.25, 783.99], // Re mixolidio
-    [329.63, 392.00, 440.00, 493.88, 587.33, 659.25, 783.99, 880.00], // Mi dórico
-    [349.23, 392.00, 440.00, 523.25, 587.33, 698.46, 783.99, 880.00], // Fa lidio
-    [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.5], // Sol mayor brillante
-    [220.00, 261.63, 329.63, 392.00, 440.00, 523.25, 659.25, 783.99], // La menor celta
-    [246.94, 293.66, 369.99, 440.00, 493.88, 587.33, 739.99, 880.00], // Si menor marino
-    [277.18, 329.63, 415.30, 493.88, 554.37, 659.25, 830.61, 987.77], // Do# menor místico
-    [233.08, 293.66, 349.23, 440.00, 466.16, 587.33, 698.46, 880.00], // Sib mayor vals
-    [311.13, 392.00, 466.16, 523.25, 622.25, 783.99, 932.33, 1046.5]  // Mib mayor real
+    [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25],
+    [293.66, 329.63, 392.00, 440.00, 493.88, 587.33, 659.25, 783.99],
+    [329.63, 392.00, 440.00, 493.88, 587.33, 659.25, 783.99, 880.00],
+    [349.23, 392.00, 440.00, 523.25, 587.33, 698.46, 783.99, 880.00],
+    [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.5],
+    [220.00, 261.63, 329.63, 392.00, 440.00, 523.25, 659.25, 783.99],
+    [246.94, 293.66, 369.99, 440.00, 493.88, 587.33, 739.99, 880.00],
+    [277.18, 329.63, 415.30, 493.88, 554.37, 659.25, 830.61, 987.77],
+    [233.08, 293.66, 349.23, 440.00, 466.16, 587.33, 698.46, 880.00],
+    [311.13, 392.00, 466.16, 523.25, 622.25, 783.99, 932.33, 1046.5]
   ];
 
   let audioCtx = null, muted = false, paused = false, musicTimer = null, musicStep = 0;
@@ -744,7 +743,7 @@
     const now = audioCtx.currentTime;
     const scale = MERMAID_SCALES[worldIdx % MERMAID_SCALES.length];
 
-    if (state === 'victory') {
+    if (state === 'victory' || state === 'boss_clear') {
       const fanfare = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1046.5];
       const f = fanfare[musicStep % fanfare.length];
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -758,7 +757,7 @@
     }
     if (state !== 'play') return;
 
-    const actOffset = actIdx - 1; // 0, 1, 2 (jefe)
+    const actOffset = actIdx - 1;
     const patterns = [
       [0, 2, 4, 5, 4, 2, 3, 1],
       [4, 5, 7, 5, 4, 2, 4, 6],
@@ -766,9 +765,8 @@
     ];
     const pat = patterns[actOffset % patterns.length];
     const noteIdx = (pat[musicStep % pat.length] + worldIdx) % scale.length;
-    const freq = scale[noteIdx] * (actOffset === 2 ? 1.0 : 1.0);
+    const freq = scale[noteIdx];
 
-    // Melodía principal estilo arpa/voz de sirena
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = actOffset === 2 ? 'sawtooth' : (worldIdx % 2 === 0 ? 'sine' : 'triangle');
     o.frequency.setValueAtTime(freq, now);
@@ -778,7 +776,6 @@
     g.gain.exponentialRampToValueAtTime(0.001, now + dur);
     o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + dur + 0.02);
 
-    // Bajo suave de vals en cada 3er pulso
     if (musicStep % 3 === 0) {
       const bo = audioCtx.createOscillator(), bg = audioCtx.createGain();
       bo.type = 'sine';
@@ -792,7 +789,7 @@
 
   function startMusicLoop() {
     if (musicTimer) clearInterval(musicTimer);
-    const tempoMs = state === 'victory' ? 230 : (actIdx === 3 ? 175 : 220 - worldIdx * 4);
+    const tempoMs = (state === 'victory' || state === 'boss_clear') ? 210 : (actIdx === 3 ? 175 : 220 - worldIdx * 4);
     musicTimer = setInterval(playMusicTick, Math.max(150, tempoMs));
   }
 
@@ -874,14 +871,16 @@
     keys[e.code] = true;
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' || e.code === 'KeyP') setPaused(!paused);
-    if (e.code === 'Space') { if (state !== 'play') startGame(); else doDash(); }
+    if (e.code === 'Space') { if (state === 'title' || state === 'gameover') startGame(); else if (state === 'play') doDash(); }
     if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') shootBubble();
-    if (e.code === 'Enter' && state !== 'play') startGame();
+    if (e.code === 'Enter' && (state === 'title' || state === 'gameover')) startGame();
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
-  canvas.addEventListener('pointerdown', () => { initAudio(); if (state !== 'play') startGame(); });
+  canvas.addEventListener('pointerdown', () => { initAudio(); if (state === 'title' || state === 'gameover') startGame(); });
 
-  let state = 'title', worldIdx = 0, actIdx = 1, score = 0, t = 0, scrollX = 0, dist = 0;
+  // Estados: 'title' | 'intro' | 'play' | 'tally' | 'boss_clear' | 'gameover' | 'victory'
+  let state = 'title', worldIdx = 0, actIdx = 1, score = 0, actScore = 0, t = 0, scrollX = 0, dist = 0;
+  let stateTimer = 0, nextFlatAct = 0, defeatedBossName = '', lastLifeBonus = 0, lastActBonus = 0;
   const ACT_LEN = 4000;
   const BOSS_MAX_HP = 8;
   const player = { x: 110, y: 240, w: 120, h: 84, hp: 5, maxHp: 5, inv: 0, hurt: 0, dash: 0, cd: 0, maxCd: 65, bubbleCd: 0, shield: 0, star: 0, boost: 0, win: 0 };
@@ -913,7 +912,7 @@
     const w = WORLDS[worldIdx];
 
     player.x = 110; player.y = 240; player.inv = 45; player.hurt = 0; player.dash = 0; player.cd = 0; player.bubbleCd = 0; player.win = 0;
-    enemies = []; pearls = []; powerups = []; bullets = []; playerBubbles = []; boss = null; dist = 0;
+    enemies = []; pearls = []; powerups = []; bullets = []; playerBubbles = []; boss = null; dist = 0; actScore = 0;
     const puTypes = ['impulso', 'escudo', 'estrella', 'corazon'];
 
     if (!isBossAct) {
@@ -936,10 +935,36 @@
       };
       powerups.push({ x: W * 0.46, y: H * 0.5, type: 'impulso', size: 62, bob: 0 });
     }
-    state = 'play';
+
+    state = 'intro';
+    stateTimer = 110; // Presentación tipo Sonic
     musicStep = 0;
     startMusicLoop();
     lvlBtns.forEach((b, i) => b.classList.toggle('active', i === clamped));
+  }
+
+  function startActTally(nextFlat) {
+    nextFlatAct = nextFlat;
+    lastLifeBonus = player.hp * 100;
+    lastActBonus = 400;
+    score += lastLifeBonus + lastActBonus;
+    state = 'tally';
+    stateTimer = 185;
+    beep(784, 0.16, 'triangle', 0.05);
+  }
+
+  function startBossClear(bossTitle, nextFlat) {
+    defeatedBossName = bossTitle;
+    nextFlatAct = nextFlat;
+    lastLifeBonus = player.hp * 150;
+    lastActBonus = 1000;
+    score += lastLifeBonus + lastActBonus;
+    player.win = 150;
+    state = 'boss_clear';
+    stateTimer = 210;
+    musicStep = 0;
+    startMusicLoop();
+    beep(1046.5, 0.22, 'triangle', 0.06);
   }
 
   function shootBubble() {
@@ -969,24 +994,24 @@
     else if (type === 'escudo') player.shield = 420;
     else if (type === 'estrella') player.star = 320;
     else if (type === 'corazon') player.hp = Math.min(player.maxHp, player.hp + 1);
-    score += 150; beep(680, 0.16, 'triangle');
+    score += 150; actScore += 150; beep(680, 0.16, 'triangle');
   }
 
   function damageBoss() {
     if (!boss || boss.hit > 0) return;
     boss.hp--;
     boss.hit = 12;
-    score += 60;
+    score += 60; actScore += 60;
     beep(360, 0.12, 'square');
     if (boss.hp <= 0) {
-      score += 1000;
       const w = WORLDS[worldIdx];
       if (w.bonusBoss && !boss.second) {
         boss.key = w.bonusBoss; boss.name = 'SEÑOR TIBURÓN'; boss.hp = BOSS_MAX_HP; boss.maxHp = BOSS_MAX_HP; boss.second = true; bullets = []; player.win = 45;
+        beep(880, 0.18, 'triangle', 0.05);
       } else if (worldIdx + 1 < WORLDS.length) {
-        jumpAct((worldIdx + 1) * ACTS_PER_WORLD);
+        startBossClear(boss.name, (worldIdx + 1) * ACTS_PER_WORLD);
       } else {
-        showVictory();
+        startBossClear(boss.name, -1);
       }
     }
   }
@@ -1017,6 +1042,22 @@
     if (paused) return;
     t++;
     bubbles.forEach(b => { b.y -= b.s; if (b.y < -10) { b.y = H + 10; b.x = Math.random() * W; } });
+
+    if (state === 'intro') {
+      if (--stateTimer <= 0) state = 'play';
+      return;
+    }
+    if (state === 'tally') {
+      if (--stateTimer <= 0) jumpAct(nextFlatAct);
+      return;
+    }
+    if (state === 'boss_clear') {
+      if (--stateTimer <= 0) {
+        if (nextFlatAct < 0) showVictory();
+        else jumpAct(nextFlatAct);
+      }
+      return;
+    }
     if (state !== 'play') return;
 
     let mx = joy.x, my = joy.y;
@@ -1049,7 +1090,7 @@
         const e = enemies[i];
         if (Math.hypot(b.x - (e.x + e.w / 2), b.y - (e.y + e.h / 2)) < b.r + 36) {
           enemies.splice(i, 1);
-          score += 120;
+          score += 120; actScore += 120;
           beep(520, 0.1, 'triangle');
           return false;
         }
@@ -1069,7 +1110,7 @@
 
       pearls.forEach(p => { p.x -= sp; p.bob += 0.08; });
       pearls = pearls.filter(p => {
-        if (Math.hypot(pcx - p.x, pcy - (p.y + Math.sin(p.bob) * 6)) < 44) { score += 50; beep(880, 0.07); return false; }
+        if (Math.hypot(pcx - p.x, pcy - (p.y + Math.sin(p.bob) * 6)) < 44) { score += 50; actScore += 50; beep(880, 0.07); return false; }
         return p.x > -30;
       });
 
@@ -1082,15 +1123,14 @@
       enemies.forEach(e => { e.x -= sp + (actIdx === 2 ? 1.7 : 1.2); e.phase += 0.06; e.y = e.baseY + Math.sin(e.phase) * 32; });
       enemies = enemies.filter(e => {
         if (Math.hypot(pcx - (e.x + e.w / 2), pcy - (e.y + e.h / 2)) < 54) {
-          if (player.dash > 0 || player.star > 0) { score += 120; beep(520, 0.1, 'triangle'); return false; }
+          if (player.dash > 0 || player.star > 0) { score += 120; actScore += 120; beep(520, 0.1, 'triangle'); return false; }
           hurtPlayer(); return false;
         }
         return e.x > -100;
       });
 
       if (dist >= ACT_LEN) {
-        score += 400;
-        jumpAct(worldIdx * ACTS_PER_WORLD + actIdx);
+        startActTally(worldIdx * ACTS_PER_WORLD + actIdx);
       }
     } else if (boss) {
       if (boss.charging > 0) {
@@ -1184,6 +1224,25 @@
       return;
     }
 
+    // Pantalla de presentación tipo Sonic
+    if (state === 'intro') {
+      const slide = Math.min(1, (110 - stateTimer) / 18);
+      ctx.fillStyle = '#030712'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = w.tint;
+      ctx.fillRect(0, 120, W * slide, 185);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 20px monospace'; ctx.textAlign = 'right';
+      ctx.fillText(w.name, W - 46, 168);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'italic 900 58px monospace';
+      ctx.fillText(`ACT ${worldIdx + 1}-${actIdx}`, W - 46, 245);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 15px monospace';
+      ctx.fillText(isBossAct ? `JEFE: ${w.bossName} (8 HP)` : `♪ ${w.theme}`, W - 46, 286);
+      ctx.textAlign = 'left';
+      return;
+    }
+
     pearls.forEach(p => {
       ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(p.x, p.y + Math.sin(p.bob) * 6, 10, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
@@ -1267,6 +1326,46 @@
 
     const readyPct = Math.max(0, Math.min(1, 1 - player.cd / player.maxCd));
     dashRing.style.background = `conic-gradient(${readyPct >= 1 ? '#67e8f9' : '#f472b6'} ${readyPct * 360}deg, rgba(255,255,255,0.12) 0deg)`;
+
+    // Recuento de puntos al terminar cada nivel normal
+    if (state === 'tally') {
+      ctx.fillStyle = 'rgba(3,7,18,0.84)'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+      ctx.strokeRect(190, 105, W - 380, 320);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 28px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`ACT ${worldIdx + 1}-${actIdx} COMPLETADO`, W / 2, 160);
+      ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 18px monospace';
+      ctx.fillText(`PUNTOS DEL ACTO:   ${actScore}`, W / 2, 225);
+      ctx.fillText(`BONO DE VIDA:      +${lastLifeBonus}`, W / 2, 265);
+      ctx.fillText(`BONO DE META:      +${lastActBonus}`, W / 2, 305);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 24px monospace';
+      ctx.fillText(`TOTAL: ${score}`, W / 2, 368);
+      ctx.textAlign = 'left';
+    }
+
+    // Cartel festejando la victoria al vencer a cada jefe final
+    if (state === 'boss_clear') {
+      const pulse = 1 + Math.sin(t * 0.2) * 0.04;
+      ctx.fillStyle = 'rgba(3,7,18,0.84)'; ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = 'rgba(8, 47, 73, 0.96)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.fillRect(-310, -145, 620, 290);
+      ctx.strokeRect(-310, -145, 620, 290);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 30px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('🎉 ¡JEFE DERROTADO! 🎉', 0, -78);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 22px monospace';
+      ctx.fillText(defeatedBossName, 0, -28);
+      ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 16px monospace';
+      ctx.fillText(`BONO JEFE +${lastActBonus} | VIDA +${lastLifeBonus}`, 0, 26);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 22px monospace';
+      ctx.fillText(`PUNTAJE TOTAL: ${score}`, 0, 82);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
 
     if (state === 'gameover') {
       ctx.fillStyle = 'rgba(3,7,18,0.82)'; ctx.fillRect(0, 0, W, H);
