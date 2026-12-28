@@ -301,7 +301,7 @@
   const H = 540;
 
   const qs = new URLSearchParams(location.search);
-  const vParam = (qs.get('v') || '107').replace(/[^a-zA-Z0-9._-]/g, '');
+  const vParam = (qs.get('v') || '109').replace(/[^a-zA-Z0-9._-]/g, '');
   const V = `?v=${vParam}`;
   document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
