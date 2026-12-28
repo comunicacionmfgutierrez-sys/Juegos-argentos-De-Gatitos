@@ -278,7 +278,7 @@
   const H = 540;
 
   const qs = new URLSearchParams(location.search);
-  const vParam = (qs.get('v') || '99').replace(/[^a-zA-Z0-9._-]/g, '');
+  const vParam = (qs.get('v') || '100').replace(/[^a-zA-Z0-9._-]/g, '');
   const V = `?v=${vParam}`;
   document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
@@ -333,6 +333,8 @@
       .replace(/^\.\//, '');
   }
 
+  // Solo quita el fondo blanco conectado a los bordes exteriores (flood-fill),
+  // conservando la cara blanca del gato, ojos, hocico y brillos internos.
   function keyOutWhite(img) {
     try {
       const c = document.createElement('canvas');
@@ -342,13 +344,45 @@
       g.drawImage(img, 0, 0);
       const data = g.getImageData(0, 0, c.width, c.height);
       const d = data.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i], gr = d[i + 1], b = d[i + 2];
-        const maxDiff = Math.max(Math.abs(r - gr), Math.abs(gr - b), Math.abs(r - b));
-        if ((r > 240 && gr > 240 && b > 240) || (r > 205 && gr > 205 && b > 205 && maxDiff < 16)) {
-          d[i + 3] = 0;
-        }
+      const w = c.width, h = c.height;
+      const visited = new Uint8Array(w * h);
+      const stack = [];
+
+      const isBgWhite = (idx) => {
+        const r = d[idx], gr = d[idx + 1], b = d[idx + 2];
+        const minC = Math.min(r, gr, b);
+        const maxC = Math.max(r, gr, b);
+        return minC > 228 && (maxC - minC) < 18;
+      };
+
+      const pushIfBg = (x, y) => {
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const p = y * w + x;
+        if (visited[p]) return;
+        visited[p] = 1;
+        if (isBgWhite(p * 4)) stack.push(p);
+      };
+
+      for (let x = 0; x < w; x++) {
+        pushIfBg(x, 0);
+        pushIfBg(x, h - 1);
       }
+      for (let y = 0; y < h; y++) {
+        pushIfBg(0, y);
+        pushIfBg(w - 1, y);
+      }
+
+      while (stack.length) {
+        const p = stack.pop();
+        d[p * 4 + 3] = 0;
+        const x = p % w;
+        const y = (p - x) / w;
+        pushIfBg(x + 1, y);
+        pushIfBg(x - 1, y);
+        pushIfBg(x, y + 1);
+        pushIfBg(x, y - 1);
+      }
+
       g.putImageData(data, 0, 0);
       return c;
     } catch (_) {
@@ -760,9 +794,12 @@
     });
 
     if (boss) {
+      const { w: bwImg } = getSize(boss.key);
+      const rows = 3;
+      const cols = bwImg >= 1800 ? 8 : (bwImg >= 1200 ? 6 : 5);
       const row = boss.hit > 0 ? 2 : 0;
-      const col = Math.floor(t / 10) % 5;
-      if (!drawFrame(boss.key, row, col, 5, 3, boss.x - 10, boss.y, boss.w, boss.h)) {
+      const col = Math.floor(t / 10) % cols;
+      if (!drawFrame(boss.key, row, col, cols, rows, boss.x - 10, boss.y, boss.w, boss.h)) {
         ctx.fillStyle = '#f97316'; ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
       }
       const bw = 420, bx = (W - bw) / 2, by = H - 28;
