@@ -119,6 +119,26 @@
     padding: 0 8px;
   }
   .centerInfo strong { color: #fde047; font-size: 12px; }
+  .actionBtns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  #bubbleBtn {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    border: 3px solid #7dd3fc;
+    background: radial-gradient(circle at 35% 30%, #bae6fd, #0369a1);
+    color: #fff;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: none;
+  }
+  #bubbleBtn:active { transform: scale(0.94); }
   #dashWrap {
     position: relative;
     width: 98px;
@@ -240,11 +260,14 @@
     <div class="centerInfo">
       <div><strong>GATITO SIRENA: REINO SUBMARINO</strong></div>
       <div>Mover: Palanca o Flechas/WASD | Pausa: ESC / P</div>
-      <div style="color:#f9a8d4;">IMPULSO ⚡ (Espacio): Embiste enemigos y jefes</div>
+      <div style="color:#7dd3fc;">BURBUJAS 🫧 (F/Shift) | IMPULSO ⚡ (Espacio)</div>
     </div>
-    <div id="dashWrap">
-      <div id="dashRing"></div>
-      <button id="dashBtn" type="button">IMPULSO<br>⚡</button>
+    <div class="actionBtns">
+      <button id="bubbleBtn" type="button">BURBUJA<br>🫧</button>
+      <div id="dashWrap">
+        <div id="dashRing"></div>
+        <button id="dashBtn" type="button">IMPULSO<br>⚡</button>
+      </div>
     </div>
   </div>
 
@@ -278,7 +301,7 @@
   const H = 540;
 
   const qs = new URLSearchParams(location.search);
-  const vParam = (qs.get('v') || '102').replace(/[^a-zA-Z0-9._-]/g, '');
+  const vParam = (qs.get('v') || '104').replace(/[^a-zA-Z0-9._-]/g, '');
   const V = `?v=${vParam}`;
   document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
@@ -389,8 +412,6 @@
     }
   }
 
-  // Detecta cada sprite/cuadro aislado por componentes conexos para mostrar
-  // un solo cuadro por vez de los jefes, sin importar el tamaño o grilla de la hoja.
   function extractBossFrames(canvasOrImg) {
     try {
       const w = canvasOrImg.width || canvasOrImg.naturalWidth;
@@ -644,12 +665,14 @@
   joyZone.addEventListener('pointerup', clearJoy);
   joyZone.addEventListener('pointercancel', clearJoy);
   document.getElementById('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); doDash(); });
+  document.getElementById('bubbleBtn').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); shootBubble(); });
 
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' || e.code === 'KeyP') setPaused(!paused);
     if (e.code === 'Space') { if (state !== 'play') startGame(); else doDash(); }
+    if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') shootBubble();
     if (e.code === 'Enter' && state !== 'play') startGame();
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -657,8 +680,9 @@
 
   let state = 'title', worldIdx = 0, actIdx = 1, score = 0, t = 0, scrollX = 0, dist = 0;
   const ACT_LEN = 4000;
-  const player = { x: 110, y: 240, w: 120, h: 84, hp: 5, maxHp: 5, inv: 0, hurt: 0, dash: 0, cd: 0, maxCd: 65, shield: 0, star: 0, boost: 0, win: 0 };
-  let enemies = [], pearls = [], powerups = [], bullets = [], boss = null;
+  const BOSS_MAX_HP = 8;
+  const player = { x: 110, y: 240, w: 120, h: 84, hp: 5, maxHp: 5, inv: 0, hurt: 0, dash: 0, cd: 0, maxCd: 65, bubbleCd: 0, shield: 0, star: 0, boost: 0, win: 0 };
+  let enemies = [], pearls = [], powerups = [], bullets = [], playerBubbles = [], boss = null;
   const bubbles = Array.from({ length: 24 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 2 + Math.random() * 4, s: 0.4 + Math.random() * 0.9 }));
 
   function startGame() { score = 0; player.hp = player.maxHp; jumpAct(0); }
@@ -667,8 +691,8 @@
     worldIdx = Math.floor(flat / 2) % WORLDS.length;
     actIdx = (flat % 2) + 1;
     const w = WORLDS[worldIdx];
-    player.x = 110; player.y = 240; player.inv = 45; player.hurt = 0; player.dash = 0; player.cd = 0; player.win = 0;
-    enemies = []; pearls = []; powerups = []; bullets = []; boss = null; dist = 0;
+    player.x = 110; player.y = 240; player.inv = 45; player.hurt = 0; player.dash = 0; player.cd = 0; player.bubbleCd = 0; player.win = 0;
+    enemies = []; pearls = []; powerups = []; bullets = []; playerBubbles = []; boss = null; dist = 0;
     const puTypes = ['impulso', 'escudo', 'estrella', 'corazon'];
 
     if (actIdx === 1) {
@@ -684,7 +708,7 @@
     } else {
       boss = {
         x: W + 60, targetX: W - 260, y: H / 2 - 105, w: 220, h: 190,
-        hp: 16 + worldIdx * 4, maxHp: 16 + worldIdx * 4, vy: 1.6,
+        hp: BOSS_MAX_HP, maxHp: BOSS_MAX_HP, vy: 1.6,
         hit: 0, cd: 90, key: w.boss, name: w.bossName, second: false,
         chargeTimer: 140, charging: 0, returning: false
       };
@@ -692,6 +716,18 @@
     }
     state = 'play';
     lvlBtns.forEach((b, i) => b.classList.toggle('active', i === worldIdx * 2 + (actIdx - 1)));
+  }
+
+  function shootBubble() {
+    if (state !== 'play' || paused || player.bubbleCd > 0) return;
+    playerBubbles.push({
+      x: player.x + player.w - 6,
+      y: player.y + player.h * 0.5,
+      vx: 9.5,
+      r: 13
+    });
+    player.bubbleCd = player.boost > 0 ? 11 : 18;
+    beep(740, 0.08, 'sine', 0.03);
   }
 
   function doDash() {
@@ -715,6 +751,22 @@
     else if (type === 'estrella') player.star = 320;
     else if (type === 'corazon') player.hp = Math.min(player.maxHp, player.hp + 1);
     score += 150; beep(680, 0.16, 'triangle');
+  }
+
+  function damageBoss() {
+    if (!boss || boss.hit > 0) return;
+    boss.hp--;
+    boss.hit = 12;
+    score += 60;
+    beep(360, 0.12, 'square');
+    if (boss.hp <= 0) {
+      score += 1000;
+      const w = WORLDS[worldIdx];
+      if (w.bonusBoss && !boss.second) {
+        boss.key = w.bonusBoss; boss.name = 'SEÑOR TIBURÓN'; boss.hp = BOSS_MAX_HP; boss.maxHp = BOSS_MAX_HP; boss.second = true; bullets = []; player.win = 45;
+      } else if (worldIdx + 1 < WORLDS.length) jumpAct((worldIdx + 1) * 2);
+      else state = 'victory';
+    }
   }
 
   function drawCuteCat(x, y, w, h) {
@@ -758,6 +810,7 @@
 
     if (player.dash > 0) player.dash--;
     if (player.cd > 0) player.cd--;
+    if (player.bubbleCd > 0) player.bubbleCd--;
     if (player.inv > 0) player.inv--;
     if (player.hurt > 0) player.hurt--;
     if (player.shield > 0) player.shield--;
@@ -766,6 +819,25 @@
     if (player.win > 0) player.win--;
 
     const pcx = player.x + player.w / 2, pcy = player.y + player.h / 2;
+
+    playerBubbles.forEach(b => { b.x += b.vx; b.y += Math.sin(t * 0.25 + b.x * 0.03) * 0.9; });
+    playerBubbles = playerBubbles.filter(b => {
+      if (b.x > W + 30) return false;
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (Math.hypot(b.x - (e.x + e.w / 2), b.y - (e.y + e.h / 2)) < b.r + 36) {
+          enemies.splice(i, 1);
+          score += 120;
+          beep(520, 0.1, 'triangle');
+          return false;
+        }
+      }
+      if (boss && Math.hypot(b.x - (boss.x + boss.w / 2), b.y - (boss.y + boss.h / 2)) < b.r + 88) {
+        damageBoss();
+        return false;
+      }
+      return true;
+    });
 
     if (actIdx === 1) {
       const sp = 3.8;
@@ -841,15 +913,7 @@
 
       if (Math.hypot(pcx - (boss.x + boss.w / 2), pcy - (boss.y + boss.h / 2)) < 94) {
         if ((player.dash > 0 || player.star > 0) && boss.hit === 0) {
-          boss.hp--; boss.hit = 18; beep(360, 0.12, 'square');
-          if (boss.hp <= 0) {
-            score += 1000;
-            const w = WORLDS[worldIdx];
-            if (w.bonusBoss && !boss.second) {
-              boss.key = w.bonusBoss; boss.name = 'SEÑOR TIBURÓN'; boss.hp = 24; boss.maxHp = 24; boss.second = true; bullets = []; player.win = 45;
-            } else if (worldIdx + 1 < WORLDS.length) jumpAct((worldIdx + 1) * 2);
-            else state = 'victory';
-          }
+          damageBoss();
         } else if (boss.hit === 0 && player.dash <= 0 && player.star <= 0) hurtPlayer();
       }
     }
@@ -933,11 +997,27 @@
       const bw = 420, bx = (W - bw) / 2, by = H - 28;
       ctx.fillStyle = 'rgba(3,7,18,0.8)'; ctx.fillRect(bx - 4, by - 18, bw + 8, 30);
       ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(boss.name, W / 2, by - 5);
+      ctx.fillText(`${boss.name} (${Math.max(0, boss.hp)}/${boss.maxHp})`, W / 2, by - 5);
       ctx.fillStyle = '#334155'; ctx.fillRect(bx, by, bw, 10);
       ctx.fillStyle = '#ef4444'; ctx.fillRect(bx, by, bw * Math.max(0, boss.hp / boss.maxHp), 10);
       ctx.textAlign = 'left';
     }
+
+    playerBubbles.forEach(b => {
+      ctx.save();
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
 
     bullets.forEach(b => {
       ctx.fillStyle = w.tint; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
