@@ -278,7 +278,7 @@
   const H = 540;
 
   const qs = new URLSearchParams(location.search);
-  const vParam = (qs.get('v') || '100').replace(/[^a-zA-Z0-9._-]/g, '');
+  const vParam = (qs.get('v') || '101').replace(/[^a-zA-Z0-9._-]/g, '');
   const V = `?v=${vParam}`;
   document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
@@ -333,8 +333,6 @@
       .replace(/^\.\//, '');
   }
 
-  // Solo quita el fondo blanco conectado a los bordes exteriores (flood-fill),
-  // conservando la cara blanca del gato, ojos, hocico y brillos internos.
   function keyOutWhite(img) {
     try {
       const c = document.createElement('canvas');
@@ -410,7 +408,8 @@
       const item = queue[idx++];
       const img = new Image();
       img.onload = () => {
-        sprites[key] = key.startsWith('stage_') ? img : keyOutWhite(img);
+        // Sin keyOutWhite en stage_ y player_ para no borrar la cara del gato
+        sprites[key] = (key.startsWith('stage_') || key.startsWith('player_')) ? img : keyOutWhite(img);
         loaded[key] = true;
         resolvedUrl[key] = item.url;
         statusTag[key] = item.tag;
