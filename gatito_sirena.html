@@ -262,7 +262,7 @@
 
 <div id="diagBox">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <strong style="color:#fde047;">DIAGNÓSTICO DE ASSETS (?v=46)</strong>
+    <strong id="diagTitle" style="color:#fde047;">DIAGNÓSTICO DE ASSETS</strong>
     <button class="topBtn" id="closeDiagBtn" type="button">CERRAR</button>
   </div>
   <pre id="diagText" style="white-space:pre-wrap;"></pre>
@@ -276,7 +276,11 @@
   const ctx = canvas.getContext('2d');
   const W = 960;
   const H = 540;
-  const V = '?v=46';
+
+  const qs = new URLSearchParams(location.search);
+  const vParam = (qs.get('v') || '99').replace(/[^a-zA-Z0-9._-]/g, '');
+  const V = `?v=${vParam}`;
+  document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
   const ASSET_VARIANTS = {
     player_base: ['gatito_base_sheet.png'],
@@ -319,8 +323,15 @@
   const sprites = {};
   const loaded = {};
   const resolvedUrl = {};
+  const statusTag = {};
   let doneCount = 0;
   const totalCount = Object.keys(ASSET_VARIANTS).length;
+
+  function cleanName(name) {
+    return decodeURIComponent(String(name || ''))
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/^\.\//, '');
+  }
 
   function keyOutWhite(img) {
     try {
@@ -346,25 +357,33 @@
   }
 
   Object.entries(ASSET_VARIANTS).forEach(([key, variants]) => {
-    const queue = variants.map(name => `./${name}${V}`);
+    const queue = [];
+    for (const raw of variants) {
+      const clean = cleanName(raw);
+      queue.push({ tag: 'OK', url: `./${clean}${V}` });
+      queue.push({ tag: 'ZWSP', url: `./%E2%80%8B${encodeURIComponent(clean)}${V}` });
+    }
+
     let idx = 0;
     const tryNext = () => {
       if (idx >= queue.length) {
         loaded[key] = false;
         resolvedUrl[key] = 'FAIL';
+        statusTag[key] = 'FAIL';
         doneCount++;
         return;
       }
-      const url = queue[idx++];
+      const item = queue[idx++];
       const img = new Image();
       img.onload = () => {
         sprites[key] = key.startsWith('stage_') ? img : keyOutWhite(img);
         loaded[key] = true;
-        resolvedUrl[key] = url;
+        resolvedUrl[key] = item.url;
+        statusTag[key] = item.tag;
         doneCount++;
       };
       img.onerror = tryNext;
-      img.src = url;
+      img.src = item.url;
     };
     tryNext();
   });
@@ -405,7 +424,8 @@
   document.getElementById('diagBtn').onclick = () => {
     const lines = Object.keys(ASSET_VARIANTS).map(k => {
       const sz = getSize(k);
-      return `${ready(k) ? 'OK  ' : 'FAIL'} ${k} (${sz.w}x${sz.h}) -> ${resolvedUrl[k] || 'PEND'}`;
+      const tag = statusTag[k] || (ready(k) ? 'OK' : 'FAIL');
+      return `${tag.padEnd(4, ' ')} ${k} (${sz.w}x${sz.h}) -> ${resolvedUrl[k] || 'PEND'}`;
     });
     diagText.textContent = lines.join('\n');
     diagBox.classList.add('show');
