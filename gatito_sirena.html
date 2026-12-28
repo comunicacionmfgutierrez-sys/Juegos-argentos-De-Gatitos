@@ -227,6 +227,68 @@
     cursor: pointer;
   }
   .pBtn.primary { background: #0284c7; border-color: #bae6fd; }
+  #victoryBanner {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.35), rgba(3, 7, 18, 0.92));
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #victoryBanner.show { display: flex; }
+  .victoryCard {
+    width: min(92vw, 480px);
+    background: linear-gradient(180deg, #0f172a, #082f49);
+    border: 4px solid #fde047;
+    border-radius: 20px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 0 50px rgba(253, 224, 71, 0.45), 0 0 80px rgba(56, 189, 248, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .victoryCrown {
+    font-size: 46px;
+    line-height: 1.1;
+    filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.8));
+  }
+  .victoryTitle {
+    font-size: 28px;
+    font-weight: 900;
+    color: #fde047;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 0 #78350f;
+  }
+  .victorySub {
+    font-size: 13px;
+    color: #bae6fd;
+    line-height: 1.5;
+  }
+  .victoryStats {
+    background: rgba(2, 6, 23, 0.72);
+    border: 2px solid #38bdf8;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .victoryStats strong { color: #fde047; font-size: 22px; }
+  .victoryBtn {
+    padding: 13px 18px;
+    border-radius: 10px;
+    border: 3px solid #fde047;
+    background: linear-gradient(90deg, #0284c7, #06b6d4);
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+  }
   #diagBox {
     display: none;
     position: fixed;
@@ -283,6 +345,20 @@
   </div>
 </div>
 
+<div id="victoryBanner">
+  <div class="victoryCard">
+    <div class="victoryCrown">👑🧜‍♀️✨</div>
+    <div class="victoryTitle">¡REINO SUBMARINO SALVADO!</div>
+    <div class="victorySub">Derrotaste a los 10 guardianes y completaste los 30 actos del océano.</div>
+    <div class="victoryStats">
+      <div>PUNTAJE FINAL</div>
+      <strong id="victoryScore">0</strong>
+      <div id="victoryMusicNote" style="font-size:11px; color:#7dd3fc;">♪ Himno Coral de Victoria</div>
+    </div>
+    <button class="victoryBtn" id="replayVictoryBtn" type="button">↻ JUGAR DE NUEVO</button>
+  </div>
+</div>
+
 <div id="diagBox">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
     <strong id="diagTitle" style="color:#fde047;">DIAGNÓSTICO DE ASSETS</strong>
@@ -299,9 +375,10 @@
   const ctx = canvas.getContext('2d');
   const W = 960;
   const H = 540;
+  const ACTS_PER_WORLD = 3; // 2 niveles normales + 1 monstruo final
 
   const qs = new URLSearchParams(location.search);
-  const vParam = (qs.get('v') || '112').replace(/[^a-zA-Z0-9._-]/g, '');
+  const vParam = (qs.get('v') || '113').replace(/[^a-zA-Z0-9._-]/g, '');
   const V = `?v=${vParam}`;
   document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
@@ -343,7 +420,6 @@
     boss_senor_tiburon: ['sheet_jefe_senor_tiburon.png']
   };
 
-  // Respaldo de grilla solo si una hoja no se pudiera segmentar por islas
   const FALLBACK_GRIDS = {
     enemy_morena: [6, 3],
     boss_cangrejo_rey: [5, 3],
@@ -360,7 +436,7 @@
   };
 
   const sprites = {};
-  const singleFrames = {}; // key -> array de canvas (1 solo sprite completo por canvas)
+  const singleFrames = {};
   const loaded = {};
   const resolvedUrl = {};
   const statusTag = {};
@@ -428,8 +504,6 @@
     }
   }
 
-  // Separa una hoja de sprites en frames individuales usando una grilla reducida
-  // para que sea rápido incluso con PNGs grandes (5+ MB) y nunca mezcle 2 cuadros.
   function sliceSingleFrames(key, src) {
     try {
       const w = src.width || src.naturalWidth || 0;
@@ -523,7 +597,6 @@
         });
       }
 
-      // Respaldo de grilla fija si no hubo islas separables
       const [cols, rows] = FALLBACK_GRIDS[key] || [4, 2];
       const cw = w / cols, ch = h / rows;
       const out = [];
@@ -596,7 +669,6 @@
     return true;
   }
 
-  // Dibuja SIEMPRE un único cuadro completo, manteniendo proporción y centrado
   function drawSingleSprite(key, frameIndex, dx, dy, dw, dh, hit = false) {
     const frames = singleFrames[key];
     if (frames && frames.length > 0) {
@@ -622,33 +694,33 @@
   }
 
   const WORLDS = [
-    { name: 'ARRECIFE DE CRISTAL', stage: 'stage_1', enemies: ['cangrejo', 'medusa'], boss: 'boss_cangrejo_rey', bossName: 'CANGREJO REY', tint: '#0ea5e9' },
-    { name: 'BOSQUE DE KELP', stage: 'stage_2', enemies: ['anguila', 'morena'], boss: 'boss_serpiente_electrica', bossName: 'SERPIENTE ELÉCTRICA', tint: '#10b981' },
-    { name: 'BARCO PIRATA', stage: 'stage_3', enemies: ['pez_globo', 'mecanico'], boss: 'boss_capitan_pez_globo', bossName: 'CAPITÁN PEZ GLOBO', tint: '#d97706' },
-    { name: 'RUINAS DE ATLÁNTIDA', stage: 'stage_4', enemies: ['medusa', 'cangrejo'], boss: 'boss_medusa_cristal', bossName: 'MEDUSA DE CRISTAL', tint: '#6366f1' },
-    { name: 'CUEVA DE HIELO', stage: 'stage_5', enemies: ['erizo', 'pez_globo'], boss: 'boss_narval_hielo', bossName: 'NARVAL DE HIELO', tint: '#38bdf8' },
-    { name: 'GRUTA BIOLUMINISCENTE', stage: 'stage_6', enemies: ['medusa', 'anguila'], boss: 'boss_mantarraya_abisal', bossName: 'MANTARRAYA ABISAL', tint: '#a855f7' },
-    { name: 'FOSA DE PERLAS', stage: 'stage_7', enemies: ['cangrejo', 'morena'], boss: 'boss_ostra_ancestral', bossName: 'OSTRA ANCESTRAL', tint: '#ec4899' },
-    { name: 'FOSA VOLCÁNICA', stage: 'stage_8', enemies: ['erizo', 'rape'], boss: 'boss_erizo_magma', bossName: 'ERIZO DE MAGMA', tint: '#ef4444' },
-    { name: 'CEMENTERIO ABISMAL', stage: 'stage_9', enemies: ['rape', 'mecanico'], boss: 'boss_leviatan_oseo', bossName: 'LEVIATÁN ÓSEO', tint: '#64748b' },
-    { name: 'SALÓN DEL TRONO', stage: 'stage_10', enemies: ['anguila', 'rape', 'mecanico'], boss: 'boss_emperador_cefalopodo', bossName: 'EMPERADOR CEFALÓPODO', tint: '#f59e0b', bonusBoss: 'boss_senor_tiburon' }
+    { name: 'ARRECIFE DE CRISTAL', stage: 'stage_1', enemies: ['cangrejo', 'medusa'], boss: 'boss_cangrejo_rey', bossName: 'CANGREJO REY', tint: '#0ea5e9', theme: 'Vals de Coral' },
+    { name: 'BOSQUE DE KELP', stage: 'stage_2', enemies: ['anguila', 'morena'], boss: 'boss_serpiente_electrica', bossName: 'SERPIENTE ELÉCTRICA', tint: '#10b981', theme: 'Canto de Algas' },
+    { name: 'BARCO PIRATA', stage: 'stage_3', enemies: ['pez_globo', 'mecanico'], boss: 'boss_capitan_pez_globo', bossName: 'CAPITÁN PEZ GLOBO', tint: '#d97706', theme: 'Balada del Galeón' },
+    { name: 'RUINAS DE ATLÁNTIDA', stage: 'stage_4', enemies: ['medusa', 'cangrejo'], boss: 'boss_medusa_cristal', bossName: 'MEDUSA DE CRISTAL', tint: '#6366f1', theme: 'Arpa de Mármol' },
+    { name: 'CUEVA DE HIELO', stage: 'stage_5', enemies: ['erizo', 'pez_globo'], boss: 'boss_narval_hielo', bossName: 'NARVAL DE HIELO', tint: '#38bdf8', theme: 'Campanas de Escarcha' },
+    { name: 'GRUTA BIOLUMINISCENTE', stage: 'stage_6', enemies: ['medusa', 'anguila'], boss: 'boss_mantarraya_abisal', bossName: 'MANTARRAYA ABISAL', tint: '#a855f7', theme: 'Nocturno de Néon' },
+    { name: 'FOSA DE PERLAS', stage: 'stage_7', enemies: ['cangrejo', 'morena'], boss: 'boss_ostra_ancestral', bossName: 'OSTRA ANCESTRAL', tint: '#ec4899', theme: 'Caracola Nácar' },
+    { name: 'FOSA VOLCÁNICA', stage: 'stage_8', enemies: ['erizo', 'rape'], boss: 'boss_erizo_magma', bossName: 'ERIZO DE MAGMA', tint: '#ef4444', theme: 'Danza de Lava' },
+    { name: 'CEMENTERIO ABISMAL', stage: 'stage_9', enemies: ['rape', 'mecanico'], boss: 'boss_leviatan_oseo', bossName: 'LEVIATÁN ÓSEO', tint: '#64748b', theme: 'Réquiem de Hueso' },
+    { name: 'SALÓN DEL TRONO', stage: 'stage_10', enemies: ['anguila', 'rape', 'mecanico'], boss: 'boss_emperador_cefalopodo', bossName: 'EMPERADOR CEFALÓPODO', tint: '#f59e0b', bonusBoss: 'boss_senor_tiburon', theme: 'Coronación Marina' }
   ];
 
-  const diagBox = document.getElementById('diagBox');
-  const diagText = document.getElementById('diagText');
-  document.getElementById('diagBtn').onclick = () => {
-    const lines = Object.keys(ASSET_VARIANTS).map(k => {
-      const sz = getSize(k);
-      const tag = statusTag[k] || (ready(k) ? 'OK' : 'FAIL');
-      const extra = (k.startsWith('enemy_') || k.startsWith('boss_')) ? ` [1f:${(singleFrames[k] || []).length}]` : '';
-      return `${tag.padEnd(4, ' ')} ${k} (${sz.w}x${sz.h})${extra} -> ${resolvedUrl[k] || 'PEND'}`;
-    });
-    diagText.textContent = lines.join('\n');
-    diagBox.classList.add('show');
-  };
-  document.getElementById('closeDiagBtn').onclick = () => diagBox.classList.remove('show');
+  // Secuenciador musical estilo sirenita (30 melodías distintas: 1 por cada acto + himno de victoria)
+  const MERMAID_SCALES = [
+    [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25], // Do mayor lírico
+    [293.66, 329.63, 392.00, 440.00, 493.88, 587.33, 659.25, 783.99], // Re mixolidio
+    [329.63, 392.00, 440.00, 493.88, 587.33, 659.25, 783.99, 880.00], // Mi dórico
+    [349.23, 392.00, 440.00, 523.25, 587.33, 698.46, 783.99, 880.00], // Fa lidio
+    [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.5], // Sol mayor brillante
+    [220.00, 261.63, 329.63, 392.00, 440.00, 523.25, 659.25, 783.99], // La menor celta
+    [246.94, 293.66, 369.99, 440.00, 493.88, 587.33, 739.99, 880.00], // Si menor marino
+    [277.18, 329.63, 415.30, 493.88, 554.37, 659.25, 830.61, 987.77], // Do# menor místico
+    [233.08, 293.66, 349.23, 440.00, 466.16, 587.33, 698.46, 880.00], // Sib mayor vals
+    [311.13, 392.00, 466.16, 523.25, 622.25, 783.99, 932.33, 1046.5]  // Mib mayor real
+  ];
 
-  let audioCtx = null, muted = false, paused = false;
+  let audioCtx = null, muted = false, paused = false, musicTimer = null, musicStep = 0;
   function initAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -667,11 +739,84 @@
     } catch (_) {}
   }
 
+  function playMusicTick() {
+    if (muted || paused || !audioCtx || audioCtx.state !== 'running') return;
+    const now = audioCtx.currentTime;
+    const scale = MERMAID_SCALES[worldIdx % MERMAID_SCALES.length];
+
+    if (state === 'victory') {
+      const fanfare = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1046.5];
+      const f = fanfare[musicStep % fanfare.length];
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(0.045, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.36);
+      musicStep++;
+      return;
+    }
+    if (state !== 'play') return;
+
+    const actOffset = actIdx - 1; // 0, 1, 2 (jefe)
+    const patterns = [
+      [0, 2, 4, 5, 4, 2, 3, 1],
+      [4, 5, 7, 5, 4, 2, 4, 6],
+      [0, 4, 2, 6, 4, 7, 3, 5]
+    ];
+    const pat = patterns[actOffset % patterns.length];
+    const noteIdx = (pat[musicStep % pat.length] + worldIdx) % scale.length;
+    const freq = scale[noteIdx] * (actOffset === 2 ? 1.0 : 1.0);
+
+    // Melodía principal estilo arpa/voz de sirena
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = actOffset === 2 ? 'sawtooth' : (worldIdx % 2 === 0 ? 'sine' : 'triangle');
+    o.frequency.setValueAtTime(freq, now);
+    const dur = actOffset === 2 ? 0.18 : 0.28;
+    const vol = actOffset === 2 ? 0.018 : 0.026;
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + dur + 0.02);
+
+    // Bajo suave de vals en cada 3er pulso
+    if (musicStep % 3 === 0) {
+      const bo = audioCtx.createOscillator(), bg = audioCtx.createGain();
+      bo.type = 'sine';
+      bo.frequency.setValueAtTime(scale[0] * 0.5, now);
+      bg.gain.setValueAtTime(0.028, now);
+      bg.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      bo.connect(bg); bg.connect(audioCtx.destination); bo.start(now); bo.stop(now + 0.45);
+    }
+    musicStep++;
+  }
+
+  function startMusicLoop() {
+    if (musicTimer) clearInterval(musicTimer);
+    const tempoMs = state === 'victory' ? 230 : (actIdx === 3 ? 175 : 220 - worldIdx * 4);
+    musicTimer = setInterval(playMusicTick, Math.max(150, tempoMs));
+  }
+
+  const diagBox = document.getElementById('diagBox');
+  const diagText = document.getElementById('diagText');
+  document.getElementById('diagBtn').onclick = () => {
+    const lines = Object.keys(ASSET_VARIANTS).map(k => {
+      const sz = getSize(k);
+      const tag = statusTag[k] || (ready(k) ? 'OK' : 'FAIL');
+      const extra = (k.startsWith('enemy_') || k.startsWith('boss_')) ? ` [1f:${(singleFrames[k] || []).length}]` : '';
+      return `${tag.padEnd(4, ' ')} ${k} (${sz.w}x${sz.h})${extra} -> ${resolvedUrl[k] || 'PEND'}`;
+    });
+    diagText.textContent = lines.join('\n');
+    diagBox.classList.add('show');
+  };
+  document.getElementById('closeDiagBtn').onclick = () => diagBox.classList.remove('show');
+
   document.getElementById('muteBtn').onclick = () => {
+    initAudio();
     muted = !muted;
     document.getElementById('muteBtn').textContent = muted ? '♪ OFF' : '♪ ON';
   };
   const pauseOverlay = document.getElementById('pauseOverlay');
+  const victoryBanner = document.getElementById('victoryBanner');
   function setPaused(v) {
     if (state !== 'play') return;
     paused = v;
@@ -679,18 +824,24 @@
   }
   document.getElementById('pauseBtn').onclick = () => setPaused(!paused);
   document.getElementById('resumeBtn').onclick = () => setPaused(false);
-  document.getElementById('restartBtn').onclick = () => { setPaused(false); jumpAct(worldIdx * 2 + (actIdx - 1)); };
-  document.getElementById('titleBtn').onclick = () => { setPaused(false); state = 'title'; };
+  document.getElementById('restartBtn').onclick = () => { setPaused(false); jumpAct(worldIdx * ACTS_PER_WORLD + (actIdx - 1)); };
+  document.getElementById('titleBtn').onclick = () => { setPaused(false); victoryBanner.classList.remove('show'); state = 'title'; };
+  document.getElementById('replayVictoryBtn').onclick = () => {
+    initAudio();
+    victoryBanner.classList.remove('show');
+    startGame();
+  };
 
   const levelBar = document.getElementById('levelBar');
   const lvlBtns = [];
   WORLDS.forEach((w, wi) => {
-    for (let a = 1; a <= 2; a++) {
+    for (let a = 1; a <= ACTS_PER_WORLD; a++) {
+      const isBoss = a === ACTS_PER_WORLD;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'lvlBtn' + (a === 2 ? ' boss' : '');
-      b.textContent = `${wi + 1}-${a}${a === 2 ? ' ☠' : ''}`;
-      const flat = wi * 2 + (a - 1);
+      b.className = 'lvlBtn' + (isBoss ? ' boss' : '');
+      b.textContent = `${wi + 1}-${a}${isBoss ? ' ☠' : ''}`;
+      const flat = wi * ACTS_PER_WORLD + (a - 1);
       b.onclick = () => { initAudio(); jumpAct(flat); };
       levelBar.appendChild(b);
       lvlBtns.push(b);
@@ -737,19 +888,38 @@
   let enemies = [], pearls = [], powerups = [], bullets = [], playerBubbles = [], boss = null;
   const bubbles = Array.from({ length: 24 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 2 + Math.random() * 4, s: 0.4 + Math.random() * 0.9 }));
 
-  function startGame() { score = 0; player.hp = player.maxHp; jumpAct(0); }
+  function showVictory() {
+    state = 'victory';
+    document.getElementById('victoryScore').textContent = String(score);
+    document.getElementById('victoryMusicNote').textContent = `♪ Fanfarria del Salón del Trono (${WORLDS[worldIdx].theme})`;
+    victoryBanner.classList.add('show');
+    startMusicLoop();
+  }
+
+  function startGame() {
+    victoryBanner.classList.remove('show');
+    score = 0;
+    player.hp = player.maxHp;
+    jumpAct(0);
+  }
 
   function jumpAct(flat) {
-    worldIdx = Math.floor(flat / 2) % WORLDS.length;
-    actIdx = (flat % 2) + 1;
+    victoryBanner.classList.remove('show');
+    const totalActs = WORLDS.length * ACTS_PER_WORLD;
+    const clamped = ((flat % totalActs) + totalActs) % totalActs;
+    worldIdx = Math.floor(clamped / ACTS_PER_WORLD);
+    actIdx = (clamped % ACTS_PER_WORLD) + 1;
+    const isBossAct = actIdx === ACTS_PER_WORLD;
     const w = WORLDS[worldIdx];
+
     player.x = 110; player.y = 240; player.inv = 45; player.hurt = 0; player.dash = 0; player.cd = 0; player.bubbleCd = 0; player.win = 0;
     enemies = []; pearls = []; powerups = []; bullets = []; playerBubbles = []; boss = null; dist = 0;
     const puTypes = ['impulso', 'escudo', 'estrella', 'corazon'];
 
-    if (actIdx === 1) {
-      for (let x = 420; x < ACT_LEN; x += 180) pearls.push({ x, y: 140 + Math.sin(x * 0.008) * 120 + 110, bob: Math.random() * 6 });
-      for (let x = 660; x < ACT_LEN - 200; x += 360) {
+    if (!isBossAct) {
+      const actBonus = actIdx === 2 ? 1.15 : 1.0;
+      for (let x = 420; x < ACT_LEN; x += 180) pearls.push({ x, y: 140 + Math.sin(x * 0.008 + actIdx) * 120 + 110, bob: Math.random() * 6 });
+      for (let x = 660; x < ACT_LEN - 200; x += Math.round(360 / actBonus)) {
         const type = w.enemies[Math.floor(Math.random() * w.enemies.length)];
         const y = 90 + Math.random() * (H - 180);
         enemies.push({ x, y, w: 84, h: 72, type, baseY: y, phase: Math.random() * 6 });
@@ -767,17 +937,14 @@
       powerups.push({ x: W * 0.46, y: H * 0.5, type: 'impulso', size: 62, bob: 0 });
     }
     state = 'play';
-    lvlBtns.forEach((b, i) => b.classList.toggle('active', i === worldIdx * 2 + (actIdx - 1)));
+    musicStep = 0;
+    startMusicLoop();
+    lvlBtns.forEach((b, i) => b.classList.toggle('active', i === clamped));
   }
 
   function shootBubble() {
     if (state !== 'play' || paused || player.bubbleCd > 0) return;
-    playerBubbles.push({
-      x: player.x + player.w - 6,
-      y: player.y + player.h * 0.5,
-      vx: 9.5,
-      r: 13
-    });
+    playerBubbles.push({ x: player.x + player.w - 6, y: player.y + player.h * 0.5, vx: 9.5, r: 13 });
     player.bubbleCd = player.boost > 0 ? 11 : 18;
     beep(740, 0.08, 'sine', 0.03);
   }
@@ -816,8 +983,11 @@
       const w = WORLDS[worldIdx];
       if (w.bonusBoss && !boss.second) {
         boss.key = w.bonusBoss; boss.name = 'SEÑOR TIBURÓN'; boss.hp = BOSS_MAX_HP; boss.maxHp = BOSS_MAX_HP; boss.second = true; bullets = []; player.win = 45;
-      } else if (worldIdx + 1 < WORLDS.length) jumpAct((worldIdx + 1) * 2);
-      else state = 'victory';
+      } else if (worldIdx + 1 < WORLDS.length) {
+        jumpAct((worldIdx + 1) * ACTS_PER_WORLD);
+      } else {
+        showVictory();
+      }
     }
   }
 
@@ -891,8 +1061,9 @@
       return true;
     });
 
-    if (actIdx === 1) {
-      const sp = 3.8;
+    const isBossAct = actIdx === ACTS_PER_WORLD;
+    if (!isBossAct) {
+      const sp = actIdx === 2 ? 4.3 : 3.8;
       scrollX = (scrollX + sp) % W;
       dist += sp;
 
@@ -908,7 +1079,7 @@
         return pu.x > -60;
       });
 
-      enemies.forEach(e => { e.x -= sp + 1.2; e.phase += 0.06; e.y = e.baseY + Math.sin(e.phase) * 32; });
+      enemies.forEach(e => { e.x -= sp + (actIdx === 2 ? 1.7 : 1.2); e.phase += 0.06; e.y = e.baseY + Math.sin(e.phase) * 32; });
       enemies = enemies.filter(e => {
         if (Math.hypot(pcx - (e.x + e.w / 2), pcy - (e.y + e.h / 2)) < 54) {
           if (player.dash > 0 || player.star > 0) { score += 120; beep(520, 0.1, 'triangle'); return false; }
@@ -917,7 +1088,10 @@
         return e.x > -100;
       });
 
-      if (dist >= ACT_LEN) { score += 400; jumpAct(worldIdx * 2 + 1); }
+      if (dist >= ACT_LEN) {
+        score += 400;
+        jumpAct(worldIdx * ACTS_PER_WORLD + actIdx);
+      }
     } else if (boss) {
       if (boss.charging > 0) {
         boss.x -= 6.8;
@@ -973,10 +1147,11 @@
 
   function draw() {
     const w = WORLDS[worldIdx];
+    const isBossAct = actIdx === ACTS_PER_WORLD;
     ctx.clearRect(0, 0, W, H);
 
     if (ready(w.stage)) {
-      if (actIdx === 2) {
+      if (isBossAct) {
         ctx.drawImage(sprites[w.stage], 0, 0, W, H);
       } else {
         const x = -Math.floor(scrollX);
@@ -1004,7 +1179,7 @@
       ctx.fillStyle = '#fff'; ctx.font = 'bold 16px monospace';
       ctx.fillText('TOCA O PRESIONA ESPACIO PARA EMPEZAR', W / 2, 330);
       ctx.fillStyle = '#94a3b8'; ctx.font = '12px monospace';
-      ctx.fillText(`Assets: ${doneCount}/${totalCount} | base:${ready('player_base')} pu:${ready('pu_sheet')}`, W / 2, 365);
+      ctx.fillText(`10 Mundos × 3 Actos (2 Niveles + Jefe) | Assets: ${doneCount}/${totalCount}`, W / 2, 365);
       ctx.textAlign = 'left';
       return;
     }
@@ -1087,17 +1262,17 @@
     ctx.fillStyle = 'rgba(3,7,18,0.72)'; ctx.fillRect(0, 0, W, 42);
     for (let i = 0; i < player.maxHp; i++) { ctx.fillStyle = i < player.hp ? '#ef4444' : '#334155'; ctx.fillRect(16 + i * 22, 12, 16, 18); }
     ctx.fillStyle = '#fde047'; ctx.font = 'bold 13px monospace';
-    ctx.fillText(`MUNDO ${worldIdx + 1}-${actIdx}: ${w.name}`, 144, 26);
-    ctx.fillStyle = '#fff'; ctx.fillText(`PTS: ${score}`, 740, 26);
+    ctx.fillText(`MUNDO ${worldIdx + 1}-${actIdx}: ${w.name} ♪ ${w.theme}`, 144, 26);
+    ctx.fillStyle = '#fff'; ctx.fillText(`PTS: ${score}`, 770, 26);
 
     const readyPct = Math.max(0, Math.min(1, 1 - player.cd / player.maxCd));
     dashRing.style.background = `conic-gradient(${readyPct >= 1 ? '#67e8f9' : '#f472b6'} ${readyPct * 360}deg, rgba(255,255,255,0.12) 0deg)`;
 
-    if (state === 'gameover' || state === 'victory') {
+    if (state === 'gameover') {
       ctx.fillStyle = 'rgba(3,7,18,0.82)'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = state === 'victory' ? '#fde047' : '#ef4444';
+      ctx.fillStyle = '#ef4444';
       ctx.font = 'bold 36px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(state === 'victory' ? '¡VICTORIA TOTAL!' : 'FIN DEL JUEGO', W / 2, 230);
+      ctx.fillText('FIN DEL JUEGO', W / 2, 230);
       ctx.fillStyle = '#fff'; ctx.font = '16px monospace';
       ctx.fillText(`PUNTAJE: ${score} — TOCA PARA REINTENTAR`, W / 2, 285);
       ctx.textAlign = 'left';
