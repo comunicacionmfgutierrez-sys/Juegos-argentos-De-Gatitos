@@ -278,7 +278,7 @@
   const H = 540;
 
   const qs = new URLSearchParams(location.search);
-  const vParam = (qs.get('v') || '101').replace(/[^a-zA-Z0-9._-]/g, '');
+  const vParam = (qs.get('v') || '102').replace(/[^a-zA-Z0-9._-]/g, '');
   const V = `?v=${vParam}`;
   document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
@@ -324,6 +324,7 @@
   const loaded = {};
   const resolvedUrl = {};
   const statusTag = {};
+  const bossFrames = {};
   let doneCount = 0;
   const totalCount = Object.keys(ASSET_VARIANTS).length;
 
@@ -388,6 +389,92 @@
     }
   }
 
+  // Detecta cada sprite/cuadro aislado por componentes conexos para mostrar
+  // un solo cuadro por vez de los jefes, sin importar el tamaño o grilla de la hoja.
+  function extractBossFrames(canvasOrImg) {
+    try {
+      const w = canvasOrImg.width || canvasOrImg.naturalWidth;
+      const h = canvasOrImg.height || canvasOrImg.naturalHeight;
+      if (!w || !h) return [];
+
+      const work = document.createElement('canvas');
+      work.width = w;
+      work.height = h;
+      const wg = work.getContext('2d');
+      wg.drawImage(canvasOrImg, 0, 0);
+      const data = wg.getImageData(0, 0, w, h).data;
+
+      const visited = new Uint8Array(w * h);
+      const boxes = [];
+      const minArea = Math.max(400, (w * h) * 0.0025);
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const start = y * w + x;
+          if (visited[start]) continue;
+          if (data[start * 4 + 3] < 24) {
+            visited[start] = 1;
+            continue;
+          }
+
+          let minX = x, maxX = x, minY = y, maxY = y, count = 0;
+          const queue = [start];
+          visited[start] = 1;
+
+          for (let q = 0; q < queue.length; q++) {
+            const p = queue[q];
+            count++;
+            const px = p % w;
+            const py = (p - px) / w;
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+
+            const nbs = [
+              px + 1 < w ? p + 1 : -1,
+              px - 1 >= 0 ? p - 1 : -1,
+              py + 1 < h ? p + w : -1,
+              py - 1 >= 0 ? p - w : -1
+            ];
+            for (let i = 0; i < 4; i++) {
+              const np = nbs[i];
+              if (np < 0 || visited[np]) continue;
+              visited[np] = 1;
+              if (data[np * 4 + 3] >= 24) queue.push(np);
+            }
+          }
+
+          const bw = maxX - minX + 1;
+          const bh = maxY - minY + 1;
+          if (count >= minArea && bw >= 24 && bh >= 24) {
+            boxes.push({ x: minX, y: minY, w: bw, h: bh });
+          }
+        }
+      }
+
+      boxes.sort((a, b) => {
+        const rowDiff = Math.floor((a.y + a.h * 0.5) / (h / 3)) - Math.floor((b.y + b.h * 0.5) / (h / 3));
+        return rowDiff !== 0 ? rowDiff : a.x - b.x;
+      });
+
+      return boxes.map((b) => {
+        const pad = 4;
+        const sx = Math.max(0, b.x - pad);
+        const sy = Math.max(0, b.y - pad);
+        const sw = Math.min(w - sx, b.w + pad * 2);
+        const sh = Math.min(h - sy, b.h + pad * 2);
+        const fc = document.createElement('canvas');
+        fc.width = sw;
+        fc.height = sh;
+        fc.getContext('2d').drawImage(work, sx, sy, sw, sh, 0, 0, sw, sh);
+        return fc;
+      });
+    } catch (_) {
+      return [];
+    }
+  }
+
   Object.entries(ASSET_VARIANTS).forEach(([key, variants]) => {
     const queue = [];
     for (const raw of variants) {
@@ -408,8 +495,11 @@
       const item = queue[idx++];
       const img = new Image();
       img.onload = () => {
-        // Sin keyOutWhite en stage_ y player_ para no borrar la cara del gato
-        sprites[key] = (key.startsWith('stage_') || key.startsWith('player_')) ? img : keyOutWhite(img);
+        const processed = (key.startsWith('stage_') || key.startsWith('player_')) ? img : keyOutWhite(img);
+        sprites[key] = processed;
+        if (key.startsWith('boss_')) {
+          bossFrames[key] = extractBossFrames(processed);
+        }
         loaded[key] = true;
         resolvedUrl[key] = item.url;
         statusTag[key] = item.tag;
@@ -439,6 +529,25 @@
     return true;
   }
 
+  function drawSingleBossFrame(key, frameIndex, hit, dx, dy, dw, dh) {
+    const frames = bossFrames[key];
+    if (frames && frames.length > 0) {
+      const idx = Math.abs(Math.floor(frameIndex)) % frames.length;
+      const fc = frames[idx];
+      const scale = Math.min(dw / fc.width, dh / fc.height);
+      const rw = fc.width * scale;
+      const rh = fc.height * scale;
+      const rx = dx + (dw - rw) * 0.5;
+      const ry = dy + (dh - rh) * 0.5;
+      ctx.save();
+      if (hit) ctx.filter = 'brightness(1.75) saturate(1.4)';
+      ctx.drawImage(fc, rx, ry, rw, rh);
+      ctx.restore();
+      return true;
+    }
+    return drawFrame(key, hit ? 2 : 0, frameIndex % 5, 5, 3, dx, dy, dw, dh);
+  }
+
   const WORLDS = [
     { name: 'ARRECIFE DE CRISTAL', stage: 'stage_1', enemies: ['cangrejo', 'medusa'], boss: 'boss_cangrejo_rey', bossName: 'CANGREJO REY', tint: '#0ea5e9' },
     { name: 'BOSQUE DE KELP', stage: 'stage_2', enemies: ['anguila', 'morena'], boss: 'boss_serpiente_electrica', bossName: 'SERPIENTE ELÉCTRICA', tint: '#10b981' },
@@ -458,7 +567,8 @@
     const lines = Object.keys(ASSET_VARIANTS).map(k => {
       const sz = getSize(k);
       const tag = statusTag[k] || (ready(k) ? 'OK' : 'FAIL');
-      return `${tag.padEnd(4, ' ')} ${k} (${sz.w}x${sz.h}) -> ${resolvedUrl[k] || 'PEND'}`;
+      const extra = k.startsWith('boss_') ? ` [frames:${(bossFrames[k] || []).length}]` : '';
+      return `${tag.padEnd(4, ' ')} ${k} (${sz.w}x${sz.h})${extra} -> ${resolvedUrl[k] || 'PEND'}`;
     });
     diagText.textContent = lines.join('\n');
     diagBox.classList.add('show');
@@ -572,7 +682,12 @@
         powerups.push({ x, y: 120 + Math.random() * (H - 220), type: puTypes[Math.floor(Math.random() * 4)], size: 62, bob: Math.random() * 6 });
       }
     } else {
-      boss = { x: W + 60, targetX: W - 260, y: H / 2 - 105, w: 220, h: 190, hp: 16 + worldIdx * 4, maxHp: 16 + worldIdx * 4, vy: 1.6, hit: 0, cd: 90, key: w.boss, name: w.bossName, second: false };
+      boss = {
+        x: W + 60, targetX: W - 260, y: H / 2 - 105, w: 220, h: 190,
+        hp: 16 + worldIdx * 4, maxHp: 16 + worldIdx * 4, vy: 1.6,
+        hit: 0, cd: 90, key: w.boss, name: w.bossName, second: false,
+        chargeTimer: 140, charging: 0, returning: false
+      };
       powerups.push({ x: W * 0.46, y: H * 0.5, type: 'impulso', size: 62, bob: 0 });
     }
     state = 'play';
@@ -680,15 +795,33 @@
 
       if (dist >= ACT_LEN) { score += 400; jumpAct(worldIdx * 2 + 1); }
     } else if (boss) {
-      if (boss.x > boss.targetX) boss.x -= 4;
-      boss.y += boss.vy;
-      if (boss.y < 60 || boss.y > H - boss.h - 24) boss.vy *= -1;
+      if (boss.charging > 0) {
+        boss.x -= 6.8;
+        boss.charging--;
+        if (boss.charging === 0) boss.returning = true;
+      } else if (boss.returning) {
+        boss.x += 4.2;
+        if (boss.x >= boss.targetX) {
+          boss.x = boss.targetX;
+          boss.returning = false;
+          boss.chargeTimer = 150 + worldIdx * 8;
+        }
+      } else {
+        if (boss.x > boss.targetX) boss.x -= 4;
+        const speedBoost = boss.hp <= boss.maxHp * 0.5 ? 1.45 : 1;
+        boss.y += boss.vy * speedBoost;
+        boss.x = boss.targetX + Math.sin(t * 0.03) * 48;
+        if (boss.y < 60 || boss.y > H - boss.h - 24) boss.vy *= -1;
+        if (--boss.chargeTimer <= 0) boss.charging = 34;
+      }
+
       if (boss.hit > 0) boss.hit--;
 
       if (--boss.cd <= 0) {
         const cx = boss.x + 28, cy = boss.y + boss.h / 2;
-        [-0.3, 0, 0.3].forEach(a => bullets.push({ x: cx, y: cy, vx: -5.4 * Math.cos(a), vy: 5.4 * Math.sin(a), r: 10 }));
-        boss.cd = 90;
+        const spread = boss.hp <= boss.maxHp * 0.5 ? [-0.4, -0.15, 0.15, 0.4] : [-0.3, 0, 0.3];
+        spread.forEach(a => bullets.push({ x: cx, y: cy, vx: -5.6 * Math.cos(a), vy: 5.6 * Math.sin(a), r: 10 }));
+        boss.cd = boss.hp <= boss.maxHp * 0.5 ? 68 : 90;
       }
 
       powerups.forEach(pu => { pu.bob += 0.07; });
@@ -793,12 +926,8 @@
     });
 
     if (boss) {
-      const { w: bwImg } = getSize(boss.key);
-      const rows = 3;
-      const cols = bwImg >= 1800 ? 8 : (bwImg >= 1200 ? 6 : 5);
-      const row = boss.hit > 0 ? 2 : 0;
-      const col = Math.floor(t / 10) % cols;
-      if (!drawFrame(boss.key, row, col, cols, rows, boss.x - 10, boss.y, boss.w, boss.h)) {
+      const frameIdx = Math.floor(t / 10);
+      if (!drawSingleBossFrame(boss.key, frameIdx, boss.hit > 0, boss.x - 10, boss.y, boss.w, boss.h)) {
         ctx.fillStyle = '#f97316'; ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
       }
       const bw = 420, bx = (W - bw) / 2, by = H - 28;
