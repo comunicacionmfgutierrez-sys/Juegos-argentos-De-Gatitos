@@ -301,7 +301,7 @@
   const H = 540;
 
   const qs = new URLSearchParams(location.search);
-  const vParam = (qs.get('v') || '106').replace(/[^a-zA-Z0-9._-]/g, '');
+  const vParam = (qs.get('v') || '112').replace(/[^a-zA-Z0-9._-]/g, '');
   const V = `?v=${vParam}`;
   document.getElementById('diagTitle').textContent = `DIAGNÓSTICO DE ASSETS (${V})`;
 
@@ -343,8 +343,9 @@
     boss_senor_tiburon: ['sheet_jefe_senor_tiburon.png']
   };
 
-  // Grilla fija por jefe (columnas x filas) para garantizar 1 solo cuadro por vez
-  const BOSS_GRIDS = {
+  // Respaldo de grilla solo si una hoja no se pudiera segmentar por islas
+  const FALLBACK_GRIDS = {
+    enemy_morena: [6, 3],
     boss_cangrejo_rey: [5, 3],
     boss_serpiente_electrica: [5, 3],
     boss_capitan_pez_globo: [5, 3],
@@ -359,6 +360,7 @@
   };
 
   const sprites = {};
+  const singleFrames = {}; // key -> array de canvas (1 solo sprite completo por canvas)
   const loaded = {};
   const resolvedUrl = {};
   const statusTag = {};
@@ -426,6 +428,120 @@
     }
   }
 
+  // Separa una hoja de sprites en frames individuales usando una grilla reducida
+  // para que sea rápido incluso con PNGs grandes (5+ MB) y nunca mezcle 2 cuadros.
+  function sliceSingleFrames(key, src) {
+    try {
+      const w = src.width || src.naturalWidth || 0;
+      const h = src.height || src.naturalHeight || 0;
+      if (!w || !h) return [];
+
+      const maxDim = 480;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const sw = Math.max(1, Math.round(w * scale));
+      const sh = Math.max(1, Math.round(h * scale));
+
+      const tmp = document.createElement('canvas');
+      tmp.width = sw;
+      tmp.height = sh;
+      const tg = tmp.getContext('2d');
+      tg.drawImage(src, 0, 0, sw, sh);
+      const data = tg.getImageData(0, 0, sw, sh).data;
+
+      const visited = new Uint8Array(sw * sh);
+      const boxes = [];
+      const minArea = Math.max(40, sw * sh * 0.002);
+      const maxBoxArea = sw * sh * 0.48;
+
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          const start = y * sw + x;
+          if (visited[start]) continue;
+          if (data[start * 4 + 3] < 24) {
+            visited[start] = 1;
+            continue;
+          }
+          let minX = x, maxX = x, minY = y, maxY = y, area = 0;
+          const q = [start];
+          visited[start] = 1;
+
+          for (let i = 0; i < q.length; i++) {
+            const p = q[i];
+            area++;
+            const px = p % sw;
+            const py = (p - px) / sw;
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+
+            if (px + 1 < sw && !visited[p + 1]) {
+              visited[p + 1] = 1;
+              if (data[(p + 1) * 4 + 3] >= 24) q.push(p + 1);
+            }
+            if (px - 1 >= 0 && !visited[p - 1]) {
+              visited[p - 1] = 1;
+              if (data[(p - 1) * 4 + 3] >= 24) q.push(p - 1);
+            }
+            if (py + 1 < sh && !visited[p + sw]) {
+              visited[p + sw] = 1;
+              if (data[(p + sw) * 4 + 3] >= 24) q.push(p + sw);
+            }
+            if (py - 1 >= 0 && !visited[p - sw]) {
+              visited[p - sw] = 1;
+              if (data[(p - sw) * 4 + 3] >= 24) q.push(p - sw);
+            }
+          }
+
+          const bw = maxX - minX + 1;
+          const bh = maxY - minY + 1;
+          if (area >= minArea && bw >= 8 && bh >= 8 && (bw * bh) < maxBoxArea) {
+            boxes.push({
+              x: Math.max(0, Math.floor(minX / scale) - 2),
+              y: Math.max(0, Math.floor(minY / scale) - 2),
+              w: Math.min(w, Math.ceil(bw / scale) + 4),
+              h: Math.min(h, Math.ceil(bh / scale) + 4)
+            });
+          }
+        }
+      }
+
+      if (boxes.length >= 2) {
+        boxes.sort((a, b) => {
+          const rowA = Math.floor((a.y + a.h * 0.5) / (h / 3));
+          const rowB = Math.floor((b.y + b.h * 0.5) / (h / 3));
+          return rowA !== rowB ? rowA - rowB : a.x - b.x;
+        });
+        return boxes.map((b) => {
+          const cw = Math.min(w - b.x, b.w);
+          const ch = Math.min(h - b.y, b.h);
+          const fc = document.createElement('canvas');
+          fc.width = Math.max(1, cw);
+          fc.height = Math.max(1, ch);
+          fc.getContext('2d').drawImage(src, b.x, b.y, cw, ch, 0, 0, cw, ch);
+          return fc;
+        });
+      }
+
+      // Respaldo de grilla fija si no hubo islas separables
+      const [cols, rows] = FALLBACK_GRIDS[key] || [4, 2];
+      const cw = w / cols, ch = h / rows;
+      const out = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const fc = document.createElement('canvas');
+          fc.width = Math.max(1, Math.floor(cw));
+          fc.height = Math.max(1, Math.floor(ch));
+          fc.getContext('2d').drawImage(src, c * cw, r * ch, cw, ch, 0, 0, fc.width, fc.height);
+          out.push(fc);
+        }
+      }
+      return out;
+    } catch (_) {
+      return [];
+    }
+  }
+
   Object.entries(ASSET_VARIANTS).forEach(([key, variants]) => {
     const queue = [];
     for (const raw of variants) {
@@ -446,7 +562,11 @@
       const item = queue[idx++];
       const img = new Image();
       img.onload = () => {
-        sprites[key] = (key.startsWith('stage_') || key.startsWith('player_')) ? img : keyOutWhite(img);
+        const processed = (key.startsWith('stage_') || key.startsWith('player_')) ? img : keyOutWhite(img);
+        sprites[key] = processed;
+        if (key.startsWith('enemy_') || key.startsWith('boss_')) {
+          singleFrames[key] = sliceSingleFrames(key, processed);
+        }
         loaded[key] = true;
         resolvedUrl[key] = item.url;
         statusTag[key] = item.tag;
@@ -476,14 +596,27 @@
     return true;
   }
 
-  function drawSingleBossFrame(key, frameIndex, hit, charging, dx, dy, dw, dh) {
+  // Dibuja SIEMPRE un único cuadro completo, manteniendo proporción y centrado
+  function drawSingleSprite(key, frameIndex, dx, dy, dw, dh, hit = false) {
+    const frames = singleFrames[key];
+    if (frames && frames.length > 0) {
+      const fc = frames[Math.abs(Math.floor(frameIndex)) % frames.length];
+      const scale = Math.min(dw / fc.width, dh / fc.height);
+      const rw = fc.width * scale;
+      const rh = fc.height * scale;
+      const rx = dx + (dw - rw) * 0.5;
+      const ry = dy + (dh - rh) * 0.5;
+      ctx.save();
+      if (hit) ctx.filter = 'brightness(1.75) saturate(1.4)';
+      ctx.drawImage(fc, rx, ry, rw, rh);
+      ctx.restore();
+      return true;
+    }
     if (!ready(key)) return false;
-    const [cols, rows] = BOSS_GRIDS[key] || [5, 3];
-    const row = hit ? 2 : (charging > 0 ? 1 : 0);
-    const col = Math.abs(Math.floor(frameIndex)) % cols;
+    const [cols, rows] = FALLBACK_GRIDS[key] || [4, 2];
     ctx.save();
     if (hit) ctx.filter = 'brightness(1.75) saturate(1.4)';
-    const ok = drawFrame(key, row, col, cols, rows, dx, dy, dw, dh);
+    const ok = drawFrame(key, 0, Math.abs(Math.floor(frameIndex)) % cols, cols, rows, dx, dy, dw, dh);
     ctx.restore();
     return ok;
   }
@@ -507,7 +640,7 @@
     const lines = Object.keys(ASSET_VARIANTS).map(k => {
       const sz = getSize(k);
       const tag = statusTag[k] || (ready(k) ? 'OK' : 'FAIL');
-      const extra = k.startsWith('boss_') ? ` [grid:${(BOSS_GRIDS[k] || [5, 3]).join('x')}]` : '';
+      const extra = (k.startsWith('enemy_') || k.startsWith('boss_')) ? ` [1f:${(singleFrames[k] || []).length}]` : '';
       return `${tag.padEnd(4, ' ')} ${k} (${sz.w}x${sz.h})${extra} -> ${resolvedUrl[k] || 'PEND'}`;
     });
     diagText.textContent = lines.join('\n');
@@ -619,7 +752,7 @@
       for (let x = 660; x < ACT_LEN - 200; x += 360) {
         const type = w.enemies[Math.floor(Math.random() * w.enemies.length)];
         const y = 90 + Math.random() * (H - 180);
-        enemies.push({ x, y, w: 80, h: 68, type, baseY: y, phase: Math.random() * 6 });
+        enemies.push({ x, y, w: 84, h: 72, type, baseY: y, phase: Math.random() * 6 });
       }
       for (let x = 760; x < ACT_LEN - 280; x += 620) {
         powerups.push({ x, y: 120 + Math.random() * (H - 220), type: puTypes[Math.floor(Math.random() * 4)], size: 62, bob: Math.random() * 6 });
@@ -899,17 +1032,16 @@
 
     enemies.forEach(e => {
       const k = `enemy_${e.type}`;
-      const cols = 4;
-      const rows = 2;
-      if (!drawFrame(k, 0, Math.floor((t + e.phase * 10) / 10) % cols, cols, rows, e.x, e.y, e.w, e.h)) {
+      const frameIdx = Math.floor((t + e.phase * 10) / 8);
+      if (!drawSingleSprite(k, frameIdx, e.x, e.y, e.w, e.h, false)) {
         ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(e.x + e.w / 2, e.y + e.h / 2, 24, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
       }
     });
 
     if (boss) {
-      const frameIdx = Math.floor(t / 10);
-      if (!drawSingleBossFrame(boss.key, frameIdx, boss.hit > 0, boss.charging, boss.x - 10, boss.y, boss.w, boss.h)) {
+      const frameIdx = Math.floor(t / 9);
+      if (!drawSingleSprite(boss.key, frameIdx, boss.x - 10, boss.y, boss.w, boss.h, boss.hit > 0)) {
         ctx.fillStyle = '#f97316'; ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
       }
       const bw = 420, bx = (W - bw) / 2, by = H - 28;
