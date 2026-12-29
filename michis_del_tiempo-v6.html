@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v24 Limpieza Profunda sobre Lily)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v26 Fondos Ilustrados Continuos por Mundo)</p>
   </div>
 
   <div class="world-bar">
@@ -1210,6 +1210,9 @@ function draw() {
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, w.sky1); grad.addColorStop(1, w.sky2);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  // Escenarios detallados por época/mundo (parallax sin archivos externos)
+  drawWorldScenery(worldIdx, camX, tick);
+
   // Relojes del tiempo flotantes en el fondo
   ctx.save();
   ctx.strokeStyle = 'rgba(246,196,83,0.14)';
@@ -1371,6 +1374,149 @@ function draw() {
     ctx.fillStyle = dg;
     ctx.fillRect(0, 0, W, H);
   }
+}
+
+
+
+// ================= FONDOS ILUSTRADOS POR MUNDO (CON SCROLL CONTINUO Y FALLBACK) =================
+const WORLD_BG_FILES = [
+  'fondo_m1_90s.png',
+  'fondo_m2_expreso.png',
+  'fondo_m3_bosque.png',
+  'fondo_m4_biblioteca.png',
+  'fondo_m5_invierno.png',
+  'fondo_m6_pocimas.png',
+  'fondo_m7_laberinto.png',
+  'fondo_m8_2099.png',
+  'fondo_m9_otro_reino.png',
+  'fondo_m10_fin.png',
+  'fondo_m11_80s.png',
+  'fondo_m12_dorado.png'
+];
+
+const worldBgImgs = WORLD_BG_FILES.map((file, idx) => {
+  const img = new Image();
+  img.ready = false;
+  img.onload = () => { img.ready = true; };
+  img.onerror = () => {
+    if (img.src.endsWith('.png')) {
+      img.src = file.replace('.png', '.jpg') + '?v=' + Date.now();
+    } else {
+      img.ready = false;
+    }
+  };
+  img.src = file + '?v=' + Date.now();
+  return img;
+});
+
+function drawWorldScenery(idx, camX, tick) {
+  const bgImg = worldBgImgs[idx];
+  if (bgImg && bgImg.ready && bgImg.naturalWidth > 0) {
+    ctx.save();
+    const scale = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
+    const tileW = Math.max(1, Math.round(bgImg.naturalWidth * scale));
+    const drawH = Math.round(bgImg.naturalHeight * scale);
+    const offsetY = Math.round((H - drawH) * 0.5);
+    const scrollX = -((camX * 0.45) % tileW);
+    for (let x = scrollX - tileW; x < W + tileW; x += tileW) {
+      ctx.drawImage(bgImg, x, offsetY, tileW, drawH);
+    }
+    ctx.fillStyle = 'rgba(10, 7, 22, 0.28)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    return;
+  }
+
+  ctx.save();
+  const pSlow = -(camX * 0.15) % 240;
+  const pMid  = -(camX * 0.35) % 220;
+
+  if (idx === 0) {
+    // M1: Armario de las Tías (90s) - cuadros dorados y empapelado
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    for (let x = pSlow - 240; x < W + 240; x += 60) ctx.fillRect(x, 0, 2, H);
+    for (let x = pMid - 220; x < W + 220; x += 180) {
+      ctx.strokeStyle = 'rgba(246,196,83,0.32)'; ctx.lineWidth = 3;
+      ctx.strokeRect(x + 28, 70, 92, 110);
+      ctx.fillStyle = 'rgba(155,114,255,0.16)'; ctx.fillRect(x + 34, 76, 80, 98);
+    }
+  } else if (idx === 1) {
+    // M2: Expreso 9 y 3/4 - arcos de estación y faroles
+    ctx.fillStyle = 'rgba(255,220,150,0.08)';
+    for (let x = pMid - 220; x < W + 220; x += 220) {
+      ctx.beginPath(); ctx.arc(x + 110, 420, 120, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(246,196,83,0.5)'; ctx.beginPath(); ctx.arc(x + 110, 250, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,150,0.08)';
+    }
+  } else if (idx === 2) {
+    // M3: Bosque de Hadas - troncos y luciérnagas
+    ctx.fillStyle = 'rgba(16,38,28,0.65)';
+    for (let x = pMid - 220; x < W + 220; x += 120) {
+      ctx.fillRect(x + 30, 140, 26, 280);
+      ctx.beginPath(); ctx.arc(x + 43, 140, 62, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(128,237,153,0.55)';
+    for (let i = 0; i < 14; i++) {
+      const lx = ((i * 97 + tick * 0.6) % W);
+      const ly = 90 + Math.sin(tick * 0.04 + i) * 75 + (i % 3) * 65;
+      ctx.beginPath(); ctx.arc(lx, ly, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (idx === 3) {
+    // M4: Biblioteca Prohibida - estanterías y velas flotantes
+    ctx.fillStyle = 'rgba(60,32,18,0.55)';
+    for (let x = pMid - 220; x < W + 220; x += 140) {
+      ctx.fillRect(x, 80, 110, 340);
+      for (let y = 115; y < 380; y += 52) {
+        ctx.fillStyle = 'rgba(246,196,83,0.16)'; ctx.fillRect(x + 8, y, 94, 6);
+        ctx.fillStyle = 'rgba(60,32,18,0.55)';
+      }
+    }
+  } else if (idx === 4) {
+    // M5: Baile de Invierno - picos nevados y guirnaldas
+    ctx.fillStyle = 'rgba(210,240,255,0.16)';
+    for (let x = pSlow - 240; x < W + 240; x += 240) {
+      ctx.beginPath(); ctx.moveTo(x, 420); ctx.lineTo(x + 120, 170); ctx.lineTo(x + 240, 420); ctx.closePath(); ctx.fill();
+    }
+  } else if (idx === 5) {
+    // M6: Tienda de Pócimas - burbujas gigantes de caldero
+    for (let i = 0; i < 10; i++) {
+      const bx = ((i * 130 - camX * 0.25) % (W + 100) + (W + 100)) % (W + 100) - 40;
+      const by = 420 - ((tick * (0.6 + (i % 3) * 0.25) + i * 70) % 380);
+      ctx.strokeStyle = 'rgba(199,125,255,0.32)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bx, by, 14 + (i % 3) * 10, 0, Math.PI * 2); ctx.stroke();
+    }
+  } else if (idx === 6) {
+    // M7: Laberinto del Giratiempo - setos y engranajes
+    ctx.fillStyle = 'rgba(32,78,60,0.45)';
+    for (let x = pMid - 220; x < W + 220; x += 110) ctx.fillRect(x, 270, 86, 150);
+  } else if (idx === 7) {
+    // M8: Depto. de Misterios (2099) - grilla futurista
+    ctx.strokeStyle = 'rgba(72,191,227,0.18)'; ctx.lineWidth = 1;
+    for (let x = pSlow - 240; x < W + 240; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 420); ctx.stroke(); }
+    for (let y = 60; y < 420; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  } else if (idx === 8) {
+    // M9: El Otro Reino - auroras y nubes flotantes
+    ctx.fillStyle = 'rgba(157,78,221,0.18)';
+    for (let x = pMid - 220; x < W + 220; x += 220) {
+      ctx.beginPath(); ctx.ellipse(x + 90, 145, 78, 24, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (idx === 9) {
+    // M10: Fin de los Tiempos - columnas de tormenta y rayos lejanos
+    ctx.fillStyle = 'rgba(255,77,109,0.09)';
+    for (let x = pMid - 220; x < W + 220; x += 160) ctx.fillRect(x + 30, 110, 44, 310);
+  } else if (idx === 10) {
+    // M11: Salón de los 80s (VHS) - horizonte retro con líneas de escaneo
+    ctx.strokeStyle = 'rgba(236,72,153,0.28)'; ctx.lineWidth = 2;
+    for (let y = 260; y <= 420; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    for (let x = pMid - 220; x < W + 220; x += 90) { ctx.beginPath(); ctx.moveTo(W/2, 240); ctx.lineTo(x, 420); ctx.stroke(); }
+  } else {
+    // M12: Torre del Giratiempo Dorado - rayos de luz y arcos áureos
+    ctx.fillStyle = 'rgba(246,196,83,0.09)';
+    for (let x = pSlow - 240; x < W + 240; x += 180) {
+      ctx.beginPath(); ctx.moveTo(x + 50, 0); ctx.lineTo(x + 120, 0); ctx.lineTo(x + 180, 420); ctx.lineTo(x + 10, 420); ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 // ================= CONTROLES =================
