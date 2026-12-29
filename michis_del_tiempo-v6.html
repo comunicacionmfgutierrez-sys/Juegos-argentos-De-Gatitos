@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v48 Escudo Powerup Exacto por Fila)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v49 Power-ups Reales: Escudo, Energía Inmune e Imán)</p>
   </div>
 
   <div class="world-bar">
@@ -825,10 +825,10 @@ function triggerTrivia(reason) {
         if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score;
         player.hp = Math.min(3, player.hp + 1);
         timeWarpAlpha = 1;
-        const pTypes = ['shield', 'rapid', 'magnet'];
+        const pTypes = ['shield', 'energy', 'magnet'];
         const chosen = pTypes[Math.floor(Math.random() * pTypes.length)];
         powerup = { type: chosen, timer: 60 * 12 };
-        const pName = chosen === 'shield' ? 'Escudo Mágico' : (chosen === 'rapid' ? 'Magia Rápida' : 'Imán de Reliquias');
+        const pName = chosen === 'shield' ? 'Escudo Mágico' : (chosen === 'energy' ? 'Energía Inmune' : 'Imán de Reliquias');
         if (saveData.shards < SHARDS_TARGET) {
           saveData.shards++;
           if (saveData.shards >= SHARDS_TARGET && !saveData.secretUnlocked) {
@@ -1101,7 +1101,7 @@ function updateHud() {
   if (pEl) {
     if (powerup.type && powerup.timer > 0) {
       const secs = Math.ceil(powerup.timer / 60);
-      const label = powerup.type === 'shield' ? '🛡️ Escudo' : (powerup.type === 'rapid' ? '⚡ Magia Rápida' : '🧲 Imán');
+      const label = powerup.type === 'shield' ? '🛡️ Escudo' : (powerup.type === 'energy' ? '⚡ Energía Inmune' : '🧲 Imán');
       pEl.style.display = 'inline-block';
       pEl.textContent = `${label} ${secs}s`;
     } else {
@@ -1242,7 +1242,7 @@ function update() {
   }
   if (player.magicCd > 0) player.magicCd--;
   if (keys.magic && player.magicCd === 0) {
-    player.magicCd = (powerup.type === 'rapid') ? 8 : 18;
+    player.magicCd = (powerup.type === 'energy') ? 8 : 18;
     projectiles.push({
       x: player.x + (player.facing === 1 ? player.w : 0),
       y: player.y + player.h / 2 - 6,
@@ -1313,16 +1313,30 @@ function update() {
       }
     }
     if (rectHit(player, e)) {
-      const isStomp = player.vy > 0 && (player.y + player.h - player.vy <= e.y + 18);
-      if (isStomp) { player.vy = -10.2; hurtEnemy(e, e.isBoss ? 1 : 2, '#ffe066'); }
-      else if (player.invuln === 0) damagePlayer(false);
+      if (powerup.type === 'energy') {
+        if (tick % 10 === 0) hurtEnemy(e, e.isBoss ? 2 : 3, '#ffe066');
+      } else {
+        const isStomp = player.vy > 0 && (player.y + player.h - player.vy <= e.y + 18);
+        if (isStomp) { player.vy = -10.2; hurtEnemy(e, e.isBoss ? 1 : 2, '#ffe066'); }
+        else if (player.invuln === 0) damagePlayer(false);
+      }
     }
   }
 
   for (let i = enemyShots.length - 1; i >= 0; i--) {
     const s = enemyShots[i];
+    if (powerup.type === 'magnet') {
+      const dx = (player.x + player.w / 2) - s.x;
+      const dy = (player.y + player.h / 2) - s.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 220 && dist > 1) { s.x += (dx / dist) * 3.5; s.y += (dy / dist) * 3.5; }
+    }
     s.x += s.vx; s.life--;
     if (player.invuln === 0 && s.x + s.r > player.x && s.x - s.r < player.x + player.w && s.y + s.r > player.y && s.y - s.r < player.y + player.h) {
+      if (powerup.type === 'energy') {
+        spawnBurst(s.x, s.y, '#ffe066', 8);
+        enemyShots.splice(i, 1); continue;
+      }
       damagePlayer(false); enemyShots.splice(i, 1); continue;
     }
     if (s.life <= 0) enemyShots.splice(i, 1);
@@ -1336,7 +1350,11 @@ function update() {
       if (dist < 260 && dist > 1) { g.x += (dx / dist) * 5.2; g.y += (dy / dist) * 5.2; }
     }
     if (!g.collected && player.x + player.w > g.x - 16 && player.x < g.x + 16 && player.y + player.h > g.y - 16 && player.y < g.y + 16) {
-      g.collected = true; player.progress++; saveData.score += 50; if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score; saveProgress(); SFX.pickup(); spawnBurst(g.x, g.y, '#f6c453', 14); updateHud();
+      g.collected = true; player.progress++; saveData.score += 50; if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score; saveProgress(); SFX.pickup(); spawnBurst(g.x, g.y, '#f6c453', 14);
+      const pMap = ['shield', 'energy', 'magnet'];
+      const granted = pMap[(typeof g.pRow === 'number') ? g.pRow : 0];
+      powerup = { type: granted, timer: 60 * 10 };
+      updateHud();
       if (player.progress % 2 === 0 && player.progress < player.target) { triggerTrivia('Portal de Trivia'); return; }
     }
   }
@@ -1415,6 +1433,11 @@ function hurtEnemy(e, dmg, color) {
 }
 
 function damagePlayer(fromFall) {
+  if (powerup.type === 'energy' && !fromFall) {
+    player.invuln = 25;
+    spawnBurst(player.x + player.w/2, player.y + player.h/2, '#ffe066', 10);
+    return;
+  }
   if (powerup.type === 'shield' && !fromFall) {
     powerup.type = null; powerup.timer = 0; player.invuln = 55;
     spawnBurst(player.x + player.w/2, player.y + player.h/2, '#72efdd', 18);
@@ -1674,28 +1697,40 @@ function draw() {
       ctx.fillStyle = selectedCat.color;
       ctx.fillRect(-20, -40, 40, 40);
     }
-    if (powerup.type === 'shield') {
+    if (powerup.type) {
       ctx.save();
-      const pulse = 0.96 + Math.sin(tick * 0.14) * 0.04;
-      const r = drawSize * 0.56 * pulse;
+      const pulse = 0.96 + Math.sin(tick * 0.14) * 0.05;
+      const r = drawSize * 0.58 * pulse;
       ctx.globalCompositeOperation = 'lighter';
-      const grad = ctx.createRadialGradient(0, -drawSize * 0.48, r * 0.15, 0, -drawSize * 0.48, r);
-      grad.addColorStop(0, 'rgba(114, 239, 221, 0.05)');
-      grad.addColorStop(0.75, 'rgba(72, 202, 228, 0.22)');
-      grad.addColorStop(1, 'rgba(246, 196, 83, 0.78)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(0, -drawSize * 0.48, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(114, 239, 221, 0.92)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, -drawSize * 0.48, r, 0, Math.PI * 2);
-      ctx.stroke();
+      if (powerup.type === 'shield') {
+        const grad = ctx.createRadialGradient(0, -drawSize * 0.48, r * 0.15, 0, -drawSize * 0.48, r);
+        grad.addColorStop(0, 'rgba(114, 239, 221, 0.05)');
+        grad.addColorStop(0.75, 'rgba(72, 202, 228, 0.24)');
+        grad.addColorStop(1, 'rgba(246, 196, 83, 0.80)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(0, -drawSize * 0.48, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(114, 239, 221, 0.95)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, -drawSize * 0.48, r, 0, Math.PI * 2); ctx.stroke();
+      } else if (powerup.type === 'energy') {
+        const grad = ctx.createRadialGradient(0, -drawSize * 0.48, r * 0.1, 0, -drawSize * 0.48, r * 1.15);
+        grad.addColorStop(0, 'rgba(255, 224, 102, 0.25)');
+        grad.addColorStop(0.7, 'rgba(255, 183, 3, 0.35)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(0, -drawSize * 0.48, r * 1.15, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 224, 102, 0.95)'; ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(0, -drawSize * 0.48, r * 0.92, tick * 0.08, tick * 0.08 + Math.PI * 2); ctx.stroke();
+      } else if (powerup.type === 'magnet') {
+        ctx.strokeStyle = 'rgba(199, 125, 255, 0.85)'; ctx.lineWidth = 2.5;
+        const ringR = ((tick * 2.4) % 48) + 18;
+        ctx.beginPath(); ctx.arc(0, -drawSize * 0.48, ringR, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.restore();
       const pEntry = EXTRA_SHEETS.powerups;
-      if (pEntry.ready && pEntry.frames[0]) {
-        const sc = pEntry.frames[0][Math.floor(tick / 8) % 8];
+      const pRow = powerup.type === 'shield' ? 0 : (powerup.type === 'energy' ? 1 : 2);
+      if (pEntry.ready && pEntry.frames[pRow]) {
+        const sc = pEntry.frames[pRow][Math.floor(tick / 8) % 8];
         ctx.drawImage(sc, -18, -drawSize * 1.18, 36, 36);
       }
     }
