@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v41 Enemigos Gigantes + Recorte de Margen Blanco + Suelo Real)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v42 Enemigos en Escala Real + Suelo Alineado + Diagnóstico Assets)</p>
   </div>
 
   <div class="world-bar">
@@ -174,6 +174,7 @@
     <select id="world-select"></select>
     <span id="sprite-status" class="status-pill">Cargando michis_sprites.png...</span>
     <span id="bg-status" class="status-pill">Fondos: verificando...</span>
+    <span id="extra-status" class="status-pill">Extras: verificando...</span>
     <span id="save-status" class="status-pill" style="color:#ffe066;">Progreso: Mundo 1 · 🔮 0/5 Fragmentos</span>
     <button id="btn-audio-menu" class="btn" style="padding:6px 10px;font-size:12px;">🔊 Audio</button>
     <button id="btn-reset-save" class="btn" style="padding:6px 10px;font-size:12px;">↺ Reset Progreso</button>
@@ -511,8 +512,8 @@ function bakeGridSheet(entry) {
           for (let x = x0; x < x1; x++) {
             const idx = (y * off.width + x) * 4;
             const a = pxData[idx + 3];
-            const isWhite = a > 235 && pxData[idx] > 232 && pxData[idx + 1] > 232 && pxData[idx + 2] > 232;
-            if (a > 28 && !isWhite) {
+            const isWhite = a > 225 && pxData[idx] > 225 && pxData[idx + 1] > 225 && pxData[idx + 2] > 225;
+            if (a > 24 && !isWhite) {
               if (x < minX) minX = x;
               if (x > maxX) maxX = x;
               if (y < minY) minY = y;
@@ -528,9 +529,9 @@ function bakeGridSheet(entry) {
       const sh = (maxY > minY) ? (maxY - minY + 1) : ch;
 
       const fc = document.createElement('canvas');
-      fc.width = 160; fc.height = 160;
+      fc.width = 220; fc.height = 220;
       const fctx = fc.getContext('2d');
-      const scale = Math.min(fc.width / sw, fc.height / sh) * 0.98;
+      const scale = Math.min(fc.width / sw, fc.height / sh) * 0.99;
       const dw = sw * scale;
       const dh = sh * scale;
       const dx = (fc.width - dw) / 2;
@@ -548,9 +549,17 @@ Object.keys(EXTRA_SHEETS).forEach(key => {
   entry.img.onload = () => {
     entry.ready = true;
     entry.frames = bakeGridSheet(entry);
+    const el = document.getElementById('extra-status');
+    if (el) {
+      const ok = Object.values(EXTRA_SHEETS).filter(s => s.ready).length;
+      el.textContent = `Extras: ${ok}/3 OK`;
+      el.style.color = ok === 3 ? '#7ef2a6' : '#ffe066';
+    }
   };
   entry.img.onerror = () => {
     entry.ready = false;
+    const el = document.getElementById('extra-status');
+    if (el) { el.textContent = 'Extras: FAIL (revisá nombres)'; el.style.color = '#ff70a6'; }
   };
   entry.img.src = entry.file + '?v=' + Date.now();
 });
@@ -1565,9 +1574,9 @@ function draw() {
         const frameIdx = (e.hp <= Math.ceil(e.maxHp * 0.35)) ? 6 : (Math.floor(tick / 9) % 6);
         const fc = bEntry.frames[row][frameIdx] || bEntry.frames[row][0];
         ctx.save();
-        ctx.translate(e.x + e.w / 2, e.y + e.h);
+        ctx.translate(e.x + e.w / 2, 428);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -150, -242, 300, 268);
+        ctx.drawImage(fc, -175, -278, 350, 286);
         ctx.restore();
         drewSprite = true;
       }
@@ -1577,10 +1586,11 @@ function draw() {
       if (eEntry.ready && eEntry.frames[row]) {
         const frameIdx = Math.floor(tick / 9) % 6;
         const fc = eEntry.frames[row][frameIdx] || eEntry.frames[row][0];
+        const baseY = (e.type === 'flyer') ? (e.y + e.h + 18) : 426;
         ctx.save();
-        ctx.translate(e.x + e.w / 2, e.y + e.h);
+        ctx.translate(e.x + e.w / 2, baseY);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -84, -128, 168, 154);
+        ctx.drawImage(fc, -115, -196, 230, 200);
         ctx.restore();
         drewSprite = true;
       }
