@@ -47,6 +47,15 @@
     border-color: var(--accent); transform: translateY(-2px);
     box-shadow: 0 0 18px rgba(246, 196, 83, 0.35);
   }
+  .cat-avatar {
+    width: 68px; height: 68px; margin: 0 auto 6px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.45); display: flex;
+    align-items: center; justify-content: center; overflow: hidden;
+    background: radial-gradient(circle, rgba(155,114,255,0.28), rgba(20,14,40,0.9));
+    box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+  }
+  .cat-card.selected .cat-avatar { border-color: var(--accent); box-shadow: 0 0 12px rgba(246,196,83,0.45); }
+  .cat-avatar canvas { width: 64px; height: 64px; object-fit: contain; display: block; image-rendering: pixelated; }
   .cat-card h3 { margin: 4px 0 2px; font-size: 15px; color: var(--accent); }
   .cat-card .role { font-size: 11px; color: #c7b8ff; margin-bottom: 4px; font-weight: 600; }
   .cat-card .obj { font-size: 11px; color: #ddd6f3; line-height: 1.25; }
@@ -157,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v21 Pies Alineados por Fila)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v22 Avatares de los 8 Michis en el Menú)</p>
   </div>
 
   <div class="world-bar">
@@ -422,6 +431,7 @@ spriteImg.onload = () => {
   const count = detectedBoxes && detectedBoxes[0] ? detectedBoxes[0].boxes.length : 0;
   st.textContent = count >= 6 ? `Sprites: AUTO-BOX OK (${count} frames)` : 'Sprites: MODO CELDAS';
   st.style.color = '#7ef2a6';
+  renderCatCards();
 };
 spriteImg.onerror = () => {
   spriteReady = false;
@@ -738,12 +748,28 @@ function renderCatCards() {
   CATS.forEach(cat => {
     const div = document.createElement('div');
     div.className = 'cat-card' + (cat.id === selectedCat.id ? ' selected' : '');
-    div.innerHTML = `
-      <div style="width:28px;height:28px;border-radius:50%;background:${cat.color};margin:0 auto 4px;border:2px solid #fff;"></div>
+    const avWrap = document.createElement('div');
+    avWrap.className = 'cat-avatar';
+
+    if (spriteReady && bakedRows[cat.row] && bakedRows[cat.row][0]) {
+      const avCanvas = document.createElement('canvas');
+      avCanvas.width = 96;
+      avCanvas.height = 96;
+      const actx = avCanvas.getContext('2d');
+      actx.drawImage(bakedRows[cat.row][0], 0, 0, 96, 96);
+      avWrap.appendChild(avCanvas);
+    } else {
+      avWrap.style.background = cat.color;
+    }
+
+    const info = document.createElement('div');
+    info.innerHTML = `
       <h3>${cat.name}</h3>
       <div class="role">${cat.role}</div>
       <div class="obj"><strong>Objetivo:</strong> ${cat.objLabel}<br><span style="opacity:.8">${cat.power}</span></div>
     `;
+    div.appendChild(avWrap);
+    div.appendChild(info);
     div.onclick = () => { selectedCat = cat; renderCatCards(); };
     catGrid.appendChild(div);
   });
