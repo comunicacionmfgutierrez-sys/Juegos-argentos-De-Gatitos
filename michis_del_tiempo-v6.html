@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v42 Enemigos en Escala Real + Suelo Alineado + Diagnóstico Assets)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v43 Escala Balanceada + Pies Exactos en Suelo y Plataforma)</p>
   </div>
 
   <div class="world-bar">
@@ -1546,7 +1546,7 @@ function draw() {
     const pEntry = EXTRA_SHEETS.powerups;
     if (pEntry.ready && pEntry.frames[2]) {
       const f = pEntry.frames[2][Math.floor(tick / 8) % 8];
-      ctx.drawImage(f, -54, -54, 108, 108);
+      ctx.drawImage(f, -38, -38, 76, 76);
     } else {
       ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
@@ -1574,9 +1574,9 @@ function draw() {
         const frameIdx = (e.hp <= Math.ceil(e.maxHp * 0.35)) ? 6 : (Math.floor(tick / 9) % 6);
         const fc = bEntry.frames[row][frameIdx] || bEntry.frames[row][0];
         ctx.save();
-        ctx.translate(e.x + e.w / 2, 428);
+        ctx.translate(e.x + e.w / 2, 421);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -175, -278, 350, 286);
+        ctx.drawImage(fc, -108, -196, 216, 198);
         ctx.restore();
         drewSprite = true;
       }
@@ -1586,11 +1586,13 @@ function draw() {
       if (eEntry.ready && eEntry.frames[row]) {
         const frameIdx = Math.floor(tick / 9) % 6;
         const fc = eEntry.frames[row][frameIdx] || eEntry.frames[row][0];
-        const baseY = (e.type === 'flyer') ? (e.y + e.h + 18) : 426;
+        const baseY = (e.type === 'flyer') ? (e.y + e.h + 8) : 421;
+        const ew = (e.type === 'flyer') ? 96 : 124;
+        const eh = (e.type === 'flyer') ? 88 : 112;
         ctx.save();
         ctx.translate(e.x + e.w / 2, baseY);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -115, -196, 230, 200);
+        ctx.drawImage(fc, -ew / 2, -eh, ew, eh);
         ctx.restore();
         drewSprite = true;
       }
@@ -1645,8 +1647,8 @@ function draw() {
 
       const fc = bakedRows[selectedCat.row][desiredIdx] || bakedRows[selectedCat.row][0];
       const rawPad = parseFloat(fc.dataset.footPad || '5');
-      const footOffset = Math.min(10, (rawPad / 96) * drawSize * 0.35);
-      const jumpLift = (player.anim === 'jump') ? 6 : 0;
+      const footDrop = player.grounded ? Math.min(14, (rawPad / 96) * drawSize * 0.55) : 0;
+      const jumpLift = (!player.grounded && player.vy < 0) ? 4 : 0;
       ctx.save();
       if (selectedCat.row === 1) {
         const topTrim = 0.08 * drawSize;
@@ -1654,7 +1656,7 @@ function draw() {
         ctx.rect(-drawSize * 0.65, -drawSize * 1.15 + topTrim, drawSize * 1.3, drawSize * 1.25 - topTrim);
         ctx.clip();
       }
-      ctx.drawImage(fc, -drawSize * 0.55, -drawSize * 1.05 + footOffset - jumpLift, drawSize * 1.1, drawSize * 1.1);
+      ctx.drawImage(fc, -drawSize * 0.55, -drawSize * 1.08 + footDrop - jumpLift, drawSize * 1.1, drawSize * 1.1);
       ctx.restore();
     } else {
       ctx.fillStyle = selectedCat.color;
