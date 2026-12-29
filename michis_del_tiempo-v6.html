@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v50 Fix Fila Rayito/Energía Sin Imán)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v51 Recorte Limpio de Hojas + Tamaño Grande Restaurado)</p>
   </div>
 
   <div class="world-bar">
@@ -498,23 +498,21 @@ function bakeGridSheet(entry) {
   const ch = img.height / entry.rows;
   const baked = [];
 
-  const isPowerups = (entry.file === 'powerups_sprites.png');
   for (let r = 0; r < entry.rows; r++) {
     const rowArr = [];
     for (let c = 0; c < entry.cols; c++) {
-      const padY = isPowerups ? ch * 0.06 : 0;
       const x0 = Math.floor(c * cw);
       const x1 = Math.min(img.width, Math.ceil((c + 1) * cw));
-      const y0 = Math.min(img.height - 1, Math.floor(r * ch + padY));
-      const y1 = Math.max(y0 + 1, Math.min(img.height, Math.ceil((r + 1) * ch - padY)));
+      const y0 = Math.floor(r * ch);
+      const y1 = Math.min(img.height, Math.ceil((r + 1) * ch));
 
       let minX = x1, maxX = x0, minY = y1, maxY = y0;
-      if (pxData && !isPowerups) {
+      if (pxData) {
         for (let y = y0; y < y1; y++) {
           for (let x = x0; x < x1; x++) {
             const idx = (y * off.width + x) * 4;
             const a = pxData[idx + 3];
-            const isWhite = a > 225 && pxData[idx] > 225 && pxData[idx + 1] > 225 && pxData[idx + 2] > 225;
+            const isWhite = a > 235 && pxData[idx] > 238 && pxData[idx + 1] > 238 && pxData[idx + 2] > 238;
             if (a > 24 && !isWhite) {
               if (x < minX) minX = x;
               if (x > maxX) maxX = x;
@@ -533,7 +531,7 @@ function bakeGridSheet(entry) {
       const fc = document.createElement('canvas');
       fc.width = 220; fc.height = 220;
       const fctx = fc.getContext('2d');
-      const scale = Math.min(fc.width / sw, fc.height / sh) * 0.99;
+      const scale = Math.min(fc.width / sw, fc.height / sh) * 0.96;
       const dw = sw * scale;
       const dh = sh * scale;
       const dx = (fc.width - dw) / 2;
@@ -1571,8 +1569,8 @@ function draw() {
     const pEntry = EXTRA_SHEETS.powerups;
     const row = (typeof g.pRow === 'number') ? g.pRow : (gi % 3);
     if (pEntry.ready && pEntry.frames[row]) {
-      const f = pEntry.frames[row][Math.floor(tick / 8) % 7];
-      ctx.drawImage(f, -38, -38, 76, 76);
+      const f = pEntry.frames[row][Math.floor(tick / 8) % 8];
+      ctx.drawImage(f, -46, -46, 92, 92);
     } else {
       ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
@@ -1602,7 +1600,7 @@ function draw() {
         ctx.save();
         ctx.translate(e.x + e.w / 2, 421);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -108, -196, 216, 198);
+        ctx.drawImage(fc, -124, -224, 248, 226);
         ctx.restore();
         drewSprite = true;
       }
@@ -1613,8 +1611,8 @@ function draw() {
         const frameIdx = Math.floor(tick / 9) % 6;
         const fc = eEntry.frames[row][frameIdx] || eEntry.frames[row][0];
         const baseY = (e.type === 'flyer') ? (e.y + e.h + 8) : 421;
-        const ew = (e.type === 'flyer') ? 96 : 124;
-        const eh = (e.type === 'flyer') ? 88 : 112;
+        const ew = (e.type === 'flyer') ? 116 : 144;
+        const eh = (e.type === 'flyer') ? 104 : 132;
         ctx.save();
         ctx.translate(e.x + e.w / 2, baseY);
         if (e.vx < 0) ctx.scale(-1, 1);
@@ -1732,7 +1730,7 @@ function draw() {
       const pEntry = EXTRA_SHEETS.powerups;
       const pRow = powerup.type === 'shield' ? 0 : (powerup.type === 'energy' ? 1 : 2);
       if (pEntry.ready && pEntry.frames[pRow]) {
-        const sc = pEntry.frames[pRow][Math.floor(tick / 8) % 7];
+        const sc = pEntry.frames[pRow][Math.floor(tick / 8) % 8];
         ctx.drawImage(sc, -18, -drawSize * 1.18, 36, 36);
       }
     }
