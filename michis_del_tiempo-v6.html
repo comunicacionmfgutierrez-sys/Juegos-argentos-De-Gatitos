@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v7 Auto-Recorte)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v8 Fix Auto-Recorte)</p>
   </div>
 
   <div class="world-bar">
@@ -237,7 +237,8 @@ function detectFramesFromImage(img) {
     off.height = img.height;
     const octx = off.getContext('2d', { willReadFrequently: true });
     octx.drawImage(img, 0, 0);
-    const { data, width, height } = octx.getImageData(0, 0, width = off.width, height = off.height);
+    const imgData = octx.getImageData(0, 0, off.width, off.height);
+    const { data, width, height } = imgData;
 
     const isBg = (idx) => {
       const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
@@ -310,8 +311,13 @@ spriteImg.onload = () => {
   frameMap = detectFramesFromImage(spriteImg);
   const autoOk = frameMap.length === SHEET_ROWS && frameMap.every(r => r.length >= 6);
   const st = document.getElementById('sprite-status');
-  st.textContent = autoOk ? 'Sprites: AUTO-RECORTE OK' : 'Sprites: RECORTE CALIBRADO';
-  st.style.color = '#7ef2a6';
+  if (autoOk) {
+    st.textContent = `Sprites: AUTO-RECORTE OK (${frameMap[0].length} frames/fila)`;
+    st.style.color = '#7ef2a6';
+  } else {
+    st.textContent = `Sprites: RECORTE CALIBRADO (filas:${frameMap.length})`;
+    st.style.color = '#f6c453';
+  }
 };
 spriteImg.onerror = () => {
   spriteReady = false;
