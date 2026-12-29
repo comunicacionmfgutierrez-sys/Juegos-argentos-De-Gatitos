@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v51 Recorte Limpio de Hojas + Tamaño Grande Restaurado)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v52 Burbujita Amarilla Fija para Energía/Rayo)</p>
   </div>
 
   <div class="world-bar">
@@ -1561,14 +1561,25 @@ function draw() {
     }
   });
 
-  // Objetivos / Reliquias (alterna las 3 filas de powerups_sprites.png: escudo, rayo, imán)
+  // Objetivos / Reliquias (0: escudo, 1: burbujita amarilla de energía/rayo, 2: imán)
   goals.forEach((g, gi) => {
     if (g.collected) return;
     const bob = Math.sin(tick * 0.08 + g.x) * 5;
     ctx.save(); ctx.translate(g.x, g.y + bob);
     const pEntry = EXTRA_SHEETS.powerups;
     const row = (typeof g.pRow === 'number') ? g.pRow : (gi % 3);
-    if (pEntry.ready && pEntry.frames[row]) {
+    if (row === 1) {
+      const bg = ctx.createRadialGradient(-6, -6, 3, 0, 0, 24);
+      bg.addColorStop(0, '#fff9c4');
+      bg.addColorStop(0.55, '#ffe066');
+      bg.addColorStop(1, 'rgba(246, 196, 83, 0.22)');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fffdf0';
+      ctx.beginPath(); ctx.arc(-7, -7, 5, 0, Math.PI * 2); ctx.fill();
+    } else if (pEntry.ready && pEntry.frames[row]) {
       const f = pEntry.frames[row][Math.floor(tick / 8) % 8];
       ctx.drawImage(f, -46, -46, 92, 92);
     } else {
@@ -1727,11 +1738,22 @@ function draw() {
         ctx.beginPath(); ctx.arc(0, -drawSize * 0.48, ringR, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
-      const pEntry = EXTRA_SHEETS.powerups;
-      const pRow = powerup.type === 'shield' ? 0 : (powerup.type === 'energy' ? 1 : 2);
-      if (pEntry.ready && pEntry.frames[pRow]) {
-        const sc = pEntry.frames[pRow][Math.floor(tick / 8) % 8];
-        ctx.drawImage(sc, -18, -drawSize * 1.18, 36, 36);
+      if (powerup.type === 'energy') {
+        const bGrad = ctx.createRadialGradient(-4, -drawSize * 1.12 - 4, 2, 0, -drawSize * 1.12, 16);
+        bGrad.addColorStop(0, '#fffde7');
+        bGrad.addColorStop(0.6, '#ffe066');
+        bGrad.addColorStop(1, 'rgba(246, 196, 83, 0.25)');
+        ctx.fillStyle = bGrad;
+        ctx.beginPath(); ctx.arc(0, -drawSize * 1.12, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, -drawSize * 1.12, 15, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        const pEntry = EXTRA_SHEETS.powerups;
+        const pRow = powerup.type === 'shield' ? 0 : 2;
+        if (pEntry.ready && pEntry.frames[pRow]) {
+          const sc = pEntry.frames[pRow][Math.floor(tick / 8) % 8];
+          ctx.drawImage(sc, -18, -drawSize * 1.18, 36, 36);
+        }
       }
     }
     ctx.restore();
