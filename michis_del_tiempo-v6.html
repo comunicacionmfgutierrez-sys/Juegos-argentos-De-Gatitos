@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v40 Sprites Gigantes + Pies Anclados al Suelo)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v41 Enemigos Gigantes + Recorte de Margen Blanco + Suelo Real)</p>
   </div>
 
   <div class="world-bar">
@@ -484,21 +484,58 @@ const EXTRA_SHEETS = {
 function bakeGridSheet(entry) {
   const img = entry.img;
   if (!img.naturalWidth || !img.naturalHeight) return [];
+  const off = document.createElement('canvas');
+  off.width = img.width;
+  off.height = img.height;
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  octx.drawImage(img, 0, 0);
+
+  let pxData = null;
+  try { pxData = octx.getImageData(0, 0, off.width, off.height).data; } catch (_) {}
+
   const cw = img.width / entry.cols;
   const ch = img.height / entry.rows;
   const baked = [];
+
   for (let r = 0; r < entry.rows; r++) {
     const rowArr = [];
     for (let c = 0; c < entry.cols; c++) {
+      const x0 = Math.floor(c * cw);
+      const x1 = Math.min(img.width, Math.ceil((c + 1) * cw));
+      const y0 = Math.floor(r * ch);
+      const y1 = Math.min(img.height, Math.ceil((r + 1) * ch));
+
+      let minX = x1, maxX = x0, minY = y1, maxY = y0;
+      if (pxData) {
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const idx = (y * off.width + x) * 4;
+            const a = pxData[idx + 3];
+            const isWhite = a > 235 && pxData[idx] > 232 && pxData[idx + 1] > 232 && pxData[idx + 2] > 232;
+            if (a > 28 && !isWhite) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+      }
+
+      const sx = (maxX > minX) ? minX : x0;
+      const sy = (maxY > minY) ? minY : y0;
+      const sw = (maxX > minX) ? (maxX - minX + 1) : cw;
+      const sh = (maxY > minY) ? (maxY - minY + 1) : ch;
+
       const fc = document.createElement('canvas');
-      fc.width = 128; fc.height = 128;
+      fc.width = 160; fc.height = 160;
       const fctx = fc.getContext('2d');
-      const sx = c * cw, sy = r * ch;
-      const scale = Math.min(fc.width / cw, fc.height / ch) * 0.96;
-      const dw = cw * scale, dh = ch * scale;
+      const scale = Math.min(fc.width / sw, fc.height / sh) * 0.98;
+      const dw = sw * scale;
+      const dh = sh * scale;
       const dx = (fc.width - dw) / 2;
-      const dy = fc.height - dh - 2;
-      fctx.drawImage(img, sx, sy, cw, ch, dx, dy, dw, dh);
+      const dy = fc.height - dh;
+      fctx.drawImage(off, sx, sy, sw, sh, dx, dy, dw, dh);
       rowArr.push(fc);
     }
     baked.push(rowArr);
@@ -1500,7 +1537,7 @@ function draw() {
     const pEntry = EXTRA_SHEETS.powerups;
     if (pEntry.ready && pEntry.frames[2]) {
       const f = pEntry.frames[2][Math.floor(tick / 8) % 8];
-      ctx.drawImage(f, -44, -44, 88, 88);
+      ctx.drawImage(f, -54, -54, 108, 108);
     } else {
       ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
@@ -1530,7 +1567,7 @@ function draw() {
         ctx.save();
         ctx.translate(e.x + e.w / 2, e.y + e.h);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -132, -236, 264, 240);
+        ctx.drawImage(fc, -150, -242, 300, 268);
         ctx.restore();
         drewSprite = true;
       }
@@ -1543,7 +1580,7 @@ function draw() {
         ctx.save();
         ctx.translate(e.x + e.w / 2, e.y + e.h);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -70, -124, 140, 128);
+        ctx.drawImage(fc, -84, -128, 168, 154);
         ctx.restore();
         drewSprite = true;
       }
