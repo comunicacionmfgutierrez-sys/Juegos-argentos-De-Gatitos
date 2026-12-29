@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v53 Burbujita Amarilla Envolviendo al Michi en Energía/Rayo)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v54 Círculo de Rayo Amarillo + Separación Clara de Power-ups)</p>
   </div>
 
   <div class="world-bar">
@@ -1101,7 +1101,7 @@ function updateHud() {
   if (pEl) {
     if (powerup.type && powerup.timer > 0) {
       const secs = Math.ceil(powerup.timer / 60);
-      const label = powerup.type === 'shield' ? '🛡️ Escudo' : (powerup.type === 'energy' ? '⚡ Energía Inmune' : '🧲 Imán');
+      const label = powerup.type === 'shield' ? '🛡️ Escudo' : (powerup.type === 'energy' ? '⚡ Rayo' : '🧲 Imán');
       pEl.style.display = 'inline-block';
       pEl.textContent = `${label} ${secs}s`;
     } else {
@@ -1712,23 +1712,38 @@ function draw() {
       const pulse = 0.96 + Math.sin(tick * 0.14) * 0.05;
       const r = drawSize * 0.58 * pulse;
       if (powerup.type === 'energy') {
-        // Burbujita amarilla envolviendo por completo al michi (sin guiones ni ícono extra)
+        // Círculo de rayo amarillo envolviendo al michi (inmune a monstruos)
         ctx.save();
         const cy = -drawSize * 0.50;
         const br = drawSize * 0.62 * pulse;
-        const bGrad = ctx.createRadialGradient(-br * 0.28, cy - br * 0.28, br * 0.08, 0, cy, br);
-        bGrad.addColorStop(0, 'rgba(255, 253, 231, 0.42)');
-        bGrad.addColorStop(0.55, 'rgba(255, 224, 102, 0.28)');
-        bGrad.addColorStop(0.88, 'rgba(246, 196, 83, 0.52)');
-        bGrad.addColorStop(1, 'rgba(255, 243, 176, 0.92)');
+        const bGrad = ctx.createRadialGradient(-br * 0.25, cy - br * 0.25, br * 0.1, 0, cy, br);
+        bGrad.addColorStop(0, 'rgba(255, 253, 224, 0.22)');
+        bGrad.addColorStop(0.65, 'rgba(255, 224, 102, 0.26)');
+        bGrad.addColorStop(1, 'rgba(255, 183, 3, 0.88)');
         ctx.fillStyle = bGrad;
         ctx.beginPath(); ctx.arc(0, cy, br, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 243, 176, 0.95)';
-        ctx.lineWidth = 3;
+
+        // Aro eléctrico amarillo brillante
+        ctx.strokeStyle = '#ffe066';
+        ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(0, cy, br, 0, Math.PI * 2); ctx.stroke();
-        // Brillo de burbuja arriba a la izquierda
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-        ctx.beginPath(); ctx.ellipse(-br * 0.34, cy - br * 0.34, br * 0.18, br * 0.09, -0.6, 0, Math.PI * 2); ctx.fill();
+
+        // Rayitos orbitando alrededor del círculo
+        ctx.fillStyle = '#fff59d';
+        for (let k = 0; k < 4; k++) {
+          const ang = tick * 0.12 + (k * Math.PI) / 2;
+          const rx = Math.cos(ang) * (br + 4);
+          const ry = cy + Math.sin(ang) * (br + 4);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry - 7);
+          ctx.lineTo(rx + 5, ry - 1);
+          ctx.lineTo(rx + 1, ry - 1);
+          ctx.lineTo(rx + 4, ry + 7);
+          ctx.lineTo(rx - 4, ry + 1);
+          ctx.lineTo(rx, ry + 1);
+          ctx.closePath();
+          ctx.fill();
+        }
         ctx.restore();
       } else {
         ctx.save();
