@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v38 Sprites Powerups + Enemigos + 12 Jefes Finales)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v39 Sprites Más Grandes + Orejas de Angelito Sin Corte)</p>
   </div>
 
   <div class="world-bar">
@@ -430,8 +430,8 @@ function bakeSingleFrames(img) {
       const dx = (fc.width - dw) / 2;
       const dy = fc.height - dh - 5;
       fctx.drawImage(srcCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
-      // Limpiar franja superior residual (ej. rayita sobre Lily en el avatar y en juego)
-      fctx.clearRect(0, 0, fc.width, 18);
+      // Limpiar franja superior residual solo si aplica, sin cortar orejas de Angelito
+      if (r === 1) fctx.clearRect(0, 0, fc.width, 12);
       // Medir cuántas filas vacías quedaron abajo en este frame horneado para alinear pies por michi
       let footPad = 5;
       try {
@@ -1498,7 +1498,7 @@ function draw() {
     const pEntry = EXTRA_SHEETS.powerups;
     if (pEntry.ready && pEntry.frames[2]) {
       const f = pEntry.frames[2][Math.floor(tick / 8) % 8];
-      ctx.drawImage(f, -24, -24, 48, 48);
+      ctx.drawImage(f, -30, -30, 60, 60);
     } else {
       ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
@@ -1528,7 +1528,7 @@ function draw() {
         ctx.save();
         ctx.translate(e.x + e.w / 2, e.y + e.h);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -72, -136, 144, 140);
+        ctx.drawImage(fc, -98, -184, 196, 190);
         ctx.restore();
         drewSprite = true;
       }
@@ -1541,7 +1541,7 @@ function draw() {
         ctx.save();
         ctx.translate(e.x + e.w / 2, e.y + e.h);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -36, -66, 72, 70);
+        ctx.drawImage(fc, -50, -92, 100, 96);
         ctx.restore();
         drewSprite = true;
       }
@@ -1596,13 +1596,16 @@ function draw() {
 
       const fc = bakedRows[selectedCat.row][desiredIdx] || bakedRows[selectedCat.row][0];
       const rawPad = parseFloat(fc.dataset.footPad || '5');
-      const footOffset = (rawPad / 96) * drawSize;
-      const topTrim = (selectedCat.row === 1) ? (0.14 * drawSize) : 0;
+      const footOffset = Math.min(10, (rawPad / 96) * drawSize * 0.35);
+      const jumpLift = (player.anim === 'jump') ? 6 : 0;
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(-drawSize / 2, -drawSize + footOffset + topTrim, drawSize, drawSize - topTrim);
-      ctx.clip();
-      ctx.drawImage(fc, -drawSize / 2, -drawSize + footOffset, drawSize, drawSize);
+      if (selectedCat.row === 1) {
+        const topTrim = 0.08 * drawSize;
+        ctx.beginPath();
+        ctx.rect(-drawSize * 0.65, -drawSize * 1.15 + topTrim, drawSize * 1.3, drawSize * 1.25 - topTrim);
+        ctx.clip();
+      }
+      ctx.drawImage(fc, -drawSize * 0.55, -drawSize * 1.05 + footOffset - jumpLift, drawSize * 1.1, drawSize * 1.1);
       ctx.restore();
     } else {
       ctx.fillStyle = selectedCat.color;
