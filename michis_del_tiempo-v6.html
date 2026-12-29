@@ -157,13 +157,16 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v16 Auto-Box + Modo Corte)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v17 Audio Retro + Progreso + 12 Mundos + Trivias con Objetivo)</p>
   </div>
 
   <div class="world-bar">
     <label for="world-select">Mundo inicial:</label>
     <select id="world-select"></select>
     <span id="sprite-status" class="status-pill">Cargando michis_sprites.png...</span>
+    <span id="save-status" class="status-pill" style="color:#ffe066;">Progreso: Mundo 1 · 🔮 0/5 Fragmentos</span>
+    <button id="btn-audio-menu" class="btn" style="padding:6px 10px;font-size:12px;">🔊 Audio</button>
+    <button id="btn-reset-save" class="btn" style="padding:6px 10px;font-size:12px;">↺ Reset Progreso</button>
     <button id="start-btn" class="btn btn-primary">¡Jugar!</button>
   </div>
 
@@ -182,7 +185,10 @@
       <div class="hud-badge" id="hud-twist" style="color:#c7b8ff;">Modo</div>
     </div>
     <div class="hud-group">
+      <div class="hud-badge" id="hud-shards" title="Fragmentos del Giratiempo (Trivias)">🔮 0/5</div>
+      <div class="hud-badge" id="hud-score">★ 0</div>
       <div class="hud-badge" id="hud-hp">❤️❤️❤️</div>
+      <button id="btn-audio" class="btn" style="padding:5px 9px;font-size:12px;" title="Activar/Silenciar audio">🔊</button>
       <button id="btn-cal" class="btn" style="padding:5px 10px;font-size:12px;">✂️ Recorte</button>
       <button id="btn-menu" class="btn" style="padding:5px 10px;font-size:12px;">Menú</button>
     </div>
@@ -457,7 +463,13 @@ const WORLDS = [
     era: 'Fuera del Tiempo · Otro Reino', subs: ['Carretera de Nubes', 'Palacio del Consejo', 'Jueza Suprema'] },
   { name: 'Fin de los Tiempos', sky1: '#1a0a10', sky2: '#5c1423', ground: '#2e161d', plat: '#78263b',
     mode: 'arena', modeLabel: 'Duelo en Arena', gravity: 0.56, wind: -0.25, slippery: true, era: 'Año ∞ · Fin de los Tiempos',
-    subs: ['Escalera Móvil', 'Techo de Tormenta', 'Duelo vs Lord Kronos'] }
+    subs: ['Escalera Móvil', 'Techo de Tormenta', 'Duelo vs Lord Kronos'] },
+  { name: 'Salón de los 80s (VHS)', sky1: '#1a0b2e', sky2: '#4c1d95', ground: '#3b0764', plat: '#ec4899',
+    mode: 'blinking', modeLabel: 'Neón + Fantasma', gravity: 0.48, wind: 0.12, slippery: false, era: '1985 · Era VHS',
+    subs: ['Arcade de Medianoche', 'Pista de Patines', 'DJ del Tiempo'] },
+  { name: 'Torre del Giratiempo Dorado', sky1: '#1e1b0a', sky2: '#6b4e16', ground: '#3d2c0b', plat: '#d4a373',
+    mode: 'lowgrav', modeLabel: 'Bonus · Gravedad Dorado', gravity: 0.30, wind: 0, slippery: false, era: 'Año 0 · Origen Mágico',
+    subs: ['Cámara de Relojes', 'Puente de Arena', 'Arquitecto del Tiempo'] }
 ];
 
 // ================= ESTADO =================
@@ -479,17 +491,106 @@ let triviaUsed = new Set();
 let triviaOpen = false;
 let timeWarpAlpha = 0;
 
+// ================= AUDIO RETRO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS) =================
+let audioCtx = null;
+let sfxMuted = localStorage.getItem('michis_muted') === '1';
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+}
+
+function playTone(freq, dur, type = 'square', vol = 0.08, endFreq = null) {
+  if (sfxMuted) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + dur);
+}
+
+const SFX = {
+  jump: () => playTone(240, 0.14, 'square', 0.07, 520),
+  magic: () => playTone(580, 0.11, 'triangle', 0.08, 920),
+  hit: () => playTone(180, 0.10, 'sawtooth', 0.08, 90),
+  hurt: () => playTone(160, 0.22, 'sawtooth', 0.10, 60),
+  pickup: () => { playTone(523, 0.08, 'square', 0.07); setTimeout(() => playTone(784, 0.12, 'square', 0.07), 70); },
+  win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'square', 0.07), i * 85)); },
+  triviaOk: () => { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'triangle', 0.09), i * 65)); },
+  triviaFail: () => { playTone(220, 0.16, 'sawtooth', 0.08, 140); setTimeout(() => playTone(150, 0.24, 'sawtooth', 0.08, 95), 140); }
+};
+
+function updateAudioBtns() {
+  const icon = sfxMuted ? '🔇' : '🔊';
+  const b1 = document.getElementById('btn-audio');
+  const b2 = document.getElementById('btn-audio-menu');
+  if (b1) b1.textContent = icon;
+  if (b2) b2.textContent = sfxMuted ? '🔇 Audio OFF' : '🔊 Audio ON';
+}
+
+// ================= GUARDADO DE PROGRESO (localStorage) =================
+const SAVE_KEY = 'michis_del_tiempo_save_v17';
+const SHARDS_TARGET = 5;
+let saveData = { unlockedWorld: 0, bestScore: 0, score: 0, shards: 0, secretUnlocked: false };
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) saveData = Object.assign(saveData, JSON.parse(raw));
+  } catch (_) {}
+  updateSaveUI();
+}
+function saveProgress() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {}
+  updateSaveUI();
+}
+function updateSaveUI() {
+  const el = document.getElementById('save-status');
+  if (el) {
+    const bonus = saveData.secretUnlocked ? ' · ✨ Mundo 12 Desbloqueado' : '';
+    el.textContent = `Progreso: M${saveData.unlockedWorld + 1} · 🔮 ${saveData.shards}/${SHARDS_TARGET} Fragmentos · Récord: ${saveData.bestScore}${bonus}`;
+  }
+}
+
+// ================= TRIVIAS CON OBJETIVO (25 PREGUNTAS 80s / 90s / 2000s) =================
 const TRIVIA_BANK = [
   { era: '90s · Serie', q: 'En "Sabrina, la bruja adolescente", ¿cómo se llamaba su gato sarcástico?', opts: ['Salem', 'Crookshanks', 'Binx'], ans: 0 },
   { era: '90s · Película', q: 'En Harry Potter, ¿qué objeto permite viajar atrás en el tiempo?', opts: ['El Giratiempo', 'La Capa de Invisibilidad', 'El Pensadero'], ans: 0 },
   { era: '80s · Película', q: 'En "Volver al Futuro", ¿a qué velocidad debe ir el DeLorean para viajar en el tiempo?', opts: ['88 mph', '60 mph', '100 mph'], ans: 0 },
   { era: '80s · Música', q: '¿Qué banda cantó "Every Little Thing She Does Is Magic" en 1981?', opts: ['The Police', 'A-ha', 'Tears for Fears'], ans: 0 },
-  { era: '90s · Música', q: '¿Qué dúo pop argentino lanzó "Bailan Rochas" y "Luna de miel" en los 90/2000?', opts: ['Miranda!', 'Illya Kuryaki', 'Bandana'], ans: 0 },
-  { era: '2000s · Película', q: '¿Cómo se llama la tienda de bromas y magia de los gemelos Weasley en Harry Potter?', opts: ['Sortilegios Weasley', 'Honeydukes', 'Ollivanders'], ans: 0 },
-  { era: '90s · Serie', q: '¿Qué hermana mayor cuida a Sabrina en la sitcom de los 90?', opts: ['Zelda', 'Daphne', 'Prue'], ans: 0 },
-  { era: '80s · Película', q: 'En "Los Cazafantasmas" (1984), ¿cómo se llama el edificio embrujado?', opts: ['550 Central Park West', 'Baker Street', 'Elm Street'], ans: 0 },
-  { era: '2000s · Música', q: '¿Qué canción de 2000s de Evanescence tiene estética gótica/mágica?', opts: ['Bring Me to Life', 'Hung Up', 'Toxic'], ans: 0 },
-  { era: '90s · Película', q: 'En "Practical Magic" (Hechizo de amor, 1998), ¿quiénes protagonizan como hermanas brujas?', opts: ['Sandra Bullock y Nicole Kidman', 'Winona Ryder y Cher', 'Julia Roberts y Meg Ryan'], ans: 0 }
+  { era: '90s · Música', q: '¿Qué dúo pop argentino lanzó "Don" y "Perfecta"?', opts: ['Miranda!', 'Illya Kuryaki', 'Bandana'], ans: 0 },
+  { era: '2000s · Película', q: '¿Cómo se llama la tienda de bromas mágicas de los gemelos Weasley?', opts: ['Sortilegios Weasley', 'Honeydukes', 'Ollivanders'], ans: 0 },
+  { era: '90s · Serie', q: '¿Qué tía estricta y sabia vivía con Sabrina?', opts: ['Zelda', 'Daphne', 'Prue'], ans: 0 },
+  { era: '80s · Película', q: 'En "Los Cazafantasmas" (1984), ¿qué criatura verde se come toda la comida?', opts: ['Pegajoso (Slimer)', 'Casper', 'Beetlejuice'], ans: 0 },
+  { era: '2000s · Música', q: '¿Qué canción de 2000s de Evanescence tiene estética gótica y mágica?', opts: ['Bring Me to Life', 'Hung Up', 'Toxic'], ans: 0 },
+  { era: '90s · Película', q: 'En "Practical Magic" (Hechizo de amor, 1998), ¿quiénes hacen de hermanas brujas?', opts: ['Sandra Bullock y Nicole Kidman', 'Winona Ryder y Cher', 'Julia Roberts y Meg Ryan'], ans: 0 },
+  { era: '90s · Serie', q: 'En "Charmed" (Hechiceras), ¿cuál era el poder de Piper?', opts: ['Congelar el tiempo', 'Volar', 'Leer mentes'], ans: 0 },
+  { era: '90s · Película', q: 'En "Hocus Pocus" (Abracadabra), ¿cómo se llama el gato negro inmortal?', opts: ['Thackery Binx', 'Salem', 'Figaro'], ans: 0 },
+  { era: '80s · Película', q: 'En "Laberinto" (1986), ¿quién interpreta al Rey Goblin Jareth?', opts: ['David Bowie', 'Prince', 'Freddie Mercury'], ans: 0 },
+  { era: '80s · Música', q: '¿Qué canción icónica de Queen suena en "Highlander"?', opts: ['A Kind of Magic', 'Radio Ga Ga', 'Under Pressure'], ans: 0 },
+  { era: '2000s · Serie', q: 'En "Buffy, la cazavampiros", ¿cómo se llama la bruja amiga de Buffy?', opts: ['Willow', 'Dawn', 'Cordelia'], ans: 0 },
+  { era: '90s · Película', q: 'En "Matilda" (1996), ¿qué poder especial tiene Matilda?', opts: ['Telequinesis', 'Invisibilidad', 'Teletransportación'], ans: 0 },
+  { era: '2000s · Película', q: '¿Qué poción en Harry Potter permite tomar la apariencia de otra persona?', opts: ['Multijugos', 'Felix Felicis', 'Amortentia'], ans: 0 },
+  { era: '80s · Película', q: 'En "Beetlejuice" (1988), ¿cuántas veces hay que decir su nombre para invocarlo?', opts: ['3 veces', '2 veces', '5 veces'], ans: 0 },
+  { era: '90s · Música', q: '¿Qué banda pop británica cantó "Wannabe" en 1996?', opts: ['Spice Girls', 'All Saints', 'Sugababes'], ans: 0 },
+  { era: '2000s · Música', q: '¿Qué artista pop lanzó "Toxic" en 2003?', opts: ['Britney Spears', 'Christina Aguilera', 'Madonna'], ans: 0 },
+  { era: '80s · Serie', q: 'En "He-Man", ¿qué frase gritaba para transformarse?', opts: ['¡Por el poder de Grayskull!', '¡Thundercats, ooh!', '¡A volar!'], ans: 0 },
+  { era: '90s · Película', q: 'En "The Craft" (Jóvenes brujas, 1996), ¿cuántas amigas forman el aquelarre?', opts: ['4', '3', '5'], ans: 0 },
+  { era: '2000s · Película', q: 'En "El Viaje de Chihiro" (2001), ¿cómo se llama la bruja dueña de la casa de baños?', opts: ['Yubaba', 'Haku', 'Zeniba'], ans: 0 },
+  { era: '80s · Música', q: '¿Quién cantó "Time After Time" en 1984?', opts: ['Cyndi Lauper', 'Madonna', 'Bonnie Tyler'], ans: 0 },
+  { era: '90s · Anime', q: 'En "Sailor Moon", ¿de qué color es la gata Luna?', opts: ['Negra con media luna dorada', 'Blanca', 'Naranja'], ans: 0 }
 ];
 
 function triggerTrivia(reason) {
@@ -505,7 +606,7 @@ function triggerTrivia(reason) {
   gameActive = false;
   keys.left = keys.right = keys.jump = keys.magic = false;
 
-  document.getElementById('trivia-tag').textContent = `TRIVIA · ${item.era} (${reason})`;
+  document.getElementById('trivia-tag').textContent = `TRIVIA · ${item.era} · Objetivo: 🔮 ${saveData.shards}/${SHARDS_TARGET} Fragmentos`;
   document.getElementById('trivia-q').textContent = item.q;
   const fb = document.getElementById('trivia-feedback');
   fb.textContent = '';
@@ -518,22 +619,41 @@ function triggerTrivia(reason) {
     btn.style.textAlign = 'left';
     btn.textContent = opt;
     btn.onclick = () => {
+      optsDiv.querySelectorAll('button').forEach(b => b.disabled = true);
       if (i === item.ans) {
-        fb.style.color = '#7ef2a6';
-        fb.textContent = '¡Correcto! +1 ❤️ y salto temporal estabilizado.';
+        SFX.triviaOk();
+        saveData.score += 150;
+        if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score;
         player.hp = Math.min(3, player.hp + 1);
         timeWarpAlpha = 1;
+        if (saveData.shards < SHARDS_TARGET) {
+          saveData.shards++;
+          if (saveData.shards >= SHARDS_TARGET && !saveData.secretUnlocked) {
+            saveData.secretUnlocked = true;
+            saveData.unlockedWorld = Math.max(saveData.unlockedWorld, 11);
+            fb.style.color = '#ffe066';
+            fb.textContent = '¡5/5 Fragmentos! ✨ Desbloqueaste el Mundo 12: Torre del Giratiempo Dorado +1 ❤️';
+          } else {
+            fb.style.color = '#7ef2a6';
+            fb.textContent = `¡Correcto! +1 🔮 Fragmento (${saveData.shards}/${SHARDS_TARGET}), +150 pts y +1 ❤️`;
+          }
+        } else {
+          fb.style.color = '#7ef2a6';
+          fb.textContent = '¡Correcto! +150 pts, +1 ❤️ y ráfaga de energía.';
+        }
+        saveProgress();
         updateHud();
       } else {
+        SFX.triviaFail();
         fb.style.color = '#ff70a6';
-        fb.textContent = `Casi: era "${item.opts[item.ans]}". ¡Seguimos!`;
+        fb.textContent = `Era "${item.opts[item.ans]}". ¡Seguimos juntando fragmentos!`;
       }
       setTimeout(() => {
         document.getElementById('trivia-overlay').classList.remove('active');
         triviaOpen = false;
         gameActive = true;
         loop();
-      }, 1150);
+      }, 1300);
     };
     optsDiv.appendChild(btn);
   });
@@ -730,6 +850,8 @@ function updateHud() {
   document.getElementById('hud-progress').innerHTML = `Avance: <strong>${pct}%</strong>`;
   document.getElementById('hud-era').textContent = w.era;
   document.getElementById('hud-twist').textContent = w.modeLabel;
+  document.getElementById('hud-shards').textContent = `🔮 ${saveData.shards}/${SHARDS_TARGET}`;
+  document.getElementById('hud-score').textContent = `★ ${saveData.score}`;
   document.getElementById('hud-hp').textContent = '❤️'.repeat(Math.max(0, player.hp)) || '💔';
 }
 
@@ -799,7 +921,7 @@ function update() {
   if (keys.jump && player.grounded) {
     player.vy = selectedCat.id === 'angelito' ? -12.8 : -11.9;
     player.grounded = false;
-    spawnBurst(player.x + player.w/2, player.y + player.h, selectedCat.magicColor, 5);
+    spawnBurst(player.x + player.w/2, player.y + player.h, selectedCat.magicColor, 5); SFX.jump();
   }
 
   let grav = w.gravity;
@@ -845,7 +967,7 @@ function update() {
       y: player.y + player.h / 2 - 6,
       vx: player.facing * 10, r: 9, color: selectedCat.magicColor, life: 55
     });
-    spawnBurst(player.x + player.w/2, player.y + player.h/2, selectedCat.magicColor, 6);
+    spawnBurst(player.x + player.w/2, player.y + player.h/2, selectedCat.magicColor, 6); SFX.magic();
   }
 
   if (player.magicCd > 8) player.anim = 'magic';
@@ -927,7 +1049,7 @@ function update() {
 
   for (const g of goals) {
     if (!g.collected && player.x + player.w > g.x - 16 && player.x < g.x + 16 && player.y + player.h > g.y - 16 && player.y < g.y + 16) {
-      g.collected = true; player.progress++; spawnBurst(g.x, g.y, '#f6c453', 14); updateHud();
+      g.collected = true; player.progress++; saveData.score += 50; if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score; saveProgress(); SFX.pickup(); spawnBurst(g.x, g.y, '#f6c453', 14); updateHud();
       if (player.progress % 2 === 0 && player.progress < player.target) { triggerTrivia('Portal de Trivia'); return; }
     }
   }
@@ -938,7 +1060,12 @@ function update() {
   }
 
   if (player.progress >= player.target && rectHit(player, portal)) {
-    const isLast = (worldIdx === 9 && subIdx === 2);
+    SFX.win();
+    saveData.score += 300;
+    if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score;
+    const isLast = (worldIdx === WORLDS.length - 1 && subIdx === 2);
+    if (!isLast && subIdx === 2) saveData.unlockedWorld = Math.max(saveData.unlockedWorld, Math.min(WORLDS.length - 1, worldIdx + 1));
+    saveProgress();
     if (isLast) {
       openModal('¡Victoria Temporal!', `¡${selectedCat.name} derrotó a Lord Kronos y salvó a todos los michis!`, 'Volver a empezar', () => { worldIdx = 0; subIdx = 0; startLevel(); });
     } else {
@@ -954,15 +1081,15 @@ function update() {
 }
 
 function hurtEnemy(e, dmg, color) {
-  e.hp -= dmg; spawnBurst(e.x + e.w/2, e.y + e.h/2, color, 10);
+  e.hp -= dmg; SFX.hit(); spawnBurst(e.x + e.w/2, e.y + e.h/2, color, 10);
   if (e.hp <= 0) {
-    e.alive = false; spawnBurst(e.x + e.w/2, e.y + e.h/2, '#f6c453', 20);
+    e.alive = false; saveData.score += e.isBoss ? 500 : 100; if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score; saveProgress(); spawnBurst(e.x + e.w/2, e.y + e.h/2, '#f6c453', 20);
     if (selectedCat.objType === 'enemies' && player.progress < player.target) { player.progress++; updateHud(); }
   }
 }
 
 function damagePlayer(fromFall) {
-  player.hp--; player.invuln = 65; if (!fromFall) player.vy = -6.5;
+  player.hp--; SFX.hurt(); player.invuln = 65; if (!fromFall) player.vy = -6.5;
   spawnBurst(player.x + player.w/2, player.y + player.h/2, '#ff4d6d', 12); updateHud();
   if (player.hp <= 0) {
     openModal('¡Oh no! Hechizo roto', `${selectedCat.name} se quedó sin energía en ${WORLDS[worldIdx].subs[subIdx]}.`, 'Reintentar', () => startLevel());
@@ -1231,6 +1358,16 @@ document.getElementById('btn-cal').onclick = () => {
   sheetCal.showGrid = next;
   updateCalLabels();
 };
+document.getElementById('btn-audio').onclick = () => { sfxMuted = !sfxMuted; localStorage.setItem('michis_muted', sfxMuted ? '1' : '0'); updateAudioBtns(); };
+document.getElementById('btn-audio-menu').onclick = () => { sfxMuted = !sfxMuted; localStorage.setItem('michis_muted', sfxMuted ? '1' : '0'); updateAudioBtns(); };
+document.getElementById('btn-reset-save').onclick = () => {
+  if (confirm('¿Querés reiniciar tu progreso, fragmentos y récord?')) {
+    saveData = { unlockedWorld: 0, bestScore: 0, score: 0, shards: 0, secretUnlocked: false };
+    saveProgress();
+  }
+};
+loadProgress();
+updateAudioBtns();
 </script>
 </body>
 </html>
