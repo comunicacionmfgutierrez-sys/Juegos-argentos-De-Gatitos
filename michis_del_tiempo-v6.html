@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v18 Gatos Más Grandes + Música por Nivel)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v19 Grilla Apagada por Defecto + Zoom 1.35x)</p>
   </div>
 
   <div class="world-bar">
@@ -272,7 +272,7 @@ let sheetCal = {
   shiftX: 0,
   trimX: 0.004,
   shiftY: 0,
-  zoom: 1.28,
+  zoom: 1.35,
   showGrid: false,
   forceCells: false
 };
@@ -754,7 +754,7 @@ function startLevel() {
   const w = WORLDS[worldIdx];
   const rand = seededRand((worldIdx + 1) * 1009 + (subIdx + 1) * 317);
   WORLD_W = (w.mode === 'arena') ? 1600 : (3600 + worldIdx * 160 + subIdx * 320);
-  camX = 0; tick = 0; wallX = -160;
+  camX = 0; tick = 0; wallX = -160; sheetCal.showGrid = false;
   projectiles = []; enemyShots = []; particles = []; hazards = []; platforms = []; meteors = []; snow = [];
 
   if (w.mode === 'ice') {
@@ -1381,7 +1381,7 @@ window.adjCal = function(key, delta) {
   updateCalLabels();
 };
 window.resetCal = function() {
-  sheetCal.shiftX = 0; sheetCal.trimX = 0.004; sheetCal.shiftY = 0; sheetCal.zoom = 1.28;
+  sheetCal.shiftX = 0; sheetCal.trimX = 0.004; sheetCal.shiftY = 0; sheetCal.zoom = 1.35;
   if (spriteReady) bakedRows = bakeSingleFrames(spriteImg);
   updateCalLabels();
 };
@@ -1396,7 +1396,7 @@ document.getElementById('btn-cal').onclick = () => {
   const bar = document.getElementById('cal-bar');
   const next = bar.style.display === 'none';
   bar.style.display = next ? 'flex' : 'none';
-  sheetCal.showGrid = next;
+  if (!next) sheetCal.showGrid = false;
   updateCalLabels();
 };
 document.getElementById('btn-audio').onclick = () => { sfxMuted = !sfxMuted; localStorage.setItem('michis_muted', sfxMuted ? '1' : '0'); updateAudioBtns(); if (!sfxMuted && gameActive) startLevelMusic(); else stopLevelMusic(); };
