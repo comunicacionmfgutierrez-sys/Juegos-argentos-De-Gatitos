@@ -105,3 +105,34 @@
             </p>
             <div class="mt-2 inline-block text-xs font-bold text-pink-300">Jugar ahora →</div>
           </div>
+        </a>
+
+        <a href="./michis_del_tiempo-v6.html" class="game-card cat-card rounded-2xl p-5 flex items-center gap-4 no-underline">
+          <div class="w-16 h-16 rounded-xl bg-purple-500/20 border-2 border-purple-400/70 flex-shrink-0 flex items-center justify-center text-3xl">
+            ⏳
+          </div>
+          <div class="min-w-0">
+            <div class="text-lg font-black text-pink-300 leading-tight">Michis del Tiempo</div>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Magia y viajes en el tiempo con los 8 michis a través de 10 mundos.
+            </p>
+            <div class="mt-2 inline-block text-xs font-bold text-pink-300">Jugar ahora →</div>
+          </div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="w-full max-w-4xl text-center mt-12 pt-6 border-t border-white/10 text-xs text-slate-500">
+    Juegos Argentos // De Gatitos — Subí nuevos juegos y los agregamos al menú.
+  </footer>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
