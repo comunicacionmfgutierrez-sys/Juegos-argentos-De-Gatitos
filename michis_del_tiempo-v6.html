@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Los Michis del Tiempo: Crónicas de la Bruja y la Varita</title>
+<style>
+  :root {
+    --bg: #0f0c1d;
+    --panel: rgba(24, 18, 44, 0.92);
+    --accent: #f6c453;
+    --magic: #9b72ff;
+    --text: #f5f1ff;
+    --muted: #b8aed6;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .screen {
+    position: fixed; inset: 0; display: none; flex-direction: column;
+    align-items: center; justify-content: flex-start; padding: 14px; overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+
+  /* MENU / SELECT */
+  .title-box { text-align: center; margin: 6px 0 12px; }
+  .title-box h1 {
+    margin: 0; font-size: clamp(22px, 5vw, 36px); color: var(--accent);
+    text-shadow: 0 3px 14px rgba(155, 114, 255, 0.65); letter-spacing: 0.5px;
+  }
+  .title-box p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+  .cat-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px; width: 100%; max-width: 920px; margin-bottom: 14px;
+  }
+  .cat-card {
+    background: var(--panel); border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 14px; padding: 10px; cursor: pointer; text-align: center;
+    transition: transform .15s, border-color .15s, box-shadow .15s;
+  }
+  .cat-card:hover, .cat-card.selected {
+    border-color: var(--accent); transform: translateY(-2px);
+    box-shadow: 0 0 18px rgba(246, 196, 83, 0.35);
+  }
+  .cat-card h3 { margin: 4px 0 2px; font-size: 15px; color: var(--accent); }
+  .cat-card .role { font-size: 11px; color: #c7b8ff; margin-bottom: 4px; font-weight: 600; }
+  .cat-card .obj { font-size: 11px; color: #ddd6f3; line-height: 1.25; }
+
+  .world-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    align-items: center; max-width: 920px; margin-bottom: 12px;
+    background: var(--panel); padding: 10px 14px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  select, .btn {
+    background: #281f47; color: var(--text); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #f6c453, #e69d28); color: #1b112e;
+    border: none; padding: 11px 26px; font-size: 16px; border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(246, 196, 83, 0.35);
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .status-pill {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.1); color: var(--muted);
+  }
+
+  /* GAME LAYOUT */
+  #game-screen { padding: 0; overflow: hidden; background: #090714; }
+  .hud {
+    width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 12px; background: rgba(16, 12, 32, 0.95);
+    border-bottom: 1px solid rgba(255,255,255,0.12); font-size: 13px; z-index: 10;
+  }
+  .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hud-badge {
+    background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .hud-badge strong { color: var(--accent); }
+  .canvas-wrap {
+    position: relative; flex: 1; width: 100%; display: flex;
+    align-items: center; justify-content: center; overflow: hidden;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%; object-fit: contain; background: #140f2d;
+  }
+
+  /* CONTROLES TÁCTILES ERGONÓMICOS */
+  .controls {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+    background: rgba(14, 10, 28, 0.98); border-top: 1px solid rgba(255,255,255,0.14);
+    gap: 16px; z-index: 10;
+  }
+  .dpad-zone {
+    display: flex; align-items: center; gap: 0;
+    background: rgba(55, 42, 98, 0.55); border: 2px solid rgba(255,255,255,0.18);
+    border-radius: 999px; padding: 4px; width: 186px; height: 76px;
+    touch-action: none; position: relative;
+  }
+  .dpad-half {
+    flex: 1; height: 100%; border-radius: 999px; border: none; background: transparent;
+    color: rgba(255,255,255,0.85); font-size: 28px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center; pointer-events: none;
+    transition: background .1s, color .1s;
+  }
+  .dpad-half.pressed { background: rgba(155, 114, 255, 0.72); color: #fff; }
+  .dpad-divider { width: 2px; height: 34px; background: rgba(255,255,255,0.16); pointer-events: none; }
+  .actions { display: flex; align-items: center; gap: 16px; touch-action: none; }
+  .action-btn {
+    border-radius: 50%; border: 2px solid rgba(255,255,255,0.28);
+    color: #fff; font-weight: 800; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: 0 5px 14px rgba(0,0,0,0.4);
+    transition: transform .08s, filter .08s;
+  }
+  .action-btn span { font-size: 11px; font-weight: 700; letter-spacing: 0.3px; margin-top: 1px; }
+  .action-btn:active, .action-btn.pressed { transform: scale(0.92); filter: brightness(1.18); }
+  .btn-magic {
+    width: 74px; height: 74px; font-size: 24px;
+    background: linear-gradient(145deg, #f6c453, #d98218); color: #1b112e;
+    border-color: rgba(255,255,255,0.45); margin-top: 8px;
+  }
+  .btn-jump {
+    width: 82px; height: 82px; font-size: 26px;
+    background: linear-gradient(145deg, #9b72ff, #6236c4);
+    border-color: rgba(255,255,255,0.38); margin-bottom: 8px;
+  }
+
+  /* OVERLAY */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(8, 6, 18, 0.78);
+    display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px;
+  }
+  .overlay.active { display: flex; }
+  .modal {
+    background: #1b1434; border: 2px solid var(--accent); border-radius: 16px;
+    padding: 22px; max-width: 420px; width: 100%; text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  .modal h2 { margin: 0 0 8px; color: var(--accent); }
+  .modal p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .modal-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<!-- PANTALLA 1: SELECCIÓN -->
+<div id="menu-screen" class="screen active">
+  <div class="title-box">
+    <h1>Los Michis del Tiempo</h1>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v6)</p>
+  </div>
+
+  <div class="world-bar">
+    <label for="world-select">Mundo inicial:</label>
+    <select id="world-select"></select>
+    <span id="sprite-status" class="status-pill">Cargando michis_sprites.png...</span>
+    <button id="start-btn" class="btn btn-primary">¡Jugar!</button>
+  </div>
+
+  <div id="cat-grid" class="cat-grid"></div>
+</div>
+
+<!-- PANTALLA 2: JUEGO -->
+<div id="game-screen" class="screen">
+  <div class="hud">
+    <div class="hud-group">
+      <div class="hud-badge" id="hud-cat">Michi</div>
+      <div class="hud-badge" id="hud-level">Mundo 1-1</div>
+      <div class="hud-badge" id="hud-obj">Objetivo: 0/3</div>
+      <div class="hud-badge" id="hud-progress">Avance: 0%</div>
+      <div class="hud-badge" id="hud-twist" style="color:#c7b8ff;">Modo</div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-badge" id="hud-hp">❤️❤️❤️</div>
+      <button id="btn-menu" class="btn" style="padding:5px 10px;font-size:12px;">Menú</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="gameCanvas" width="960" height="480"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="dpad-zone" id="dpad-zone" aria-label="Mover izquierda o derecha">
+      <div class="dpad-half" id="dpad-left">◀</div>
+      <div class="dpad-divider"></div>
+      <div class="dpad-half" id="dpad-right">▶</div>
+    </div>
+
+    <div class="actions">
+      <button class="action-btn btn-magic" id="btn-magic" aria-label="Magia">✨<span>MAGIA</span></button>
+      <button class="action-btn btn-jump" id="btn-jump" aria-label="Saltar">▲<span>SALTO</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VICTORIA / DERROTA -->
+<div id="overlay" class="overlay">
+  <div class="modal">
+    <h2 id="modal-title">¡Portal Abierto!</h2>
+    <p id="modal-text"></p>
+    <div class="modal-btns">
+      <button id="modal-next" class="btn btn-primary">Siguiente</button>
+      <button id="modal-menu" class="btn">Elegir otro michi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= CONFIGURACIÓN DEL SPRITE SHEET =================
+const SPRITE_FILE = 'michis_sprites.png';
+const SHEET_COLS = 13;
+const SHEET_ROWS = 8;
+
+const spriteImg = new Image();
+let spriteReady = false;
+spriteImg.onload = () => {
+  spriteReady = true;
+  document.getElementById('sprite-status').textContent = 'Sprites: OK (michis_sprites.png)';
+  document.getElementById('sprite-status').style.color = '#7ef2a6';
+};
+spriteImg.onerror = () => {
+  spriteReady = false;
+  document.getElementById('sprite-status').textContent = 'Sprites: Modo visual de respaldo';
+  document.getElementById('sprite-status').style.color = '#f6c453';
+};
+spriteImg.src = SPRITE_FILE + '?v=' + Date.now();
+
+// ================= LOS 8 MICHIS Y SUS OBJETIVOS ÚNICOS =================
+const CATS = [
+  { id: 'lola', row: 0, name: 'Lola Budín', role: 'Hechicera del Caos', color: '#f4a261', magicColor: '#ff70a6',
+    power: 'Rayo de Confetti', objType: 'curses', objLabel: 'Romper 4 Maldiciones', target: 4 },
+  { id: 'lily', row: 1, name: 'Lily', role: 'Guardiana de las Runas', color: '#8ab17d', magicColor: '#72efdd',
+    power: 'Luz Patronus', objType: 'relics', objLabel: 'Activar 4 Reliquias', target: 4 },
+  { id: 'nebula', row: 2, name: 'Nebula Milagros', role: 'Bruja de las Estrellas', color: '#7b9acc', magicColor: '#c77dff',
+    power: 'Salto Astral', objType: 'moondust', objLabel: 'Juntar 6 Polvos de Luna', target: 6 },
+  { id: 'artemis', row: 3, name: 'Artemis', role: 'Alquimista Elegante', color: '#d9c5b2', magicColor: '#64dfdf',
+    power: 'Poción de Burbujas', objType: 'ingredients', objLabel: 'Recoger 4 Ingredientes', target: 4 },
+  { id: 'gatito', row: 4, name: 'Gatito (Little)', role: 'Aprendiz de Adivinación', color: '#9aa5b1', magicColor: '#80ed99',
+    power: 'Maullido Sónico', objType: 'clocks', objLabel: 'Hallar 3 Relojes Perdidos', target: 3 },
+  { id: 'rolo', row: 5, name: 'Rolo', role: 'Señor del Fuego', color: '#e76f51', magicColor: '#ffb703',
+    power: 'Bola de Fuego Fénix', objType: 'braziers', objLabel: 'Encender 4 Braseros', target: 4 },
+  { id: 'vaco', row: 6, name: 'Vaco', role: 'Caballeroso Duelista', color: '#e0e1dd', magicColor: '#4cc9f0',
+    power: 'Estocada (Refleja)', objType: 'enemies', objLabel: 'Derrotar 5 Guardianes', target: 5 },
+  { id: 'angelito', row: 7, name: 'Angelito', role: 'Viajero Etéreo', color: '#f8f9fa', magicColor: '#ffe066',
+    power: 'Vuelo de Pluma', objType: 'wingedkey', objLabel: 'Recoger 2 Llaves Aladas', target: 2 }
+];
+
+// ================= LOS 10 MUNDOS CON MECÁNICAS RADICALMENTE DISTINTAS =================
+const WORLDS = [
+  { name: 'Armario de las Tías (90s)', sky1: '#1d1135', sky2: '#432864', ground: '#5c4033', plat: '#8d6e63',
+    mode: 'classic', modeLabel: 'Clásico', gravity: 0.55, wind: 0, slippery: false,
+    subs: ['Pasillo de Cuadros', 'Cocina de Tostadas', 'Aspiradora Embrujada'] },
+  { name: 'Expreso 9 y ¾ (1991)', sky1: '#131d33', sky2: '#334a6b', ground: '#3e2723', plat: '#6d4c41',
+    mode: 'runner', modeLabel: 'Te persigue el humo', gravity: 0.55, wind: -0.4, slippery: false,
+    subs: ['Andén de Niebla', 'Vagones en Movimiento', 'Dementor de Humo'] },
+  { name: 'Bosque de Hadas', sky1: '#0d241c', sky2: '#1f4e3d', ground: '#2e4a2b', plat: '#4c7542',
+    mode: 'bounce', modeLabel: 'Setas Trampolín', gravity: 0.50, wind: 0, slippery: false,
+    subs: ['Setas Saltarinas', 'Pantano de Calderos', 'Troll de Piedra'] },
+  { name: 'Biblioteca Prohibida', sky1: '#231510', sky2: '#4f2c20', ground: '#4a2f1d', plat: '#805334',
+    mode: 'dark', modeLabel: 'A oscuras (Linterna)', gravity: 0.55, wind: 0, slippery: false,
+    subs: ['Libros Mordedores', 'Torre del Reloj', 'Guardián de Tinta'] },
+  { name: 'Baile de Invierno (1994)', sky1: '#10253f', sky2: '#2d6187', ground: '#3a5f7d', plat: '#7eb2d6',
+    mode: 'ice', modeLabel: 'Hielo + Nieve', gravity: 0.55, wind: 0.15, slippery: true,
+    subs: ['Jardines de Hielo', 'Candiles Flotantes', 'Caballero de Cristal'] },
+  { name: 'Tienda de Pócimas', sky1: '#2b1038', sky2: '#6b226f', ground: '#4d2b57', plat: '#91469c',
+    mode: 'lowgrav', modeLabel: 'Gravedad Lunar', gravity: 0.28, wind: 0, slippery: false,
+    subs: ['Caramelos Explosivos', 'Sótano Invertido', 'Golem de Dulces'] },
+  { name: 'Laberinto del Giratiempo', sky1: '#132620', sky2: '#2d5749', ground: '#264234', plat: '#487860',
+    mode: 'gaps', modeLabel: 'Pozos sin piso', gravity: 0.55, wind: 0, slippery: false,
+    subs: ['Setos Móviles', 'Fuente de Deseos', 'Esfinge del Tiempo'] },
+  { name: 'Depto. de Misterios (2099)', sky1: '#081226', sky2: '#122f5e', ground: '#1a2f4a', plat: '#2d6ba1',
+    mode: 'blinking', modeLabel: 'Plataformas Fantasma', gravity: 0.52, wind: 0, slippery: false,
+    subs: ['Profecías de Neón', 'Sala Espacio-Tiempo', 'Cronos Mecánico'] },
+  { name: 'El Otro Reino', sky1: '#291242', sky2: '#7b2cbf', ground: '#432069', plat: '#9d4edd',
+    mode: 'rain', modeLabel: 'Lluvia de Meteoritos', gravity: 0.44, wind: 0.2, slippery: false,
+    subs: ['Carretera de Nubes', 'Palacio del Consejo', 'Jueza Suprema'] },
+  { name: 'Fin de los Tiempos', sky1: '#1a0a10', sky2: '#5c1423', ground: '#2e161d', plat: '#78263b',
+    mode: 'arena', modeLabel: 'Duelo en Arena', gravity: 0.56, wind: -0.25, slippery: true,
+    subs: ['Escalera Móvil', 'Techo de Tormenta', 'Duelo vs Lord Kronos'] }
+];
+
+// ================= ESTADO =================
+let selectedCat = CATS[0];
+let worldIdx = 0;
+let subIdx = 0;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+let WORLD_W = 4000;
+
+let keys = { left: false, right: false, jump: false, magic: false };
+let camX = 0, rafId = null, gameActive = false, tick = 0;
+
+let player, platforms = [], hazards = [], enemies = [], goals = [], projectiles = [], enemyShots = [], particles = [], meteors = [], snow = [], portal;
+let wallX = -180; // Muro de humo que te persigue en el Mundo 2
+
+function seededRand(seed) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => (s = s * 16807 % 2147483647) / 2147483647;
+}
+
+// ================= MENÚ =================
+const worldSelect = document.getElementById('world-select');
+WORLDS.forEach((w, i) => {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = `Mundo ${i + 1}: ${w.name} — ${w.modeLabel}`;
+  worldSelect.appendChild(opt);
+});
+
+const catGrid = document.getElementById('cat-grid');
+function renderCatCards() {
+  catGrid.innerHTML = '';
+  CATS.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'cat-card' + (cat.id === selectedCat.id ? ' selected' : '');
+    div.innerHTML = `
+      <div style="width:28px;height:28px;border-radius:50%;background:${cat.color};margin:0 auto 4px;border:2px solid #fff;"></div>
+      <h3>${cat.name}</h3>
+      <div class="role">${cat.role}</div>
+      <div class="obj"><strong>Objetivo:</strong> ${cat.objLabel}<br><span style="opacity:.8">${cat.power}</span></div>
+    `;
+    div.onclick = () => { selectedCat = cat; renderCatCards(); };
+    catGrid.appendChild(div);
+  });
+}
+renderCatCards();
+
+document.getElementById('start-btn').onclick = () => {
+  worldIdx = parseInt(worldSelect.value, 10) || 0;
+  subIdx = 0;
+  showScreen('game-screen');
+  startLevel();
+};
+document.getElementById('btn-menu').onclick = () => { stopGame(); showScreen('menu-screen'); };
+document.getElementById('modal-menu').onclick = () => {
+  document.getElementById('overlay').classList.remove('active');
+  stopGame(); showScreen('menu-screen');
+};
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ================= GENERADOR DE NIVELES DIFERENTES =================
+function startLevel() {
+  const w = WORLDS[worldIdx];
+  const rand = seededRand((worldIdx + 1) * 1009 + (subIdx + 1) * 317);
+  WORLD_W = (w.mode === 'arena') ? 1600 : (3600 + worldIdx * 160 + subIdx * 320);
+  camX = 0; tick = 0; wallX = -160;
+  projectiles = []; enemyShots = []; particles = []; hazards = []; platforms = []; meteors = []; snow = [];
+
+  if (w.mode === 'ice') {
+    for (let i = 0; i < 65; i++) snow.push({ x: rand() * W, y: rand() * H, r: 1.5 + rand() * 2.5, s: 1 + rand() * 2 });
+  }
+
+  player = {
+    x: 80, y: 280, w: 52, h: 52, vx: 0, vy: 0,
+    facing: 1, grounded: false, hp: 3, invuln: 0,
+    magicCd: 0, anim: 'idle', animTime: 0,
+    progress: 0, target: selectedCat.target
+  };
+
+  // --- SUELO ---
+  if (w.mode === 'gaps' || w.mode === 'rain') {
+    platforms.push({ x: 0, y: 420, w: 460, h: 60, kind: 'ground' });
+    let gx = 560;
+    while (gx < WORLD_W - 420) {
+      const gw = 260 + Math.floor(rand() * 200);
+      platforms.push({ x: gx, y: 420, w: gw, h: 60, kind: 'ground' });
+      gx += gw + 100 + Math.floor(rand() * 60);
+    }
+    platforms.push({ x: WORLD_W - 360, y: 420, w: 360, h: 60, kind: 'ground' });
+  } else {
+    platforms.push({ x: 0, y: 420, w: WORLD_W, h: 60, kind: 'ground' });
+  }
+
+  // --- PLATAFORMAS ---
+  if (w.mode === 'arena') {
+    platforms.push({ x: 240, y: 310, w: 220, h: 18, kind: 'normal' });
+    platforms.push({ x: 640, y: 220, w: 260, h: 18, kind: 'bounce' });
+    platforms.push({ x: 1080, y: 310, w: 220, h: 18, kind: 'normal' });
+  } else {
+    let px = 260, step = 0;
+    while (px < WORLD_W - 280) {
+      step++;
+      let pw = 130 + Math.floor(rand() * 90);
+      let py = 240 + (step % 3) * 52;
+      let kind = 'normal', moving = false, moveAxis = 'y', amp = 34, spd = 0.03 + subIdx * 0.008;
+
+      if (w.mode === 'bounce') { kind = (step % 2 === 0) ? 'bounce' : 'normal'; pw = 115; }
+      else if (w.mode === 'ice') { kind = 'ice'; pw = 200; }
+      else if (w.mode === 'blinking') { kind = (step % 2 === 0) ? 'blink' : 'normal'; }
+      else if (w.mode === 'lowgrav') { py = 150 + Math.floor(rand() * 190); moving = true; }
+      else if (w.mode === 'runner') { py = 310 - (step % 2) * 75; pw = 220; }
+      else if (step % 3 === 0) { moving = true; moveAxis = (step % 6 === 0) ? 'x' : 'y'; }
+
+      platforms.push({
+        x: px, y: py, w: pw, h: 18, kind, moving, moveAxis,
+        baseX: px, baseY: py, amp, spd, blinkOffset: Math.floor(rand() * 180), visible: true
+      });
+      px += 220 + Math.floor(rand() * 95);
+    }
+  }
+
+  // --- TRAMPAS ---
+  for (let hx = 480; hx < WORLD_W - 340; hx += 420) {
+    const onGround = platforms.some(p => p.kind === 'ground' && hx >= p.x + 20 && hx + 70 <= p.x + p.w - 20);
+    if (!onGround) continue;
+    hazards.push({
+      x: hx, y: 406, w: 68, h: 14,
+      type: (worldIdx % 3 === 0) ? 'spikes' : (worldIdx % 3 === 1 ? 'potion' : 'fire')
+    });
+  }
+
+  // --- ENEMIGOS ---
+  enemies = [];
+  const count = (w.mode === 'arena') ? 5 : (7 + subIdx * 2 + Math.floor(worldIdx * 0.7));
+  const pool = ['walker', 'flyer', 'shooter', 'jumper'];
+  for (let i = 0; i < count; i++) {
+    const ex = 400 + i * Math.floor((WORLD_W - 700) / Math.max(1, count));
+    const isBoss = (subIdx === 2 && i === count - 1) || (w.mode === 'arena' && i === count - 1);
+    const type = isBoss ? 'boss' : pool[(i + worldIdx) % pool.length];
+    const maxHp = isBoss ? (8 + worldIdx) : (type === 'shooter' ? 3 : 2);
+    enemies.push({
+      type, x: ex,
+      y: type === 'flyer' ? 170 + (i % 2) * 55 : (isBoss ? 320 : 372),
+      baseY: type === 'flyer' ? 170 + (i % 2) * 55 : 372,
+      w: isBoss ? 86 : (type === 'flyer' ? 42 : 44),
+      h: isBoss ? 96 : (type === 'flyer' ? 34 : 48),
+      vx: (isBoss ? 2.6 : 1.7) + worldIdx * 0.08,
+      vy: 0,
+      minX: Math.max(220, ex - 160),
+      maxX: Math.min(WORLD_W - 150, ex + 160),
+      hp: maxHp, maxHp,
+      shootCd: 70 + (i % 3) * 25,
+      jumpCd: 50 + (i % 3) * 20,
+      alive: true, isBoss
+    });
+  }
+
+  // --- OBJETIVOS ---
+  goals = [];
+  if (selectedCat.objType === 'enemies') {
+    player.target = Math.min(selectedCat.target, enemies.length);
+  } else {
+    for (let i = 0; i < selectedCat.target; i++) {
+      const gx = 380 + i * Math.floor((WORLD_W - 650) / Math.max(1, selectedCat.target));
+      const gy = (selectedCat.objType === 'moondust' || selectedCat.objType === 'wingedkey') ? 165 : (i % 2 === 0 ? 260 : 355);
+      goals.push({ x: gx, y: gy, w: 30, h: 30, collected: false });
+    }
+  }
+
+  portal = { x: WORLD_W - 130, y: 310, w: 66, h: 110 };
+
+  updateHud();
+  gameActive = true;
+  if (rafId) cancelAnimationFrame(rafId);
+  loop();
+}
+
+function stopGame() {
+  gameActive = false;
+  if (rafId) cancelAnimationFrame(rafId);
+}
+
+function updateHud() {
+  const w = WORLDS[worldIdx];
+  document.getElementById('hud-cat').innerHTML = `<strong>${selectedCat.name}</strong>`;
+  document.getElementById('hud-level').innerHTML = `M${worldIdx + 1}-${subIdx + 1}: <strong>${w.subs[subIdx]}</strong>`;
+  const done = player.progress >= player.target;
+  document.getElementById('hud-obj').innerHTML = done
+    ? `<strong style="color:#7ef2a6">¡Ve al Portal! (${player.progress}/${player.target})</strong>`
+    : `${selectedCat.objLabel}: <strong>${player.progress}/${player.target}</strong>`;
+  const pct = Math.min(100, Math.round((player.x / (WORLD_W - 140)) * 100));
+  document.getElementById('hud-progress').innerHTML = `Avance: <strong>${pct}%</strong>`;
+  document.getElementById('hud-twist').textContent = w.modeLabel;
+  document.getElementById('hud-hp').textContent = '❤️'.repeat(Math.max(0, player.hp)) || '💔';
+}
+
+// ================= BUCLE =================
+function loop() {
+  if (!gameActive) return;
+  tick++;
+  update();
+  draw();
+  rafId = requestAnimationFrame(loop);
+}
+
+function update() {
+  const w = WORLDS[worldIdx];
+
+  // Muro de humo perseguidor (Mundo 2)
+  if (w.mode === 'runner') {
+    wallX += 2.1 + subIdx * 0.35;
+    if (player.x < wallX + 120 && player.invuln === 0) {
+      damagePlayer(false);
+      player.vx = 7;
+    }
+  }
+
+  // Lluvia de meteoritos (Mundo 9)
+  if (w.mode === 'rain' && tick % 48 === 0) {
+    meteors.push({ x: camX + Math.random() * W, y: -20, vy: 5.5 + Math.random() * 2, vx: -1.2, r: 11 });
+  }
+  for (let i = meteors.length - 1; i >= 0; i--) {
+    const m = meteors[i];
+    m.x += m.vx; m.y += m.vy;
+    if (player.invuln === 0 && Math.hypot(m.x - (player.x + player.w/2), m.y - (player.y + player.h/2)) < m.r + 22) {
+      damagePlayer(false); meteors.splice(i, 1); continue;
+    }
+    if (m.y > H + 30) meteors.splice(i, 1);
+  }
+
+  // Nieve (Mundo 5)
+  if (w.mode === 'ice') {
+    for (const s of snow) {
+      s.y += s.s; s.x += 0.4;
+      if (s.y > H) { s.y = -5; s.x = Math.random() * W; }
+      if (s.x > W) s.x = 0;
+    }
+  }
+
+  // Plataformas
+  for (const p of platforms) {
+    if (p.moving) {
+      if (p.moveAxis === 'x') p.x = p.baseX + Math.sin(tick * p.spd + p.baseY) * p.amp;
+      else p.y = p.baseY + Math.sin(tick * p.spd + p.baseX) * p.amp;
+    }
+    p.visible = (p.kind === 'blink') ? (((tick + p.blinkOffset) % 180) < 115) : true;
+  }
+
+  // Movimiento
+  const baseSpeed = selectedCat.id === 'nebula' ? 5.3 : 4.7;
+  const friction = w.slippery ? 0.94 : 0.72;
+  if (keys.left) { player.vx = -baseSpeed; player.facing = -1; }
+  else if (keys.right) { player.vx = baseSpeed; player.facing = 1; }
+  else {
+    player.vx *= friction;
+    if (Math.abs(player.vx) < 0.08) player.vx = 0;
+  }
+  player.vx += w.wind * 0.14;
+
+  if (keys.jump && player.grounded) {
+    player.vy = selectedCat.id === 'angelito' ? -12.8 : -11.9;
+    player.grounded = false;
+    spawnBurst(player.x + player.w/2, player.y + player.h, selectedCat.magicColor, 5);
+  }
+
+  let grav = w.gravity;
+  if (selectedCat.id === 'angelito' && keys.jump && player.vy > 0) grav = Math.min(grav, 0.16);
+  player.vy += grav;
+  if (player.vy > 13) player.vy = 13;
+
+  player.x += player.vx;
+  if (player.x < 10) player.x = 10;
+  if (player.x + player.w > WORLD_W - 10) player.x = WORLD_W - 10 - player.w;
+
+  player.y += player.vy;
+  player.grounded = false;
+  for (const p of platforms) {
+    if (!p.visible) continue;
+    if (player.vy >= 0 &&
+        player.x + player.w - 8 > p.x && player.x + 8 < p.x + p.w &&
+        player.y + player.h >= p.y && player.y + player.h <= p.y + p.h + 18) {
+      player.y = p.y - player.h;
+      if (p.kind === 'bounce') {
+        player.vy = -15.8; player.grounded = false;
+        spawnBurst(player.x + player.w/2, player.y + player.h, '#80ed99', 10);
+      } else {
+        player.vy = 0; player.grounded = true;
+      }
+    }
+  }
+
+  if (player.y > H + 60) {
+    damagePlayer(true);
+    if (gameActive) { player.x = Math.max(80, player.x - 180); player.y = 200; player.vy = 0; }
+  }
+
+  if (player.invuln === 0) {
+    for (const h of hazards) if (rectHit(player, h)) { damagePlayer(false); break; }
+  }
+
+  if (player.magicCd > 0) player.magicCd--;
+  if (keys.magic && player.magicCd === 0) {
+    player.magicCd = 18;
+    projectiles.push({
+      x: player.x + (player.facing === 1 ? player.w : 0),
+      y: player.y + player.h / 2 - 6,
+      vx: player.facing * 10, r: 9, color: selectedCat.magicColor, life: 55
+    });
+    spawnBurst(player.x + player.w/2, player.y + player.h/2, selectedCat.magicColor, 6);
+  }
+
+  if (player.magicCd > 8) player.anim = 'magic';
+  else if (!player.grounded) player.anim = 'jump';
+  else if (Math.abs(player.vx) > 0.5) player.anim = 'walk';
+  else player.anim = 'idle';
+  player.animTime++;
+
+  if (player.invuln > 0) player.invuln--;
+
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.x += pr.vx; pr.life--;
+    let hit = false;
+
+    for (let j = enemyShots.length - 1; j >= 0; j--) {
+      const s = enemyShots[j];
+      if (Math.hypot(pr.x - s.x, pr.y - s.y) < pr.r + s.r + 6) {
+        if (selectedCat.id === 'vaco') {
+          projectiles.push({ x: s.x, y: s.y, vx: -s.vx * 1.4, r: 10, color: '#4cc9f0', life: 65 });
+          spawnBurst(s.x, s.y, '#4cc9f0', 12);
+        } else spawnBurst(s.x, s.y, '#fff', 8);
+        enemyShots.splice(j, 1); hit = true; break;
+      }
+    }
+    if (!hit) {
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        if (pr.x + pr.r > e.x && pr.x - pr.r < e.x + e.w && pr.y + pr.r > e.y && pr.y - pr.r < e.y + e.h) {
+          hurtEnemy(e, 1, pr.color); hit = true; break;
+        }
+      }
+    }
+    if (!hit) {
+      for (const g of goals) {
+        if (!g.collected && Math.hypot(pr.x - g.x, pr.y - g.y) < 28) {
+          g.collected = true; player.progress++; spawnBurst(g.x, g.y, '#7ef2a6', 14); updateHud(); hit = true; break;
+        }
+      }
+    }
+    if (hit || pr.life <= 0) projectiles.splice(i, 1);
+  }
+
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    if (e.type === 'walker' || e.type === 'boss') {
+      e.x += e.vx; if (e.x < e.minX || e.x + e.w > e.maxX) e.vx *= -1;
+    } else if (e.type === 'flyer') {
+      e.x += e.vx; e.y = e.baseY + Math.sin(tick * 0.06 + e.x * 0.02) * 42;
+      if (e.x < e.minX || e.x + e.w > e.maxX) e.vx *= -1;
+    } else if (e.type === 'jumper') {
+      e.x += e.vx * 0.7; if (e.x < e.minX || e.x + e.w > e.maxX) e.vx *= -1;
+      e.jumpCd--; if (e.jumpCd <= 0 && e.y >= 370) { e.vy = -10.5; e.jumpCd = 65; }
+      e.vy += 0.5; e.y += e.vy; if (e.y > 372) { e.y = 372; e.vy = 0; }
+    }
+    if ((e.type === 'shooter' || e.type === 'boss') && Math.abs(player.x - e.x) < 580) {
+      e.shootCd--;
+      if (e.shootCd <= 0) {
+        e.shootCd = e.isBoss ? 72 : 115;
+        const dir = player.x < e.x ? -1 : 1;
+        enemyShots.push({ x: e.x + e.w/2, y: e.y + e.h/2 - 4, vx: dir * (e.isBoss ? 6.2 : 5.0), r: e.isBoss ? 10 : 7, life: 110 });
+      }
+    }
+    if (rectHit(player, e)) {
+      const isStomp = player.vy > 0 && (player.y + player.h - player.vy <= e.y + 18);
+      if (isStomp) { player.vy = -10.2; hurtEnemy(e, e.isBoss ? 1 : 2, '#ffe066'); }
+      else if (player.invuln === 0) damagePlayer(false);
+    }
+  }
+
+  for (let i = enemyShots.length - 1; i >= 0; i--) {
+    const s = enemyShots[i];
+    s.x += s.vx; s.life--;
+    if (player.invuln === 0 && s.x + s.r > player.x && s.x - s.r < player.x + player.w && s.y + s.r > player.y && s.y - s.r < player.y + player.h) {
+      damagePlayer(false); enemyShots.splice(i, 1); continue;
+    }
+    if (s.life <= 0) enemyShots.splice(i, 1);
+  }
+
+  for (const g of goals) {
+    if (!g.collected && player.x + player.w > g.x - 16 && player.x < g.x + 16 && player.y + player.h > g.y - 16 && player.y < g.y + 16) {
+      g.collected = true; player.progress++; spawnBurst(g.x, g.y, '#f6c453', 14); updateHud();
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  if (player.progress >= player.target && rectHit(player, portal)) {
+    const isLast = (worldIdx === 9 && subIdx === 2);
+    if (isLast) {
+      openModal('¡Victoria Temporal!', `¡${selectedCat.name} derrotó a Lord Kronos y salvó a todos los michis!`, 'Volver a empezar', () => { worldIdx = 0; subIdx = 0; startLevel(); });
+    } else {
+      openModal('¡Portal Abierto!', `Superaste ${WORLDS[worldIdx].subs[subIdx]} con ${selectedCat.name}.`, 'Siguiente Nivel', () => {
+        subIdx++; if (subIdx > 2) { subIdx = 0; worldIdx++; } startLevel();
+      });
+    }
+    return;
+  }
+
+  camX = Math.max(0, Math.min(WORLD_W - W, player.x - W * 0.35));
+  if (tick % 10 === 0) updateHud();
+}
+
+function hurtEnemy(e, dmg, color) {
+  e.hp -= dmg; spawnBurst(e.x + e.w/2, e.y + e.h/2, color, 10);
+  if (e.hp <= 0) {
+    e.alive = false; spawnBurst(e.x + e.w/2, e.y + e.h/2, '#f6c453', 20);
+    if (selectedCat.objType === 'enemies' && player.progress < player.target) { player.progress++; updateHud(); }
+  }
+}
+
+function damagePlayer(fromFall) {
+  player.hp--; player.invuln = 65; if (!fromFall) player.vy = -6.5;
+  spawnBurst(player.x + player.w/2, player.y + player.h/2, '#ff4d6d', 12); updateHud();
+  if (player.hp <= 0) {
+    openModal('¡Oh no! Hechizo roto', `${selectedCat.name} se quedó sin energía en ${WORLDS[worldIdx].subs[subIdx]}.`, 'Reintentar', () => startLevel());
+  }
+}
+
+function rectHit(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function spawnBurst(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2, spd = 1 + Math.random() * 3.5;
+    particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, color, life: 22 + Math.random()*14 });
+  }
+}
+
+function openModal(title, text, btnText, onNext) {
+  gameActive = false;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-text').textContent = text;
+  const nextBtn = document.getElementById('modal-next');
+  nextBtn.textContent = btnText;
+  nextBtn.onclick = () => { document.getElementById('overlay').classList.remove('active'); onNext(); };
+  document.getElementById('overlay').classList.add('active');
+}
+
+// ================= DIBUJO =================
+function draw() {
+  const w = WORLDS[worldIdx];
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, w.sky1); grad.addColorStop(1, w.sky2);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  ctx.save(); ctx.translate(-camX, 0);
+
+  // Muro de humo perseguidor (Mundo 2)
+  if (w.mode === 'runner') {
+    const g = ctx.createLinearGradient(wallX, 0, wallX + 140, 0);
+    g.addColorStop(0, 'rgba(10, 5, 25, 0.95)');
+    g.addColorStop(1, 'rgba(10, 5, 25, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(wallX - 60, 0, 200, H);
+  }
+
+  // Plataformas
+  platforms.forEach(p => {
+    if (!p.visible) {
+      ctx.strokeStyle = 'rgba(114, 239, 221, 0.25)'; ctx.strokeRect(p.x, p.y, p.w, p.h); return;
+    }
+    ctx.fillStyle = p.kind === 'ground' ? w.ground : p.kind === 'bounce' ? '#52b788' : p.kind === 'ice' ? '#90e0ef' : p.kind === 'blink' ? '#48bfe3' : p.moving ? '#a663cc' : w.plat;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(p.x, p.y, p.w, 4);
+  });
+
+  // Trampas
+  hazards.forEach(h => {
+    if (h.type === 'spikes') {
+      ctx.fillStyle = '#e63946';
+      for (let sx = h.x; sx < h.x + h.w; sx += 14) {
+        ctx.beginPath(); ctx.moveTo(sx, h.y + h.h); ctx.lineTo(sx + 7, h.y); ctx.lineTo(sx + 14, h.y + h.h); ctx.closePath(); ctx.fill();
+      }
+    } else if (h.type === 'fire') {
+      ctx.fillStyle = '#ff6d00'; ctx.fillRect(h.x, h.y + 2, h.w, h.h - 2);
+    } else {
+      ctx.fillStyle = '#70e000'; ctx.fillRect(h.x, h.y + 4, h.w, h.h - 4);
+    }
+  });
+
+  // Objetivos
+  goals.forEach(g => {
+    if (g.collected) return;
+    const bob = Math.sin(tick * 0.08 + g.x) * 5;
+    ctx.save(); ctx.translate(g.x, g.y + bob);
+    ctx.fillStyle = selectedCat.magicColor; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  // Portal
+  const ready = player.progress >= player.target;
+  ctx.save(); ctx.translate(portal.x + portal.w/2, portal.y + portal.h/2);
+  ctx.strokeStyle = ready ? '#f6c453' : 'rgba(255,255,255,0.28)'; ctx.lineWidth = ready ? 6 : 3;
+  ctx.beginPath(); ctx.ellipse(0, 0, 28, 48, 0, 0, Math.PI * 2); ctx.stroke();
+  if (ready) { ctx.fillStyle = 'rgba(155, 114, 255, 0.55)'; ctx.fill(); }
+  ctx.restore();
+
+  // Enemigos
+  enemies.forEach(e => {
+    if (!e.alive) return;
+    ctx.fillStyle = e.type === 'boss' ? '#6a040f' : e.type === 'flyer' ? '#7209b7' : e.type === 'shooter' ? '#1b4332' : e.type === 'jumper' ? '#ca6702' : '#5a189a';
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+    ctx.fillStyle = '#ffba08';
+    ctx.fillRect(e.x + 8, e.y + 12, 8, 8); ctx.fillRect(e.x + e.w - 16, e.y + 12, 8, 8);
+    if (e.isBoss) {
+      const bw = 90, bh = 10, bx = e.x + e.w/2 - bw/2, by = e.y - 20;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = '#ff4d6d'; ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (e.hp / e.maxHp)), bh - 2);
+    }
+  });
+
+  // Meteoritos (Mundo 9)
+  meteors.forEach(m => {
+    ctx.fillStyle = '#ff9f1c'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+  });
+
+  enemyShots.forEach(s => { ctx.fillStyle = '#ff006e'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); });
+
+  // Jugador
+  if (player.invuln % 8 < 5) {
+    ctx.save(); ctx.translate(player.x + player.w/2, player.y + player.h/2); ctx.scale(player.facing, 1);
+    if (spriteReady) {
+      const fw = spriteImg.width / SHEET_COLS, fh = spriteImg.height / SHEET_ROWS;
+      let col = player.anim === 'idle' ? Math.floor(player.animTime / 14) % 4 : player.anim === 'walk' ? 4 + (Math.floor(player.animTime / 8) % 3) : player.anim === 'jump' ? 7 + (Math.floor(player.animTime / 10) % 2) : 9 + (Math.floor(player.animTime / 6) % 4);
+      ctx.drawImage(spriteImg, col * fw, selectedCat.row * fh, fw, fh, -player.w/2 - 6, -player.h/2 - 6, player.w + 12, player.h + 12);
+    } else {
+      ctx.fillStyle = selectedCat.color; ctx.fillRect(-20, -20, 40, 40);
+    }
+    ctx.restore();
+  }
+
+  projectiles.forEach(pr => { ctx.fillStyle = pr.color; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill(); });
+  particles.forEach(pt => { ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life / 30); ctx.fillRect(pt.x, pt.y, 4, 4); ctx.globalAlpha = 1; });
+  ctx.restore();
+
+  // Efecto Nieve (Mundo 5)
+  if (w.mode === 'ice') {
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (const s of snow) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  // Efecto Linterna en la oscuridad (Mundo 4: Biblioteca Prohibida)
+  if (w.mode === 'dark') {
+    const px = player.x + player.w/2 - camX;
+    const py = player.y + player.h/2;
+    const dg = ctx.createRadialGradient(px, py, 60, px, py, 240);
+    dg.addColorStop(0, 'rgba(0,0,0,0)');
+    dg.addColorStop(1, 'rgba(8,5,18,0.88)');
+    ctx.fillStyle = dg;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+// ================= CONTROLES =================
+window.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') { keys.jump = true; e.preventDefault(); }
+  if (e.code === 'KeyX' || e.code === 'KeyZ' || e.code === 'Enter') keys.magic = true;
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.jump = false;
+  if (e.code === 'KeyX' || e.code === 'KeyZ' || e.code === 'Enter') keys.magic = false;
+});
+
+const dpadZone = document.getElementById('dpad-zone');
+const dpadLeft = document.getElementById('dpad-left');
+const dpadRight = document.getElementById('dpad-right');
+let activeDpadPointer = null;
+
+function updateDpadFromEvent(e) {
+  const rect = dpadZone.getBoundingClientRect();
+  const relX = (e.clientX - rect.left) / rect.width;
+  if (relX < 0.45) {
+    keys.left = true; keys.right = false; dpadLeft.classList.add('pressed'); dpadRight.classList.remove('pressed');
+  } else if (relX > 0.55) {
+    keys.left = false; keys.right = true; dpadLeft.classList.remove('pressed'); dpadRight.classList.add('pressed');
+  } else {
+    keys.left = false; keys.right = false; dpadLeft.classList.remove('pressed'); dpadRight.classList.remove('pressed');
+  }
+}
+dpadZone.addEventListener('pointerdown', e => { e.preventDefault(); activeDpadPointer = e.pointerId; dpadZone.setPointerCapture(e.pointerId); updateDpadFromEvent(e); });
+dpadZone.addEventListener('pointermove', e => { if (e.pointerId === activeDpadPointer) { e.preventDefault(); updateDpadFromEvent(e); } });
+function releaseDpad(e) {
+  if (e.pointerId === activeDpadPointer) { activeDpadPointer = null; keys.left = false; keys.right = false; dpadLeft.classList.remove('pressed'); dpadRight.classList.remove('pressed'); }
+}
+dpadZone.addEventListener('pointerup', releaseDpad);
+dpadZone.addEventListener('pointercancel', releaseDpad);
+
+function bindAction(id, key) {
+  const el = document.getElementById(id);
+  const start = e => { e.preventDefault(); keys[key] = true; el.classList.add('pressed'); };
+  const end = e => { e.preventDefault(); keys[key] = false; el.classList.remove('pressed'); };
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointerleave', end);
+  el.addEventListener('pointercancel', end);
+}
+bindAction('btn-jump', 'jump');
+bindAction('btn-magic', 'magic');
+</script>
+</body>
+</html>
