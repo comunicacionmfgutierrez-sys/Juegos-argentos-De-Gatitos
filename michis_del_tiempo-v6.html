@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v35 Fix Jefe del Humo + Arena Limpia)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v36 Jefe Final Visible y Activo + Arena Limpia)</p>
   </div>
 
   <div class="world-bar">
@@ -909,9 +909,9 @@ function startLevel() {
   if (isBossAct) {
     const bossHp = 10 + worldIdx * 2;
     enemies.push({
-      type: 'boss', x: WORLD_W - 360, y: 318, baseY: 318,
-      w: 96, h: 102, vx: 2.8 + worldIdx * 0.12, vy: 0,
-      minX: 320, maxX: WORLD_W - 180, hp: bossHp, maxHp: bossHp,
+      type: 'boss', x: 740, y: 318, baseY: 318,
+      w: 96, h: 102, vx: 2.6 + worldIdx * 0.10, vy: 0,
+      minX: 360, maxX: WORLD_W - 220, hp: bossHp, maxHp: bossHp,
       shootCd: 62, jumpCd: 55, alive: true, isBoss: true
     });
     player.target = 1;
@@ -1305,7 +1305,13 @@ function hurtEnemy(e, dmg, color) {
   e.hp -= dmg; SFX.hit(); spawnBurst(e.x + e.w/2, e.y + e.h/2, color, 10);
   if (e.hp <= 0) {
     e.alive = false; saveData.score += e.isBoss ? 500 : 100; if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score; saveProgress(); spawnBurst(e.x + e.w/2, e.y + e.h/2, '#f6c453', 20);
-    if (selectedCat.objType === 'enemies' && player.progress < player.target) { player.progress++; updateHud(); }
+    if (e.isBoss) {
+      player.progress = player.target;
+      portal.x = Math.min(WORLD_W - 140, Math.max(420, e.x));
+      updateHud();
+    } else if (selectedCat.objType === 'enemies' && player.progress < player.target) {
+      player.progress++; updateHud();
+    }
   }
 }
 
