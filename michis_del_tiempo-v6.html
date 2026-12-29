@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v30 Fondo 11 -> fondo_m11_80.jpg)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v31 Actos/Jefes Aparte + Pantalla Apertura + Felicitaciones por Mundo + Final Épico)</p>
   </div>
 
   <div class="world-bar">
@@ -223,10 +223,11 @@
     <button class="btn" style="padding:3px 7px;" onclick="resetCal()">Reset</button>
   </div>
   <div class="canvas-wrap">
-    <div id="time-jump-banner" style="display:none;position:absolute;inset:0;background:radial-gradient(circle,rgba(155,114,255,0.45),rgba(10,6,24,0.92));z-index:20;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;pointer-events:none;">
-      <div style="font-size:13px;letter-spacing:2px;color:#72efdd;text-transform:uppercase;margin-bottom:6px;">⏳ Salto Temporal</div>
+    <div id="time-jump-banner" style="display:none;position:absolute;inset:0;background:radial-gradient(circle,rgba(155,114,255,0.52),rgba(10,6,24,0.95));z-index:20;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;pointer-events:none;">
+      <div id="tj-tag" style="font-size:13px;letter-spacing:2px;color:#72efdd;text-transform:uppercase;margin-bottom:6px;">⏳ ACTO / SALTO TEMPORAL</div>
       <div id="tj-era" style="font-size:28px;font-weight:800;color:#f6c453;text-shadow:0 0 18px rgba(246,196,83,0.7);"></div>
-      <div id="tj-sub" style="font-size:14px;color:#f5f1ff;margin-top:6px;"></div>
+      <div id="tj-sub" style="font-size:15px;color:#f5f1ff;margin-top:6px;font-weight:600;"></div>
+      <div id="tj-obj" style="margin-top:10px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.12);color:#ffe066;font-size:13px;font-weight:700;"></div>
     </div>
     <canvas id="gameCanvas" width="960" height="480"></canvas>
   </div>
@@ -252,6 +253,33 @@
     <h2 id="trivia-q" style="font-size:18px;line-height:1.35;"></h2>
     <div id="trivia-opts" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
     <p id="trivia-feedback" style="margin:0;min-height:20px;font-weight:700;"></p>
+  </div>
+</div>
+
+
+<!-- MODAL DE FELICITACIONES POR MUNDO -->
+<div id="world-congrats-overlay" class="overlay" style="z-index:36;">
+  <div class="modal" style="max-width:450px;border-color:#72efdd;">
+    <div style="font-size:12px;color:#72efdd;font-weight:700;letter-spacing:1.5px;margin-bottom:4px;">✨ MUNDO COMPLETADO</div>
+    <h2 id="wc-title" style="font-size:24px;">¡Felicitaciones!</h2>
+    <p id="wc-text" style="color:#f5f1ff;"></p>
+    <div class="modal-btns">
+      <button id="wc-next" class="btn btn-primary">Ir al Siguiente Mundo</button>
+      <button id="wc-menu" class="btn">Menú</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA FINAL ÉPICA -->
+<div id="finale-overlay" class="overlay" style="z-index:38;background:radial-gradient(circle,rgba(65,25,115,0.92),rgba(8,5,18,0.97));">
+  <div class="modal" style="max-width:500px;border-color:#ffe066;box-shadow:0 0 45px rgba(246,196,83,0.45);">
+    <div style="font-size:13px;color:#ffe066;font-weight:800;letter-spacing:2px;margin-bottom:6px;">🏆 CRÓNICAS COMPLETADAS</div>
+    <h2 style="font-size:28px;color:#f6c453;margin-bottom:10px;">¡Los Michis Salvaron el Tiempo!</h2>
+    <p id="finale-stats" style="color:#f5f1ff;font-size:15px;line-height:1.55;"></p>
+    <div class="modal-btns">
+      <button id="finale-restart" class="btn btn-primary">Jugar de Nuevo (M1)</button>
+      <button id="finale-menu" class="btn">Volver al Menú</button>
+    </div>
   </div>
 </div>
 
@@ -806,7 +834,8 @@ function showScreen(id) {
 function startLevel() {
   const w = WORLDS[worldIdx];
   const rand = seededRand((worldIdx + 1) * 1009 + (subIdx + 1) * 317);
-  WORLD_W = (w.mode === 'arena') ? 1600 : (3600 + worldIdx * 160 + subIdx * 320);
+  const isBossAct = (subIdx === 3);
+  WORLD_W = (w.mode === 'arena' || isBossAct) ? 1400 : (3600 + worldIdx * 160 + subIdx * 320);
   camX = 0; tick = 0; wallX = -160; sheetCal.showGrid = false; powerup = { type: null, timer: 0 };
   projectiles = []; enemyShots = []; particles = []; hazards = []; platforms = []; meteors = []; snow = [];
 
@@ -875,33 +904,43 @@ function startLevel() {
 
   // --- ENEMIGOS ---
   enemies = [];
-  const count = (w.mode === 'arena') ? 5 : (7 + subIdx * 2 + Math.floor(worldIdx * 0.7));
-  const pool = ['walker', 'flyer', 'shooter', 'jumper'];
-  for (let i = 0; i < count; i++) {
-    const ex = 400 + i * Math.floor((WORLD_W - 700) / Math.max(1, count));
-    const isBoss = (subIdx === 2 && i === count - 1) || (w.mode === 'arena' && i === count - 1);
-    const type = isBoss ? 'boss' : pool[(i + worldIdx) % pool.length];
-    const maxHp = isBoss ? (8 + worldIdx) : (type === 'shooter' ? 3 : 2);
+  if (isBossAct) {
+    const bossHp = 10 + worldIdx * 2;
     enemies.push({
-      type, x: ex,
-      y: type === 'flyer' ? 170 + (i % 2) * 55 : (isBoss ? 320 : 372),
-      baseY: type === 'flyer' ? 170 + (i % 2) * 55 : 372,
-      w: isBoss ? 86 : (type === 'flyer' ? 42 : 44),
-      h: isBoss ? 96 : (type === 'flyer' ? 34 : 48),
-      vx: (isBoss ? 2.6 : 1.7) + worldIdx * 0.08,
-      vy: 0,
-      minX: Math.max(220, ex - 160),
-      maxX: Math.min(WORLD_W - 150, ex + 160),
-      hp: maxHp, maxHp,
-      shootCd: 70 + (i % 3) * 25,
-      jumpCd: 50 + (i % 3) * 20,
-      alive: true, isBoss
+      type: 'boss', x: WORLD_W - 360, y: 318, baseY: 318,
+      w: 96, h: 102, vx: 2.8 + worldIdx * 0.12, vy: 0,
+      minX: 320, maxX: WORLD_W - 180, hp: bossHp, maxHp: bossHp,
+      shootCd: 62, jumpCd: 55, alive: true, isBoss: true
     });
+    player.target = 1;
+    player.bossAct = true;
+  } else {
+    player.bossAct = false;
+    const count = (w.mode === 'arena') ? 5 : (7 + subIdx * 2 + Math.floor(worldIdx * 0.7));
+    const pool = ['walker', 'flyer', 'shooter', 'jumper'];
+    for (let i = 0; i < count; i++) {
+      const ex = 400 + i * Math.floor((WORLD_W - 700) / Math.max(1, count));
+      const type = pool[(i + worldIdx) % pool.length];
+      const maxHp = type === 'shooter' ? 3 : 2;
+      enemies.push({
+        type, x: ex,
+        y: type === 'flyer' ? 170 + (i % 2) * 55 : 372,
+        baseY: type === 'flyer' ? 170 + (i % 2) * 55 : 372,
+        w: type === 'flyer' ? 42 : 44,
+        h: type === 'flyer' ? 34 : 48,
+        vx: 1.7 + worldIdx * 0.08, vy: 0,
+        minX: Math.max(220, ex - 160), maxX: Math.min(WORLD_W - 150, ex + 160),
+        hp: maxHp, maxHp, shootCd: 70 + (i % 3) * 25, jumpCd: 50 + (i % 3) * 20,
+        alive: true, isBoss: false
+      });
+    }
   }
 
   // --- OBJETIVOS ---
   goals = [];
-  if (selectedCat.objType === 'enemies') {
+  if (isBossAct) {
+    // Sin reliquias en la arena del jefe: el objetivo es derrotar al monstruo final
+  } else if (selectedCat.objType === 'enemies') {
     player.target = Math.min(selectedCat.target, enemies.length);
   } else {
     for (let i = 0; i < selectedCat.target; i++) {
@@ -915,11 +954,14 @@ function startLevel() {
 
   updateHud();
   const banner = document.getElementById('time-jump-banner');
+  const actLabel = isBossAct ? `JEFE FINAL · ${w.name}` : `Mundo ${worldIdx + 1}-${subIdx + 1}: ${w.subs[subIdx]}`;
+  document.getElementById('tj-tag').textContent = isBossAct ? '⚔️ ARENA DE JEFE' : '⏳ APERTURA DE NIVEL';
   document.getElementById('tj-era').textContent = w.era;
-  document.getElementById('tj-sub').textContent = `Mundo ${worldIdx + 1}-${subIdx + 1}: ${w.subs[subIdx]} · ${w.modeLabel}`;
+  document.getElementById('tj-sub').textContent = `${actLabel} · ${w.modeLabel}`;
+  document.getElementById('tj-obj').textContent = isBossAct ? 'Objetivo: Derrotar al Monstruo Final' : `Objetivo: ${selectedCat.objLabel}`;
   banner.style.display = 'flex';
   timeWarpAlpha = 1;
-  setTimeout(() => { banner.style.display = 'none'; }, 1350);
+  setTimeout(() => { banner.style.display = 'none'; }, 1650);
   gameActive = true;
   startLevelMusic();
   if (rafId) cancelAnimationFrame(rafId);
@@ -937,9 +979,15 @@ function updateHud() {
   document.getElementById('hud-cat').innerHTML = `<strong>${selectedCat.name}</strong>`;
   document.getElementById('hud-level').innerHTML = `M${worldIdx + 1}-${subIdx + 1}: <strong>${w.subs[subIdx]}</strong>`;
   const done = player.progress >= player.target;
-  document.getElementById('hud-obj').innerHTML = done
-    ? `<strong style="color:#7ef2a6">¡Ve al Portal! (${player.progress}/${player.target})</strong>`
-    : `${selectedCat.objLabel}: <strong>${player.progress}/${player.target}</strong>`;
+  if (player.bossAct) {
+    document.getElementById('hud-obj').innerHTML = done
+      ? `<strong style="color:#7ef2a6">¡Jefe derrotado! Ve al Portal</strong>`
+      : `⚔️ Jefe Final: <strong>${player.progress}/${player.target}</strong>`;
+  } else {
+    document.getElementById('hud-obj').innerHTML = done
+      ? `<strong style="color:#7ef2a6">¡Ve al Portal! (${player.progress}/${player.target})</strong>`
+      : `${selectedCat.objLabel}: <strong>${player.progress}/${player.target}</strong>`;
+  }
   const pct = Math.min(100, Math.round((player.x / (WORLD_W - 140)) * 100));
   document.getElementById('hud-progress').innerHTML = `Avance: <strong>${pct}%</strong>`;
   document.getElementById('hud-era').textContent = w.era;
@@ -1178,16 +1226,48 @@ function update() {
 
   if (player.progress >= player.target && rectHit(player, portal)) {
     SFX.win();
-    saveData.score += 300;
+    saveData.score += player.bossAct ? 600 : 300;
     if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score;
-    const isLast = (worldIdx === WORLDS.length - 1 && subIdx === 2);
-    if (!isLast && subIdx === 2) saveData.unlockedWorld = Math.max(saveData.unlockedWorld, Math.min(WORLDS.length - 1, worldIdx + 1));
+    const isLast = (worldIdx === WORLDS.length - 1 && subIdx === 3);
+    if (!isLast && subIdx === 3) saveData.unlockedWorld = Math.max(saveData.unlockedWorld, Math.min(WORLDS.length - 1, worldIdx + 1));
     saveProgress();
     if (isLast) {
-      openModal('¡Victoria Temporal!', `¡${selectedCat.name} derrotó a Lord Kronos y salvó a todos los michis!`, 'Volver a empezar', () => { worldIdx = 0; subIdx = 0; startLevel(); });
+      gameActive = false;
+      stopLevelMusic();
+      document.getElementById('finale-stats').innerHTML =
+        `¡<strong>${selectedCat.name}</strong> derrotó a Lord Kronos y restauró todas las eras!<br><br>` +
+        `★ Puntaje final: <strong>${saveData.score}</strong> (Récord: <strong>${saveData.bestScore}</strong>)<br>` +
+        `🔮 Fragmentos del Giratiempo: <strong>${saveData.shards}/${SHARDS_TARGET}</strong><br>` +
+        `🌍 Mundos completados: <strong>12 / 12</strong>`;
+      document.getElementById('finale-overlay').classList.add('active');
+      document.getElementById('finale-restart').onclick = () => {
+        document.getElementById('finale-overlay').classList.remove('active');
+        worldIdx = 0; subIdx = 0; startLevel();
+      };
+      document.getElementById('finale-menu').onclick = () => {
+        document.getElementById('finale-overlay').classList.remove('active');
+        showScreen('menu-screen');
+      };
+    } else if (subIdx === 3) {
+      gameActive = false;
+      stopLevelMusic();
+      document.getElementById('wc-title').textContent = `¡Felicitaciones · Mundo ${worldIdx + 1}!`;
+      document.getElementById('wc-text').innerHTML =
+        `Completaste <strong>${WORLDS[worldIdx].name}</strong> con <strong>${selectedCat.name}</strong>.<br>` +
+        `★ Puntaje acumulado: <strong>${saveData.score}</strong>`;
+      document.getElementById('wc-next').onclick = () => {
+        document.getElementById('world-congrats-overlay').classList.remove('active');
+        subIdx = 0; worldIdx++; startLevel();
+      };
+      document.getElementById('wc-menu').onclick = () => {
+        document.getElementById('world-congrats-overlay').classList.remove('active');
+        showScreen('menu-screen');
+      };
+      document.getElementById('world-congrats-overlay').classList.add('active');
     } else {
-      openModal('¡Portal Abierto!', `Superaste ${WORLDS[worldIdx].subs[subIdx]} con ${selectedCat.name}.`, 'Siguiente Nivel', () => {
-        subIdx++; if (subIdx > 2) { subIdx = 0; worldIdx++; } startLevel();
+      const nextName = (subIdx === 2) ? `⚔️ Jefe Final de ${WORLDS[worldIdx].name}` : 'Siguiente Acto';
+      openModal('¡Portal Abierto!', `Superaste ${WORLDS[worldIdx].subs[subIdx]} con ${selectedCat.name}.`, nextName, () => {
+        subIdx++; startLevel();
       });
     }
     return;
@@ -1334,7 +1414,9 @@ function draw() {
     if (g.collected) return;
     const bob = Math.sin(tick * 0.08 + g.x) * 5;
     ctx.save(); ctx.translate(g.x, g.y + bob);
-    ctx.fillStyle = selectedCat.magicColor; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = selectedCat.magicColor; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   });
 
