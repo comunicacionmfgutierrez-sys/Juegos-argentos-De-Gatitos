@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v15 Viajes en el Tiempo + Trivias Pop)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v16 Auto-Box + Modo Corte)</p>
   </div>
 
   <div class="world-bar">
@@ -202,6 +202,7 @@
     <button class="btn" style="padding:3px 7px;" onclick="adjCal('zoom',-0.1)">-</button>
     <button class="btn" style="padding:3px 7px;" onclick="adjCal('zoom',0.1)">+</button>
     <button class="btn" style="padding:3px 7px;" onclick="sheetCal.showGrid=!sheetCal.showGrid;updateCalLabels();">Grilla</button>
+    <button class="btn" style="padding:3px 7px;" onclick="toggleForceCells()">Modo Corte</button>
     <button class="btn" style="padding:3px 7px;" onclick="resetCal()">Reset</button>
   </div>
   <div class="canvas-wrap">
@@ -266,15 +267,16 @@ let sheetCal = {
   trimX: 0.004,
   shiftY: 0,
   zoom: 1.0,
-  showGrid: false
+  showGrid: false,
+  forceCells: false
 };
 
 const spriteImg = new Image();
 let spriteReady = false;
 let bakedRows = [];
+let detectedBoxes = [];
 
-function bakeSingleFrames(img) {
-  const rows = [];
+function getRowBoxes(img) {
   const rowH = img.height / SHEET_ROWS;
   const off = document.createElement('canvas');
   off.width = img.width;
@@ -282,58 +284,106 @@ function bakeSingleFrames(img) {
   const octx = off.getContext('2d', { willReadFrequently: true });
   octx.drawImage(img, 0, 0);
 
-  for (let r = 0; r < SHEET_ROWS; r++) {
-    const rowCanvases = [];
-    const sy = Math.max(0, r * rowH + rowH * (0.06 + sheetCal.shiftY));
-    const sh = Math.max(10, rowH * 0.88);
-    for (let c = 0; c < BASE_CELLS.length; c++) {
-      let [x0, x1] = BASE_CELLS[c];
-      // Jump (7..8) y Magia (9..12) tienen efectos más anchos: damos un pelín menos de recorte lateral
-      const extraTrim = (c >= 7) ? sheetCal.trimX * 0.5 : sheetCal.trimX;
-      x0 = Math.max(0, Math.min(0.95, x0 + sheetCal.shiftX + extraTrim));
-      x1 = Math.max(x0 + 0.015, Math.min(1.0, x1 + sheetCal.shiftX - extraTrim));
-      const sx = Math.floor(x0 * img.width);
-      const sw = Math.max(8, Math.floor((x1 - x0) * img.width));
-      const syInt = Math.floor(sy);
-      const shInt = Math.max(8, Math.floor(sh));
+  let data = null;
+  try {
+    data = octx.getImageData(0, 0, off.width, off.height).data;
+  } catch (_) {
+    return null; // Fallback si el navegador bloquea lectura de píxeles
+  }
 
-      // Recorte interior suave para centrar el gato y evitar bordes blancos/vecinos
-      let minX = 0, maxX = sw - 1, minY = 0, maxY = shInt - 1;
-      try {
-        const px = octx.getImageData(sx, syInt, sw, shInt).data;
-        let found = false;
-        let lx = sw, rx = 0, ty = shInt, by = 0;
-        for (let y = 0; y < shInt; y++) {
-          for (let x = 0; x < sw; x++) {
-            const i = (y * sw + x) * 4;
-            const a = px[i + 3];
-            const isWhite = a > 235 && px[i] > 240 && px[i + 1] > 240 && px[i + 2] > 240;
-            if (a > 30 && !isWhite) {
-              found = true;
-              if (x < lx) lx = x;
-              if (x > rx) rx = x;
-              if (y < ty) ty = y;
-              if (y > by) by = y;
+  const isOpaque = (x, y) => {
+    const i = (y * off.width + x) * 4;
+    const a = data[i + 3];
+    if (a < 30) return false;
+    // Ignorar fondo blanco/gris muy claro
+    if (a > 235 && data[i] > 238 && data[i + 1] > 238 && data[i + 2] > 238) return false;
+    return true;
+  };
+
+  const allRows = [];
+  for (let r = 0; r < SHEET_ROWS; r++) {
+    const y0 = Math.max(0, Math.floor(r * rowH + rowH * (0.04 + sheetCal.shiftY)));
+    const y1 = Math.min(img.height - 1, Math.floor((r + 1) * rowH - rowH * 0.04));
+    const colActive = new Uint8Array(img.width);
+    for (let x = Math.floor(img.width * 0.14); x < img.width; x++) {
+      for (let y = y0; y <= y1; y++) {
+        if (isOpaque(x, y)) { colActive[x] = 1; break; }
+      }
+    }
+
+    const boxes = [];
+    let inBox = false, startX = 0, gap = 0;
+    const minGap = Math.max(3, Math.floor(img.width * 0.006));
+    for (let x = 0; x < img.width; x++) {
+      if (colActive[x]) {
+        if (!inBox) { inBox = true; startX = x; }
+        gap = 0;
+      } else if (inBox) {
+        gap++;
+        if (gap >= minGap) {
+          const endX = x - gap;
+          const bw = endX - startX + 1;
+          if (bw >= 12) {
+            // Si un bloque es demasiado ancho (2 gatos pegados), partirlo a la mitad
+            const maxSingleW = img.width * 0.082;
+            if (bw > maxSingleW) {
+              const parts = Math.max(2, Math.round(bw / (img.width * 0.055)));
+              const step = bw / parts;
+              for (let p = 0; p < parts; p++) {
+                boxes.push({ x: startX + p * step, y: y0, w: step, h: y1 - y0 + 1 });
+              }
+            } else {
+              boxes.push({ x: startX, y: y0, w: bw, h: y1 - y0 + 1 });
             }
           }
+          inBox = false; gap = 0;
         }
-        if (found && (rx - lx) > 8 && (by - ty) > 8) {
-          minX = lx; maxX = rx; minY = ty; maxY = by;
-        }
-      } catch (_) {}
+      }
+    }
+    if (inBox) {
+      const endX = img.width - 1;
+      if (endX - startX >= 12) boxes.push({ x: startX, y: y0, w: endX - startX + 1, h: y1 - y0 + 1 });
+    }
+    allRows.push({ off, boxes });
+  }
+  return allRows;
+}
 
-      const cw = Math.max(1, maxX - minX + 1);
-      const ch = Math.max(1, maxY - minY + 1);
+function bakeSingleFrames(img) {
+  const rows = [];
+  detectedBoxes = getRowBoxes(img);
+  const rowH = img.height / SHEET_ROWS;
+
+  for (let r = 0; r < SHEET_ROWS; r++) {
+    const rowCanvases = [];
+    const autoRow = detectedBoxes && detectedBoxes[r];
+    const useAuto = !sheetCal.forceCells && autoRow && autoRow.boxes && autoRow.boxes.length >= 6;
+
+    for (let c = 0; c < BASE_CELLS.length; c++) {
+      let sx, sy, sw, sh, srcCanvas = img;
+      if (useAuto) {
+        const b = autoRow.boxes[Math.min(c, autoRow.boxes.length - 1)];
+        sx = b.x; sy = b.y; sw = b.w; sh = b.h;
+        srcCanvas = autoRow.off;
+      } else {
+        let [x0, x1] = BASE_CELLS[c];
+        const extraTrim = (c >= 7) ? sheetCal.trimX * 0.5 : sheetCal.trimX;
+        x0 = Math.max(0, Math.min(0.95, x0 + sheetCal.shiftX + extraTrim));
+        x1 = Math.max(x0 + 0.015, Math.min(1.0, x1 + sheetCal.shiftX - extraTrim));
+        sx = x0 * img.width;
+        sy = Math.max(0, r * rowH + rowH * (0.06 + sheetCal.shiftY));
+        sw = Math.max(8, (x1 - x0) * img.width);
+        sh = Math.max(10, rowH * 0.88);
+      }
 
       const fc = document.createElement('canvas');
       fc.width = 96; fc.height = 96;
       const fctx = fc.getContext('2d');
-      const scale = Math.min(fc.width / cw, fc.height / ch) * 0.88;
-      const dw = cw * scale, dh = ch * scale;
-      // Anclar la base cerca del piso del frame para que el salto no pegue tirones
+      const scale = Math.min(fc.width / sw, fc.height / sh) * 0.88;
+      const dw = sw * scale, dh = sh * scale;
       const dx = (fc.width - dw) / 2;
       const dy = fc.height - dh - 5;
-      fctx.drawImage(off, sx + minX, syInt + minY, cw, ch, dx, dy, dw, dh);
+      fctx.drawImage(srcCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
       rowCanvases.push(fc);
     }
     rows.push(rowCanvases);
@@ -345,7 +395,8 @@ spriteImg.onload = () => {
   spriteReady = true;
   bakedRows = bakeSingleFrames(spriteImg);
   const st = document.getElementById('sprite-status');
-  st.textContent = `Sprites: OK (${bakedRows[0].length} frames/fila)`;
+  const count = detectedBoxes && detectedBoxes[0] ? detectedBoxes[0].boxes.length : 0;
+  st.textContent = count >= 6 ? `Sprites: AUTO-BOX OK (${count} frames)` : 'Sprites: MODO CELDAS';
   st.style.color = '#7ef2a6';
 };
 spriteImg.onerror = () => {
@@ -1164,6 +1215,13 @@ window.adjCal = function(key, delta) {
 window.resetCal = function() {
   sheetCal.shiftX = 0; sheetCal.trimX = 0.004; sheetCal.shiftY = 0; sheetCal.zoom = 1.0;
   if (spriteReady) bakedRows = bakeSingleFrames(spriteImg);
+  updateCalLabels();
+};
+window.toggleForceCells = function() {
+  sheetCal.forceCells = !sheetCal.forceCells;
+  if (spriteReady) bakedRows = bakeSingleFrames(spriteImg);
+  const st = document.getElementById('sprite-status');
+  st.textContent = sheetCal.forceCells ? 'Sprites: FORZADO CELDAS' : 'Sprites: AUTO-BOX';
   updateCalLabels();
 };
 document.getElementById('btn-cal').onclick = () => {
