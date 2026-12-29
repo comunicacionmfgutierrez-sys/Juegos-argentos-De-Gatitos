@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v54 Círculo de Rayo Amarillo + Separación Clara de Power-ups)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v55 Rayo Amarillo Real + Inmunidad Amarillita)</p>
   </div>
 
   <div class="world-bar">
@@ -1569,16 +1569,20 @@ function draw() {
     const pEntry = EXTRA_SHEETS.powerups;
     const row = (typeof g.pRow === 'number') ? g.pRow : (gi % 3);
     if (row === 1) {
-      const bg = ctx.createRadialGradient(-6, -6, 3, 0, 0, 24);
-      bg.addColorStop(0, '#fff9c4');
-      bg.addColorStop(0.55, '#ffe066');
-      bg.addColorStop(1, 'rgba(246, 196, 83, 0.22)');
-      ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#fffdf0';
-      ctx.beginPath(); ctx.arc(-7, -7, 5, 0, Math.PI * 2); ctx.fill();
+      // Rayito amarillo real (sin bola amarilla)
+      ctx.strokeStyle = '#fff59d';
+      ctx.lineWidth = 2.5;
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      ctx.moveTo(6, -24);
+      ctx.lineTo(-10, 2);
+      ctx.lineTo(1, 2);
+      ctx.lineTo(-6, 24);
+      ctx.lineTo(12, -4);
+      ctx.lineTo(1, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else if (pEntry.ready && pEntry.frames[row]) {
       const f = pEntry.frames[row][Math.floor(tick / 8) % 8];
       ctx.drawImage(f, -46, -46, 92, 92);
@@ -1712,38 +1716,32 @@ function draw() {
       const pulse = 0.96 + Math.sin(tick * 0.14) * 0.05;
       const r = drawSize * 0.58 * pulse;
       if (powerup.type === 'energy') {
-        // Círculo de rayo amarillo envolviendo al michi (inmune a monstruos)
+        // Aura amarillita de inmunidad (sin círculo de escudo azul ni bola)
         ctx.save();
-        const cy = -drawSize * 0.50;
-        const br = drawSize * 0.62 * pulse;
-        const bGrad = ctx.createRadialGradient(-br * 0.25, cy - br * 0.25, br * 0.1, 0, cy, br);
-        bGrad.addColorStop(0, 'rgba(255, 253, 224, 0.22)');
-        bGrad.addColorStop(0.65, 'rgba(255, 224, 102, 0.26)');
-        bGrad.addColorStop(1, 'rgba(255, 183, 3, 0.88)');
+        const cy = -drawSize * 0.48;
+        const br = drawSize * 0.56 * pulse;
+        ctx.globalCompositeOperation = 'lighter';
+        const bGrad = ctx.createRadialGradient(0, cy, br * 0.1, 0, cy, br * 1.15);
+        bGrad.addColorStop(0, 'rgba(255, 245, 157, 0.10)');
+        bGrad.addColorStop(0.7, 'rgba(255, 224, 102, 0.28)');
+        bGrad.addColorStop(1, 'rgba(255, 224, 102, 0)');
         ctx.fillStyle = bGrad;
-        ctx.beginPath(); ctx.arc(0, cy, br, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, cy, br * 1.15, 0, Math.PI * 2); ctx.fill();
 
-        // Aro eléctrico amarillo brillante
-        ctx.strokeStyle = '#ffe066';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(0, cy, br, 0, Math.PI * 2); ctx.stroke();
-
-        // Rayitos orbitando alrededor del círculo
-        ctx.fillStyle = '#fff59d';
-        for (let k = 0; k < 4; k++) {
-          const ang = tick * 0.12 + (k * Math.PI) / 2;
-          const rx = Math.cos(ang) * (br + 4);
-          const ry = cy + Math.sin(ang) * (br + 4);
-          ctx.beginPath();
-          ctx.moveTo(rx, ry - 7);
-          ctx.lineTo(rx + 5, ry - 1);
-          ctx.lineTo(rx + 1, ry - 1);
-          ctx.lineTo(rx + 4, ry + 7);
-          ctx.lineTo(rx - 4, ry + 1);
-          ctx.lineTo(rx, ry + 1);
-          ctx.closePath();
-          ctx.fill();
-        }
+        // Rayito amarillo arriba del michi
+        ctx.fillStyle = '#ffe066';
+        ctx.strokeStyle = '#fff59d';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(3, -drawSize * 1.24);
+        ctx.lineTo(-7, -drawSize * 1.06);
+        ctx.lineTo(0, -drawSize * 1.06);
+        ctx.lineTo(-4, -drawSize * 0.90);
+        ctx.lineTo(8, -drawSize * 1.10);
+        ctx.lineTo(1, -drawSize * 1.10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
         ctx.restore();
       } else {
         ctx.save();
