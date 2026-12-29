@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v23 Sin Línea sobre Lily)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v24 Limpieza Profunda sobre Lily)</p>
   </div>
 
   <div class="world-bar">
@@ -400,7 +400,7 @@ function bakeSingleFrames(img) {
       const dy = fc.height - dh - 5;
       fctx.drawImage(srcCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
       // Limpiar franja superior residual (ej. rayita sobre Lily en el avatar y en juego)
-      fctx.clearRect(0, 0, fc.width, 8);
+      fctx.clearRect(0, 0, fc.width, 18);
       // Medir cuántas filas vacías quedaron abajo en este frame horneado para alinear pies por michi
       let footPad = 5;
       try {
@@ -1321,7 +1321,13 @@ function draw() {
       const size = (player.w + 22) * sheetCal.zoom;
       const rawPad = parseFloat(fc.dataset.footPad || '5');
       const footOffset = (rawPad / 96) * size;
+      const topTrim = (selectedCat.row === 1) ? (0.14 * size) : 0;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-size / 2, -size + footOffset + topTrim, size, size - topTrim);
+      ctx.clip();
       ctx.drawImage(fc, -size / 2, -size + footOffset, size, size);
+      ctx.restore();
     } else {
       ctx.fillStyle = selectedCat.color;
       ctx.fillRect(-20, -40, 40, 40);
