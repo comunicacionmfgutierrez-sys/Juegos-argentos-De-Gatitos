@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v27 Diagnóstico de Fondos + Scroll Continuo)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v28 Mundo 12 Fix + Power-ups Trivia + Pisos Temáticos)</p>
   </div>
 
   <div class="world-bar">
@@ -196,6 +196,7 @@
     </div>
     <div class="hud-group">
       <div class="hud-badge" id="hud-shards" title="Fragmentos del Giratiempo (Trivias)">🔮 0/5</div>
+      <div class="hud-badge" id="hud-powerup" style="display:none;color:#72efdd;">⚡ 0s</div>
       <div class="hud-badge" id="hud-score">★ 0</div>
       <div class="hud-badge" id="hud-hp">❤️❤️❤️</div>
       <button id="btn-audio" class="btn" style="padding:5px 9px;font-size:12px;" title="Activar/Silenciar audio">🔊</button>
@@ -518,6 +519,7 @@ let camX = 0, rafId = null, gameActive = false, tick = 0;
 
 let player, platforms = [], hazards = [], enemies = [], goals = [], projectiles = [], enemyShots = [], particles = [], meteors = [], snow = [], portal;
 let wallX = -180; // Muro de humo que te persigue en el Mundo 2
+let powerup = { type: null, timer: 0 }; // 'shield' | 'rapid' | 'magnet'
 let triviaUsed = new Set();
 let triviaOpen = false;
 let timeWarpAlpha = 0;
@@ -696,6 +698,10 @@ function triggerTrivia(reason) {
         if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score;
         player.hp = Math.min(3, player.hp + 1);
         timeWarpAlpha = 1;
+        const pTypes = ['shield', 'rapid', 'magnet'];
+        const chosen = pTypes[Math.floor(Math.random() * pTypes.length)];
+        powerup = { type: chosen, timer: 60 * 12 };
+        const pName = chosen === 'shield' ? 'Escudo Mágico' : (chosen === 'rapid' ? 'Magia Rápida' : 'Imán de Reliquias');
         if (saveData.shards < SHARDS_TARGET) {
           saveData.shards++;
           if (saveData.shards >= SHARDS_TARGET && !saveData.secretUnlocked) {
@@ -705,11 +711,11 @@ function triggerTrivia(reason) {
             fb.textContent = '¡5/5 Fragmentos! ✨ Desbloqueaste el Mundo 12: Torre del Giratiempo Dorado +1 ❤️';
           } else {
             fb.style.color = '#7ef2a6';
-            fb.textContent = `¡Correcto! +1 🔮 Fragmento (${saveData.shards}/${SHARDS_TARGET}), +150 pts y +1 ❤️`;
+            fb.textContent = `¡Correcto! +1 🔮 Fragmento (${saveData.shards}/${SHARDS_TARGET}), +150 pts, +1 ❤️ y ${pName} (12s).`;
           }
         } else {
           fb.style.color = '#7ef2a6';
-          fb.textContent = '¡Correcto! +150 pts, +1 ❤️ y ráfaga de energía.';
+          fb.textContent = `¡Correcto! +150 pts, +1 ❤️ y ${pName} (12s).`;
         }
         saveProgress();
         updateHud();
@@ -801,7 +807,7 @@ function startLevel() {
   const w = WORLDS[worldIdx];
   const rand = seededRand((worldIdx + 1) * 1009 + (subIdx + 1) * 317);
   WORLD_W = (w.mode === 'arena') ? 1600 : (3600 + worldIdx * 160 + subIdx * 320);
-  camX = 0; tick = 0; wallX = -160; sheetCal.showGrid = false;
+  camX = 0; tick = 0; wallX = -160; sheetCal.showGrid = false; powerup = { type: null, timer: 0 };
   projectiles = []; enemyShots = []; particles = []; hazards = []; platforms = []; meteors = []; snow = [];
 
   if (w.mode === 'ice') {
@@ -941,6 +947,17 @@ function updateHud() {
   document.getElementById('hud-shards').textContent = `🔮 ${saveData.shards}/${SHARDS_TARGET}`;
   document.getElementById('hud-score').textContent = `★ ${saveData.score}`;
   document.getElementById('hud-hp').textContent = '❤️'.repeat(Math.max(0, player.hp)) || '💔';
+  const pEl = document.getElementById('hud-powerup');
+  if (pEl) {
+    if (powerup.type && powerup.timer > 0) {
+      const secs = Math.ceil(powerup.timer / 60);
+      const label = powerup.type === 'shield' ? '🛡️ Escudo' : (powerup.type === 'rapid' ? '⚡ Magia Rápida' : '🧲 Imán');
+      pEl.style.display = 'inline-block';
+      pEl.textContent = `${label} ${secs}s`;
+    } else {
+      pEl.style.display = 'none';
+    }
+  }
 }
 
 // ================= BUCLE =================
@@ -1047,9 +1064,13 @@ function update() {
     for (const h of hazards) if (rectHit(player, h)) { damagePlayer(false); break; }
   }
 
+  if (powerup.timer > 0) {
+    powerup.timer--;
+    if (powerup.timer === 0) powerup.type = null;
+  }
   if (player.magicCd > 0) player.magicCd--;
   if (keys.magic && player.magicCd === 0) {
-    player.magicCd = 18;
+    player.magicCd = (powerup.type === 'rapid') ? 8 : 18;
     projectiles.push({
       x: player.x + (player.facing === 1 ? player.w : 0),
       y: player.y + player.h / 2 - 6,
@@ -1136,6 +1157,12 @@ function update() {
   }
 
   for (const g of goals) {
+    if (!g.collected && powerup.type === 'magnet') {
+      const dx = (player.x + player.w / 2) - g.x;
+      const dy = (player.y + player.h / 2) - g.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 260 && dist > 1) { g.x += (dx / dist) * 5.2; g.y += (dy / dist) * 5.2; }
+    }
     if (!g.collected && player.x + player.w > g.x - 16 && player.x < g.x + 16 && player.y + player.h > g.y - 16 && player.y < g.y + 16) {
       g.collected = true; player.progress++; saveData.score += 50; if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score; saveProgress(); SFX.pickup(); spawnBurst(g.x, g.y, '#f6c453', 14); updateHud();
       if (player.progress % 2 === 0 && player.progress < player.target) { triggerTrivia('Portal de Trivia'); return; }
@@ -1177,6 +1204,11 @@ function hurtEnemy(e, dmg, color) {
 }
 
 function damagePlayer(fromFall) {
+  if (powerup.type === 'shield' && !fromFall) {
+    powerup.type = null; powerup.timer = 0; player.invuln = 55;
+    spawnBurst(player.x + player.w/2, player.y + player.h/2, '#72efdd', 18);
+    SFX.pickup(); updateHud(); return;
+  }
   player.hp--; SFX.hurt(); player.invuln = 65; if (!fromFall) player.vy = -6.5;
   spawnBurst(player.x + player.w/2, player.y + player.h/2, '#ff4d6d', 12); updateHud();
   if (player.hp <= 0) {
@@ -1244,14 +1276,41 @@ function draw() {
     ctx.fillRect(wallX - 60, 0, 200, H);
   }
 
-  // Plataformas
+  // Plataformas con textura temática por mundo
   platforms.forEach(p => {
     if (!p.visible) {
       ctx.strokeStyle = 'rgba(114, 239, 221, 0.25)'; ctx.strokeRect(p.x, p.y, p.w, p.h); return;
     }
-    ctx.fillStyle = p.kind === 'ground' ? w.ground : p.kind === 'bounce' ? '#52b788' : p.kind === 'ice' ? '#90e0ef' : p.kind === 'blink' ? '#48bfe3' : p.moving ? '#a663cc' : w.plat;
+    const baseCol = p.kind === 'ground' ? w.ground : p.kind === 'bounce' ? '#52b788' : p.kind === 'ice' ? '#90e0ef' : p.kind === 'blink' ? '#48bfe3' : p.moving ? '#a663cc' : w.plat;
+    ctx.fillStyle = baseCol;
     ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(p.x, p.y, p.w, 4);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(p.x, p.y, p.w, p.h); ctx.clip();
+    if (worldIdx === 0 || worldIdx === 3) {
+      // Madera / tablones
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.5;
+      for (let tx = p.x; tx < p.x + p.w; tx += 28) { ctx.beginPath(); ctx.moveTo(tx, p.y); ctx.lineTo(tx, p.y + p.h); ctx.stroke(); }
+    } else if (worldIdx === 1 || worldIdx === 9) {
+      // Piedra / ladrillo
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1;
+      for (let tx = p.x; tx < p.x + p.w; tx += 22) ctx.strokeRect(tx, p.y, 22, p.h / 2);
+    } else if (worldIdx === 2 || worldIdx === 6) {
+      // Césped / musgo
+      ctx.fillStyle = 'rgba(128,237,153,0.45)'; ctx.fillRect(p.x, p.y, p.w, 5);
+    } else if (worldIdx === 4) {
+      // Hielo brillante
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(p.x, p.y, p.w, 5);
+    } else if (worldIdx === 7 || worldIdx === 10) {
+      // Neón / rejilla
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
+      for (let tx = p.x; tx < p.x + p.w; tx += 16) { ctx.beginPath(); ctx.moveTo(tx, p.y); ctx.lineTo(tx, p.y + p.h); ctx.stroke(); }
+    } else if (worldIdx === 11) {
+      // Dorado con filigrana
+      ctx.fillStyle = 'rgba(255,243,176,0.45)'; ctx.fillRect(p.x, p.y, p.w, 5);
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(p.x, p.y, p.w, 3);
   });
 
   // Trampas
@@ -1335,6 +1394,13 @@ function draw() {
     } else {
       ctx.fillStyle = selectedCat.color;
       ctx.fillRect(-20, -40, 40, 40);
+    }
+    if (powerup.type === 'shield') {
+      ctx.strokeStyle = 'rgba(114, 239, 221, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -size * 0.45, size * 0.48, 0, Math.PI * 2);
+      ctx.stroke();
     }
     ctx.restore();
   }
