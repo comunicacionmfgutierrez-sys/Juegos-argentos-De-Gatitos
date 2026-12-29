@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v31 Actos/Jefes Aparte + Pantalla Apertura + Felicitaciones por Mundo + Final Épico)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v33 Blindaje de Bucle + Diagnóstico en Pantalla)</p>
   </div>
 
   <div class="world-bar">
@@ -1012,10 +1012,28 @@ function updateHud() {
 function loop() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   if (!gameActive || triviaOpen) return;
-  tick++;
-  update();
-  if (!gameActive || triviaOpen) return;
-  draw();
+  try {
+    tick++;
+    update();
+    if (!gameActive || triviaOpen) return;
+    draw();
+  } catch (err) {
+    console.error('Loop error:', err);
+    ctx.save();
+    ctx.fillStyle = 'rgba(20, 10, 35, 0.88)';
+    ctx.fillRect(20, 20, W - 40, 76);
+    ctx.strokeStyle = '#ff4d6d';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 20, W - 40, 76);
+    ctx.fillStyle = '#ffe066';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('Error en el bucle: ' + (err && err.message ? err.message : err), 36, 52);
+    ctx.fillStyle = '#f5f1ff';
+    ctx.font = '13px sans-serif';
+    ctx.fillText('Tocá Menú o reiniciá el acto para continuar.', 36, 78);
+    ctx.restore();
+    return;
+  }
   rafId = requestAnimationFrame(loop);
 }
 
@@ -1454,6 +1472,7 @@ function draw() {
     ctx.save();
     ctx.translate(player.x + player.w / 2, player.y + player.h);
     ctx.scale(player.facing, 1);
+    const drawSize = (player.w + 22) * sheetCal.zoom;
     if (spriteReady && bakedRows[selectedCat.row]) {
       let desiredIdx = 0;
       if (player.anim === 'idle') desiredIdx = Math.floor(player.animTime / 14) % 4;
@@ -1465,15 +1484,14 @@ function draw() {
       }
 
       const fc = bakedRows[selectedCat.row][desiredIdx] || bakedRows[selectedCat.row][0];
-      const size = (player.w + 22) * sheetCal.zoom;
       const rawPad = parseFloat(fc.dataset.footPad || '5');
-      const footOffset = (rawPad / 96) * size;
-      const topTrim = (selectedCat.row === 1) ? (0.14 * size) : 0;
+      const footOffset = (rawPad / 96) * drawSize;
+      const topTrim = (selectedCat.row === 1) ? (0.14 * drawSize) : 0;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(-size / 2, -size + footOffset + topTrim, size, size - topTrim);
+      ctx.rect(-drawSize / 2, -drawSize + footOffset + topTrim, drawSize, drawSize - topTrim);
       ctx.clip();
-      ctx.drawImage(fc, -size / 2, -size + footOffset, size, size);
+      ctx.drawImage(fc, -drawSize / 2, -drawSize + footOffset, drawSize, drawSize);
       ctx.restore();
     } else {
       ctx.fillStyle = selectedCat.color;
@@ -1483,7 +1501,7 @@ function draw() {
       ctx.strokeStyle = 'rgba(114, 239, 221, 0.85)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, -size * 0.45, size * 0.48, 0, Math.PI * 2);
+      ctx.arc(0, -drawSize * 0.45, drawSize * 0.48, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
