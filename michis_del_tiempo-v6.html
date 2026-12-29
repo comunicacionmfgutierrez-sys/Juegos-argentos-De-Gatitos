@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v34 Jefes Finales Reales + Botón Ir a Jefe)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v35 Fix Jefe del Humo + Arena Limpia)</p>
   </div>
 
   <div class="world-bar">
@@ -1044,13 +1044,15 @@ function loop() {
 function update() {
   const w = WORLDS[worldIdx];
 
-  // Muro de humo perseguidor (Mundo 2)
-  if (w.mode === 'runner') {
+  // Muro de humo perseguidor (Mundo 2): se detiene en la arena del Jefe Final
+  if (w.mode === 'runner' && subIdx !== 3) {
     wallX += 2.1 + subIdx * 0.35;
     if (player.x < wallX + 120 && player.invuln === 0) {
       damagePlayer(false);
       player.vx = 7;
     }
+  } else if (w.mode === 'runner' && subIdx === 3) {
+    wallX = -260;
   }
 
   // Lluvia de meteoritos (Mundo 9)
@@ -1372,7 +1374,7 @@ function draw() {
   ctx.save(); ctx.translate(-camX, 0);
 
   // Muro de humo perseguidor (Mundo 2)
-  if (w.mode === 'runner') {
+  if (w.mode === 'runner' && subIdx !== 3) {
     const g = ctx.createLinearGradient(wallX, 0, wallX + 140, 0);
     g.addColorStop(0, 'rgba(10, 5, 25, 0.95)');
     g.addColorStop(1, 'rgba(10, 5, 25, 0)');
