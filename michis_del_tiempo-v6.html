@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v46 Angelito Pegado al Piso + Suelo Real en Caminata)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v47 Reliquias Variadas + Power-ups Reales en Escena)</p>
   </div>
 
   <div class="world-bar">
@@ -1538,14 +1538,15 @@ function draw() {
     }
   });
 
-  // Objetivos / Reliquias (con respaldo a powerups_sprites.png)
-  goals.forEach(g => {
+  // Objetivos / Reliquias (alterna las 3 filas de powerups_sprites.png: escudo, rayo, imán)
+  goals.forEach((g, gi) => {
     if (g.collected) return;
     const bob = Math.sin(tick * 0.08 + g.x) * 5;
     ctx.save(); ctx.translate(g.x, g.y + bob);
     const pEntry = EXTRA_SHEETS.powerups;
-    if (pEntry.ready && pEntry.frames[2]) {
-      const f = pEntry.frames[2][Math.floor(tick / 8) % 8];
+    const row = gi % 3;
+    if (pEntry.ready && pEntry.frames[row]) {
+      const f = pEntry.frames[row][Math.floor(tick / 8) % 8];
       ctx.drawImage(f, -38, -38, 76, 76);
     } else {
       ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
