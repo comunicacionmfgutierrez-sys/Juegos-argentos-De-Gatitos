@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v37 Pase Automático a Arena de Jefe tras Acto 3)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v38 Sprites Powerups + Enemigos + 12 Jefes Finales)</p>
   </div>
 
   <div class="world-bar">
@@ -472,6 +472,56 @@ spriteImg.onerror = () => {
   document.getElementById('sprite-status').style.color = '#f6c453';
 };
 spriteImg.src = SPRITE_FILE + '?v=' + Date.now();
+
+
+// ================= HOJAS DE SPRITES EXTRA (POWERUPS, ENEMIGOS, JEFES) =================
+const EXTRA_SHEETS = {
+  powerups: { file: 'powerups_sprites.png', rows: 3, cols: 8, img: new Image(), ready: false, frames: [] },
+  enemies:  { file: 'enemigos_sprites.png', rows: 4, cols: 8, img: new Image(), ready: false, frames: [] },
+  bosses:   { file: 'jefes_sprites.png',    rows: 12, cols: 8, img: new Image(), ready: false, frames: [] }
+};
+
+function bakeGridSheet(entry) {
+  const img = entry.img;
+  if (!img.naturalWidth || !img.naturalHeight) return [];
+  const cw = img.width / entry.cols;
+  const ch = img.height / entry.rows;
+  const baked = [];
+  for (let r = 0; r < entry.rows; r++) {
+    const rowArr = [];
+    for (let c = 0; c < entry.cols; c++) {
+      const fc = document.createElement('canvas');
+      fc.width = 96; fc.height = 96;
+      const fctx = fc.getContext('2d');
+      const sx = c * cw, sy = r * ch;
+      const scale = Math.min(fc.width / cw, fc.height / ch) * 0.90;
+      const dw = cw * scale, dh = ch * scale;
+      fctx.drawImage(img, sx, sy, cw, ch, (fc.width - dw) / 2, (fc.height - dh) / 2, dw, dh);
+      rowArr.push(fc);
+    }
+    baked.push(rowArr);
+  }
+  return baked;
+}
+
+Object.keys(EXTRA_SHEETS).forEach(key => {
+  const entry = EXTRA_SHEETS[key];
+  entry.img.onload = () => {
+    entry.ready = true;
+    entry.frames = bakeGridSheet(entry);
+  };
+  entry.img.onerror = () => {
+    entry.ready = false;
+  };
+  entry.img.src = entry.file + '?v=' + Date.now();
+});
+
+function getEnemyRow(type) {
+  if (type === 'flyer') return 1;
+  if (type === 'shooter') return 2;
+  if (type === 'jumper') return 3;
+  return 0;
+}
 
 // ================= LOS 8 MICHIS Y SUS OBJETIVOS ÚNICOS =================
 const CATS = [
@@ -1440,14 +1490,20 @@ function draw() {
     }
   });
 
-  // Objetivos
+  // Objetivos / Reliquias (con respaldo a powerups_sprites.png)
   goals.forEach(g => {
     if (g.collected) return;
     const bob = Math.sin(tick * 0.08 + g.x) * 5;
     ctx.save(); ctx.translate(g.x, g.y + bob);
-    ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = selectedCat.magicColor; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+    const pEntry = EXTRA_SHEETS.powerups;
+    if (pEntry.ready && pEntry.frames[2]) {
+      const f = pEntry.frames[2][Math.floor(tick / 8) % 8];
+      ctx.drawImage(f, -24, -24, 48, 48);
+    } else {
+      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = selectedCat.magicColor; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   });
 
@@ -1459,21 +1515,53 @@ function draw() {
   if (ready) { ctx.fillStyle = 'rgba(155, 114, 255, 0.55)'; ctx.fill(); }
   ctx.restore();
 
-  // Enemigos
+  // Enemigos y Jefes Finales (con respaldo a enemigos_sprites.png y jefes_sprites.png)
   enemies.forEach(e => {
     if (!e.alive) return;
-    ctx.fillStyle = e.type === 'boss' ? '#6a040f' : e.type === 'flyer' ? '#7209b7' : e.type === 'shooter' ? '#1b4332' : e.type === 'jumper' ? '#ca6702' : '#5a189a';
-    ctx.fillRect(e.x, e.y, e.w, e.h);
-    ctx.fillStyle = '#ffba08';
-    ctx.fillRect(e.x + 8, e.y + 12, 8, 8); ctx.fillRect(e.x + e.w - 16, e.y + 12, 8, 8);
+    let drewSprite = false;
     if (e.isBoss) {
-      // Corona / cuernos del jefe final
-      ctx.fillStyle = '#f6c453';
-      ctx.beginPath();
-      ctx.moveTo(e.x + 8, e.y); ctx.lineTo(e.x + 22, e.y - 22); ctx.lineTo(e.x + 36, e.y);
-      ctx.moveTo(e.x + e.w - 36, e.y); ctx.lineTo(e.x + e.w - 22, e.y - 22); ctx.lineTo(e.x + e.w - 8, e.y);
-      ctx.fill();
-      // Barra de vida y etiqueta
+      const bEntry = EXTRA_SHEETS.bosses;
+      const row = Math.min(bEntry.rows - 1, worldIdx);
+      if (bEntry.ready && bEntry.frames[row]) {
+        const frameIdx = (e.hp <= Math.ceil(e.maxHp * 0.35)) ? 6 : (Math.floor(tick / 9) % 6);
+        const fc = bEntry.frames[row][frameIdx] || bEntry.frames[row][0];
+        ctx.save();
+        ctx.translate(e.x + e.w / 2, e.y + e.h);
+        if (e.vx < 0) ctx.scale(-1, 1);
+        ctx.drawImage(fc, -72, -136, 144, 140);
+        ctx.restore();
+        drewSprite = true;
+      }
+    } else {
+      const eEntry = EXTRA_SHEETS.enemies;
+      const row = getEnemyRow(e.type);
+      if (eEntry.ready && eEntry.frames[row]) {
+        const frameIdx = Math.floor(tick / 9) % 6;
+        const fc = eEntry.frames[row][frameIdx] || eEntry.frames[row][0];
+        ctx.save();
+        ctx.translate(e.x + e.w / 2, e.y + e.h);
+        if (e.vx < 0) ctx.scale(-1, 1);
+        ctx.drawImage(fc, -36, -66, 72, 70);
+        ctx.restore();
+        drewSprite = true;
+      }
+    }
+
+    if (!drewSprite) {
+      ctx.fillStyle = e.type === 'boss' ? '#6a040f' : e.type === 'flyer' ? '#7209b7' : e.type === 'shooter' ? '#1b4332' : e.type === 'jumper' ? '#ca6702' : '#5a189a';
+      ctx.fillRect(e.x, e.y, e.w, e.h);
+      ctx.fillStyle = '#ffba08';
+      ctx.fillRect(e.x + 8, e.y + 12, 8, 8); ctx.fillRect(e.x + e.w - 16, e.y + 12, 8, 8);
+    }
+
+    if (e.isBoss) {
+      if (!drewSprite) {
+        ctx.fillStyle = '#f6c453';
+        ctx.beginPath();
+        ctx.moveTo(e.x + 8, e.y); ctx.lineTo(e.x + 22, e.y - 22); ctx.lineTo(e.x + 36, e.y);
+        ctx.moveTo(e.x + e.w - 36, e.y); ctx.lineTo(e.x + e.w - 22, e.y - 22); ctx.lineTo(e.x + e.w - 8, e.y);
+        ctx.fill();
+      }
       const bw = 110, bh = 12, bx = e.x + e.w/2 - bw/2, by = e.y - 36;
       ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = '#ff4d6d'; ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (e.hp / e.maxHp)), bh - 2);
@@ -1521,11 +1609,17 @@ function draw() {
       ctx.fillRect(-20, -40, 40, 40);
     }
     if (powerup.type === 'shield') {
-      ctx.strokeStyle = 'rgba(114, 239, 221, 0.85)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, -drawSize * 0.45, drawSize * 0.48, 0, Math.PI * 2);
-      ctx.stroke();
+      const pEntry = EXTRA_SHEETS.powerups;
+      if (pEntry.ready && pEntry.frames[0]) {
+        const fc = pEntry.frames[0][Math.floor(tick / 8) % 7];
+        ctx.drawImage(fc, -drawSize * 0.55, -drawSize * 0.98, drawSize * 1.1, drawSize * 1.1);
+      } else {
+        ctx.strokeStyle = 'rgba(114, 239, 221, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -drawSize * 0.45, drawSize * 0.48, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
