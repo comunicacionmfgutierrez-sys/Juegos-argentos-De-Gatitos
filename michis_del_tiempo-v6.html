@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v39 Sprites Más Grandes + Orejas de Angelito Sin Corte)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v40 Sprites Gigantes + Pies Anclados al Suelo)</p>
   </div>
 
   <div class="world-bar">
@@ -491,12 +491,14 @@ function bakeGridSheet(entry) {
     const rowArr = [];
     for (let c = 0; c < entry.cols; c++) {
       const fc = document.createElement('canvas');
-      fc.width = 96; fc.height = 96;
+      fc.width = 128; fc.height = 128;
       const fctx = fc.getContext('2d');
       const sx = c * cw, sy = r * ch;
-      const scale = Math.min(fc.width / cw, fc.height / ch) * 0.90;
+      const scale = Math.min(fc.width / cw, fc.height / ch) * 0.96;
       const dw = cw * scale, dh = ch * scale;
-      fctx.drawImage(img, sx, sy, cw, ch, (fc.width - dw) / 2, (fc.height - dh) / 2, dw, dh);
+      const dx = (fc.width - dw) / 2;
+      const dy = fc.height - dh - 2;
+      fctx.drawImage(img, sx, sy, cw, ch, dx, dy, dw, dh);
       rowArr.push(fc);
     }
     baked.push(rowArr);
@@ -1498,7 +1500,7 @@ function draw() {
     const pEntry = EXTRA_SHEETS.powerups;
     if (pEntry.ready && pEntry.frames[2]) {
       const f = pEntry.frames[2][Math.floor(tick / 8) % 8];
-      ctx.drawImage(f, -30, -30, 60, 60);
+      ctx.drawImage(f, -44, -44, 88, 88);
     } else {
       ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
@@ -1528,7 +1530,7 @@ function draw() {
         ctx.save();
         ctx.translate(e.x + e.w / 2, e.y + e.h);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -98, -184, 196, 190);
+        ctx.drawImage(fc, -132, -236, 264, 240);
         ctx.restore();
         drewSprite = true;
       }
@@ -1541,7 +1543,7 @@ function draw() {
         ctx.save();
         ctx.translate(e.x + e.w / 2, e.y + e.h);
         if (e.vx < 0) ctx.scale(-1, 1);
-        ctx.drawImage(fc, -50, -92, 100, 96);
+        ctx.drawImage(fc, -70, -124, 140, 128);
         ctx.restore();
         drewSprite = true;
       }
@@ -1615,7 +1617,7 @@ function draw() {
       const pEntry = EXTRA_SHEETS.powerups;
       if (pEntry.ready && pEntry.frames[0]) {
         const fc = pEntry.frames[0][Math.floor(tick / 8) % 7];
-        ctx.drawImage(fc, -drawSize * 0.55, -drawSize * 0.98, drawSize * 1.1, drawSize * 1.1);
+        ctx.drawImage(fc, -drawSize * 0.72, -drawSize * 1.18, drawSize * 1.44, drawSize * 1.24);
       } else {
         ctx.strokeStyle = 'rgba(114, 239, 221, 0.85)';
         ctx.lineWidth = 3;
