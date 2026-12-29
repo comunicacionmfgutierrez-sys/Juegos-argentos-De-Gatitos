@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v20 Pies Alineados al Piso)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v21 Pies Alineados por Fila)</p>
   </div>
 
   <div class="world-bar">
@@ -390,6 +390,24 @@ function bakeSingleFrames(img) {
       const dx = (fc.width - dw) / 2;
       const dy = fc.height - dh - 5;
       fctx.drawImage(srcCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
+      // Medir cuántas filas vacías quedaron abajo en este frame horneado para alinear pies por michi
+      let footPad = 5;
+      try {
+        const fpx = fctx.getImageData(0, 0, fc.width, fc.height).data;
+        let lastY = fc.height - 1;
+        for (let y = fc.height - 1; y >= 0; y--) {
+          let hasPix = false;
+          for (let x = 0; x < fc.width; x++) {
+            const idx = (y * fc.width + x) * 4;
+            const a = fpx[idx + 3];
+            const isWhite = a > 235 && fpx[idx] > 238 && fpx[idx + 1] > 238 && fpx[idx + 2] > 238;
+            if (a > 30 && !isWhite) { hasPix = true; break; }
+          }
+          if (hasPix) { lastY = y; break; }
+        }
+        footPad = Math.max(0, (fc.height - 1) - lastY);
+      } catch (_) {}
+      fc.dataset.footPad = String(footPad);
       rowCanvases.push(fc);
     }
     rows.push(rowCanvases);
@@ -1273,8 +1291,8 @@ function draw() {
 
       const fc = bakedRows[selectedCat.row][desiredIdx] || bakedRows[selectedCat.row][0];
       const size = (player.w + 22) * sheetCal.zoom;
-      // En bakeSingleFrames la base tiene ~5px de margen en 96x96
-      const footOffset = (5 / 96) * size;
+      const rawPad = parseFloat(fc.dataset.footPad || '5');
+      const footOffset = (rawPad / 96) * size;
       ctx.drawImage(fc, -size / 2, -size + footOffset, size, size);
     } else {
       ctx.fillStyle = selectedCat.color;
