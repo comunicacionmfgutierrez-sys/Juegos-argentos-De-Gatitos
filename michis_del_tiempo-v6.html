@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v8 Fix Auto-Recorte)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v9 Recorte Manual + Clip)</p>
   </div>
 
   <div class="world-bar">
@@ -182,10 +182,23 @@
     </div>
     <div class="hud-group">
       <div class="hud-badge" id="hud-hp">❤️❤️❤️</div>
+      <button id="btn-cal" class="btn" style="padding:5px 10px;font-size:12px;">✂️ Recorte</button>
       <button id="btn-menu" class="btn" style="padding:5px 10px;font-size:12px;">Menú</button>
     </div>
   </div>
 
+  <div id="cal-bar" style="display:none;width:100%;background:#1a1333;border-bottom:1px solid rgba(255,255,255,0.16);padding:6px 12px;font-size:12px;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;z-index:12;">
+    <span>Margen Izq: <strong id="cal-left-val"></strong></span>
+    <button class="btn" style="padding:3px 8px;" onclick="adjCal('left',-0.01)">-</button>
+    <button class="btn" style="padding:3px 8px;" onclick="adjCal('left',0.01)">+</button>
+    <span>Cols: <strong id="cal-cols-val"></strong></span>
+    <button class="btn" style="padding:3px 8px;" onclick="adjCal('cols',-1)">-</button>
+    <button class="btn" style="padding:3px 8px;" onclick="adjCal('cols',1)">+</button>
+    <span>Corte: <strong id="cal-inset-val"></strong></span>
+    <button class="btn" style="padding:3px 8px;" onclick="adjCal('inset',-0.02)">-</button>
+    <button class="btn" style="padding:3px 8px;" onclick="adjCal('inset',0.02)">+</button>
+    <button class="btn" style="padding:3px 8px;" onclick="sheetCal.showGrid=!sheetCal.showGrid;updateCalLabels();">Ver Grilla</button>
+  </div>
   <div class="canvas-wrap">
     <canvas id="gameCanvas" width="960" height="480"></canvas>
   </div>
@@ -217,107 +230,36 @@
 </div>
 
 <script>
-// ================= CONFIGURACIÓN DEL SPRITE SHEET (AUTO-RECORTE) =================
+// ================= CONFIGURACIÓN DEL SPRITE SHEET (GRILLA + CALIBRACIÓN) =================
 const SPRITE_FILE = 'michis_sprites.png';
 const SHEET_COLS = 13;
 const SHEET_ROWS = 8;
-// Márgenes de respaldo si el auto-recorte no detecta bordes
-const FALLBACK_LEFT = 0.16;
-const FALLBACK_RIGHT = 0.99;
+
+// Calibración guardada en localStorage para que no tengas que volver a tocarla
+let sheetCal = {
+  left: parseFloat(localStorage.getItem('michis_cal_left') || '0.165'),
+  right: parseFloat(localStorage.getItem('michis_cal_right') || '0.995'),
+  cols: parseInt(localStorage.getItem('michis_cal_cols') || '13', 10),
+  inset: parseFloat(localStorage.getItem('michis_cal_inset') || '0.14'),
+  showGrid: false
+};
+
+function saveCal() {
+  localStorage.setItem('michis_cal_left', String(sheetCal.left));
+  localStorage.setItem('michis_cal_right', String(sheetCal.right));
+  localStorage.setItem('michis_cal_cols', String(sheetCal.cols));
+  localStorage.setItem('michis_cal_inset', String(sheetCal.inset));
+}
 
 const spriteImg = new Image();
 let spriteReady = false;
-// frameMap[row] = array of { x, y, w, h }
-let frameMap = [];
-
-function detectFramesFromImage(img) {
-  try {
-    const off = document.createElement('canvas');
-    off.width = img.width;
-    off.height = img.height;
-    const octx = off.getContext('2d', { willReadFrequently: true });
-    octx.drawImage(img, 0, 0);
-    const imgData = octx.getImageData(0, 0, off.width, off.height);
-    const { data, width, height } = imgData;
-
-    const isBg = (idx) => {
-      const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
-      if (a < 25) return true;
-      // Considerar fondo blanco o gris muy claro si la imagen no tiene transparencia real
-      if (a > 240 && r > 242 && g > 242 && b > 242) return true;
-      return false;
-    };
-
-    // 1. Detectar filas con contenido
-    const rowHasContent = new Uint8Array(height);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        if (!isBg((y * width + x) * 4)) { rowHasContent[y] = 1; break; }
-      }
-    }
-    const rowBands = [];
-    let inBand = false, startY = 0;
-    for (let y = 0; y < height; y++) {
-      if (rowHasContent[y] && !inBand) { inBand = true; startY = y; }
-      else if (!rowHasContent[y] && inBand) {
-        if (y - startY > 14) rowBands.push([startY, y - 1]);
-        inBand = false;
-      }
-    }
-    if (inBand && height - startY > 14) rowBands.push([startY, height - 1]);
-
-    if (rowBands.length !== SHEET_ROWS) return [];
-
-    // 2. Dentro de cada fila, agrupar columnas contiguas en frames individuales
-    const map = [];
-    for (let r = 0; r < rowBands.length; r++) {
-      const [y0, y1] = rowBands[r];
-      const colHas = new Uint8Array(width);
-      for (let x = 0; x < width; x++) {
-        for (let y = y0; y <= y1; y++) {
-          if (!isBg((y * width + x) * 4)) { colHas[x] = 1; break; }
-        }
-      }
-      const frames = [];
-      let inCol = false, startX = 0, gap = 0;
-      for (let x = 0; x < width; x++) {
-        if (colHas[x]) {
-          if (!inCol) { inCol = true; startX = x; }
-          gap = 0;
-        } else if (inCol) {
-          gap++;
-          if (gap >= 4) {
-            const endX = x - gap;
-            if (endX - startX > 10) {
-              frames.push({ x: startX, y: y0, w: endX - startX + 1, h: y1 - y0 + 1 });
-            }
-            inCol = false; gap = 0;
-          }
-        }
-      }
-      if (inCol && (width - 1 - startX) > 10) {
-        frames.push({ x: startX, y: y0, w: width - startX, h: y1 - y0 + 1 });
-      }
-      map.push(frames);
-    }
-    return map;
-  } catch (err) {
-    return [];
-  }
-}
+spriteImg.crossOrigin = 'anonymous';
 
 spriteImg.onload = () => {
   spriteReady = true;
-  frameMap = detectFramesFromImage(spriteImg);
-  const autoOk = frameMap.length === SHEET_ROWS && frameMap.every(r => r.length >= 6);
   const st = document.getElementById('sprite-status');
-  if (autoOk) {
-    st.textContent = `Sprites: AUTO-RECORTE OK (${frameMap[0].length} frames/fila)`;
-    st.style.color = '#7ef2a6';
-  } else {
-    st.textContent = `Sprites: RECORTE CALIBRADO (filas:${frameMap.length})`;
-    st.style.color = '#f6c453';
-  }
+  st.textContent = `Sprites: OK (${spriteImg.width}x${spriteImg.height})`;
+  st.style.color = '#7ef2a6';
 };
 spriteImg.onerror = () => {
   spriteReady = false;
@@ -928,35 +870,25 @@ function draw() {
       else if (player.anim === 'jump') desiredIdx = 7 + (Math.floor(player.animTime / 10) % 2);
       else desiredIdx = 9 + (Math.floor(player.animTime / 6) % 4);
 
-      const rowFrames = frameMap[selectedCat.row];
-      if (rowFrames && rowFrames.length > 0) {
-        const fr = rowFrames[Math.min(desiredIdx, rowFrames.length - 1)];
-        const pad = 2;
-        const sx = Math.max(0, fr.x - pad);
-        const sy = Math.max(0, fr.y - pad);
-        const sw = Math.min(spriteImg.width - sx, fr.w + pad * 2);
-        const sh = Math.min(spriteImg.height - sy, fr.h + pad * 2);
-        const scale = Math.min((player.w + 18) / sw, (player.h + 18) / sh);
-        const dw = sw * scale, dh = sh * scale;
-        ctx.drawImage(spriteImg, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
-      } else {
-        const usableW = spriteImg.width * (FALLBACK_RIGHT - FALLBACK_LEFT);
-        const startX = spriteImg.width * FALLBACK_LEFT;
-        const fw = usableW / SHEET_COLS;
-        const fh = spriteImg.height / SHEET_ROWS;
-        const inset = fw * 0.08;
-        ctx.drawImage(
-          spriteImg,
-          startX + desiredIdx * fw + inset,
-          selectedCat.row * fh + 2,
-          Math.max(1, fw - inset * 2),
-          Math.max(1, fh - 4),
-          -player.w / 2 - 6,
-          -player.h / 2 - 6,
-          player.w + 12,
-          player.h + 12
-        );
-      }
+      const cols = Math.max(6, sheetCal.cols);
+      const colIdx = desiredIdx % cols;
+      const startX = spriteImg.width * sheetCal.left;
+      const usableW = Math.max(100, spriteImg.width * (sheetCal.right - sheetCal.left));
+      const fw = usableW / cols;
+      const fh = spriteImg.height / SHEET_ROWS;
+      const padX = fw * sheetCal.inset;
+      const padY = fh * 0.06;
+
+      const sx = startX + colIdx * fw + padX;
+      const sy = selectedCat.row * fh + padY;
+      const sw = Math.max(8, fw - padX * 2);
+      const sh = Math.max(8, fh - padY * 2);
+
+      // Clip estricto para que nunca se filtre el frame vecino
+      ctx.beginPath();
+      ctx.rect(-player.w / 2 - 8, -player.h / 2 - 8, player.w + 16, player.h + 16);
+      ctx.clip();
+      ctx.drawImage(spriteImg, sx, sy, sw, sh, -player.w / 2 - 6, -player.h / 2 - 6, player.w + 12, player.h + 12);
     } else {
       ctx.fillStyle = selectedCat.color; ctx.fillRect(-20, -20, 40, 40);
     }
@@ -971,6 +903,16 @@ function draw() {
   if (w.mode === 'ice') {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     for (const s of snow) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  if (spriteReady && sheetCal.showGrid) {
+    const pw = 240, ph = 90;
+    ctx.fillStyle = 'rgba(0,0,0,0.82)';
+    ctx.fillRect(10, 10, pw, ph);
+    ctx.drawImage(spriteImg, 10, 10, pw, ph);
+    ctx.strokeStyle = '#ffeb3b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(10 + pw * sheetCal.left, 10, pw * (sheetCal.right - sheetCal.left), ph);
   }
 
   // Efecto Linterna en la oscuridad (Mundo 4: Biblioteca Prohibida)
@@ -1034,6 +976,26 @@ function bindAction(id, key) {
 }
 bindAction('btn-jump', 'jump');
 bindAction('btn-magic', 'magic');
+
+function updateCalLabels() {
+  document.getElementById('cal-left-val').textContent = sheetCal.left.toFixed(3);
+  document.getElementById('cal-cols-val').textContent = String(sheetCal.cols);
+  document.getElementById('cal-inset-val').textContent = sheetCal.inset.toFixed(2);
+}
+window.adjCal = function(key, delta) {
+  if (key === 'left') sheetCal.left = Math.max(0, Math.min(0.5, sheetCal.left + delta));
+  if (key === 'cols') sheetCal.cols = Math.max(6, Math.min(20, sheetCal.cols + delta));
+  if (key === 'inset') sheetCal.inset = Math.max(0, Math.min(0.35, sheetCal.inset + delta));
+  saveCal();
+  updateCalLabels();
+};
+document.getElementById('btn-cal').onclick = () => {
+  const bar = document.getElementById('cal-bar');
+  const next = bar.style.display === 'none';
+  bar.style.display = next ? 'flex' : 'none';
+  sheetCal.showGrid = next;
+  updateCalLabels();
+};
 </script>
 </body>
 </html>
