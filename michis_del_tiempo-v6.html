@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v47 Reliquias Variadas + Power-ups Reales en Escena)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v48 Escudo Powerup Exacto por Fila)</p>
   </div>
 
   <div class="world-bar">
@@ -1046,7 +1046,7 @@ function startLevel() {
     for (let i = 0; i < selectedCat.target; i++) {
       const gx = 380 + i * Math.floor((WORLD_W - 650) / Math.max(1, selectedCat.target));
       const gy = (selectedCat.objType === 'moondust' || selectedCat.objType === 'wingedkey') ? 165 : (i % 2 === 0 ? 260 : 355);
-      goals.push({ x: gx, y: gy, w: 30, h: 30, collected: false });
+      goals.push({ x: gx, y: gy, w: 30, h: 30, collected: false, pRow: i % 3 });
     }
   }
 
@@ -1544,7 +1544,7 @@ function draw() {
     const bob = Math.sin(tick * 0.08 + g.x) * 5;
     ctx.save(); ctx.translate(g.x, g.y + bob);
     const pEntry = EXTRA_SHEETS.powerups;
-    const row = gi % 3;
+    const row = (typeof g.pRow === 'number') ? g.pRow : (gi % 3);
     if (pEntry.ready && pEntry.frames[row]) {
       const f = pEntry.frames[row][Math.floor(tick / 8) % 8];
       ctx.drawImage(f, -38, -38, 76, 76);
@@ -1693,6 +1693,11 @@ function draw() {
       ctx.arc(0, -drawSize * 0.48, r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+      const pEntry = EXTRA_SHEETS.powerups;
+      if (pEntry.ready && pEntry.frames[0]) {
+        const sc = pEntry.frames[0][Math.floor(tick / 8) % 8];
+        ctx.drawImage(sc, -18, -drawSize * 1.18, 36, 36);
+      }
     }
     ctx.restore();
   }
