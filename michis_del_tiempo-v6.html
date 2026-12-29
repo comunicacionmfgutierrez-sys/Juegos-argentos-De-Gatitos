@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v9 Recorte Manual + Clip)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v10 Grilla 8x12 + Guía)</p>
   </div>
 
   <div class="world-bar">
@@ -187,17 +187,21 @@
     </div>
   </div>
 
-  <div id="cal-bar" style="display:none;width:100%;background:#1a1333;border-bottom:1px solid rgba(255,255,255,0.16);padding:6px 12px;font-size:12px;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;z-index:12;">
-    <span>Margen Izq: <strong id="cal-left-val"></strong></span>
-    <button class="btn" style="padding:3px 8px;" onclick="adjCal('left',-0.01)">-</button>
-    <button class="btn" style="padding:3px 8px;" onclick="adjCal('left',0.01)">+</button>
+  <div id="cal-bar" style="display:none;width:100%;background:#1a1333;border-bottom:1px solid rgba(255,255,255,0.16);padding:6px 12px;font-size:12px;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;z-index:12;">
+    <span>Izq: <strong id="cal-left-val"></strong></span>
+    <button class="btn" style="padding:3px 7px;" onclick="adjCal('left',-0.01)">-</button>
+    <button class="btn" style="padding:3px 7px;" onclick="adjCal('left',0.01)">+</button>
+    <span>Der: <strong id="cal-right-val"></strong></span>
+    <button class="btn" style="padding:3px 7px;" onclick="adjCal('right',-0.01)">-</button>
+    <button class="btn" style="padding:3px 7px;" onclick="adjCal('right',0.01)">+</button>
     <span>Cols: <strong id="cal-cols-val"></strong></span>
-    <button class="btn" style="padding:3px 8px;" onclick="adjCal('cols',-1)">-</button>
-    <button class="btn" style="padding:3px 8px;" onclick="adjCal('cols',1)">+</button>
+    <button class="btn" style="padding:3px 7px;" onclick="adjCal('cols',-1)">-</button>
+    <button class="btn" style="padding:3px 7px;" onclick="adjCal('cols',1)">+</button>
     <span>Corte: <strong id="cal-inset-val"></strong></span>
-    <button class="btn" style="padding:3px 8px;" onclick="adjCal('inset',-0.02)">-</button>
-    <button class="btn" style="padding:3px 8px;" onclick="adjCal('inset',0.02)">+</button>
-    <button class="btn" style="padding:3px 8px;" onclick="sheetCal.showGrid=!sheetCal.showGrid;updateCalLabels();">Ver Grilla</button>
+    <button class="btn" style="padding:3px 7px;" onclick="adjCal('inset',-0.02)">-</button>
+    <button class="btn" style="padding:3px 7px;" onclick="adjCal('inset',0.02)">+</button>
+    <button class="btn" style="padding:3px 7px;" onclick="sheetCal.showGrid=!sheetCal.showGrid;updateCalLabels();">Grilla</button>
+    <button class="btn" style="padding:3px 7px;" onclick="resetCal()">Reset</button>
   </div>
   <div class="canvas-wrap">
     <canvas id="gameCanvas" width="960" height="480"></canvas>
@@ -237,18 +241,20 @@ const SHEET_ROWS = 8;
 
 // Calibración guardada en localStorage para que no tengas que volver a tocarla
 let sheetCal = {
-  left: parseFloat(localStorage.getItem('michis_cal_left') || '0.165'),
-  right: parseFloat(localStorage.getItem('michis_cal_right') || '0.995'),
-  cols: parseInt(localStorage.getItem('michis_cal_cols') || '13', 10),
-  inset: parseFloat(localStorage.getItem('michis_cal_inset') || '0.14'),
+  left: parseFloat(localStorage.getItem('michis_cal_left_v10') || '0.168'),
+  right: parseFloat(localStorage.getItem('michis_cal_right_v10') || '0.992'),
+  cols: parseInt(localStorage.getItem('michis_cal_cols_v10') || '12', 10),
+  inset: parseFloat(localStorage.getItem('michis_cal_inset_v10') || '0.06'),
+  yPad: parseFloat(localStorage.getItem('michis_cal_ypad_v10') || '0.08'),
   showGrid: false
 };
 
 function saveCal() {
-  localStorage.setItem('michis_cal_left', String(sheetCal.left));
-  localStorage.setItem('michis_cal_right', String(sheetCal.right));
-  localStorage.setItem('michis_cal_cols', String(sheetCal.cols));
-  localStorage.setItem('michis_cal_inset', String(sheetCal.inset));
+  localStorage.setItem('michis_cal_left_v10', String(sheetCal.left));
+  localStorage.setItem('michis_cal_right_v10', String(sheetCal.right));
+  localStorage.setItem('michis_cal_cols_v10', String(sheetCal.cols));
+  localStorage.setItem('michis_cal_inset_v10', String(sheetCal.inset));
+  localStorage.setItem('michis_cal_ypad_v10', String(sheetCal.yPad));
 }
 
 const spriteImg = new Image();
@@ -877,18 +883,20 @@ function draw() {
       const fw = usableW / cols;
       const fh = spriteImg.height / SHEET_ROWS;
       const padX = fw * sheetCal.inset;
-      const padY = fh * 0.06;
+      const padY = fh * sheetCal.yPad;
 
       const sx = startX + colIdx * fw + padX;
       const sy = selectedCat.row * fh + padY;
       const sw = Math.max(8, fw - padX * 2);
       const sh = Math.max(8, fh - padY * 2);
 
-      // Clip estricto para que nunca se filtre el frame vecino
+      const scale = Math.min((player.w + 18) / sw, (player.h + 18) / sh);
+      const dw = sw * scale, dh = sh * scale;
+
       ctx.beginPath();
-      ctx.rect(-player.w / 2 - 8, -player.h / 2 - 8, player.w + 16, player.h + 16);
+      ctx.rect(-player.w / 2 - 12, -player.h / 2 - 12, player.w + 24, player.h + 24);
       ctx.clip();
-      ctx.drawImage(spriteImg, sx, sy, sw, sh, -player.w / 2 - 6, -player.h / 2 - 6, player.w + 12, player.h + 12);
+      ctx.drawImage(spriteImg, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
     } else {
       ctx.fillStyle = selectedCat.color; ctx.fillRect(-20, -20, 40, 40);
     }
@@ -906,13 +914,28 @@ function draw() {
   }
 
   if (spriteReady && sheetCal.showGrid) {
-    const pw = 240, ph = 90;
-    ctx.fillStyle = 'rgba(0,0,0,0.82)';
+    const pw = 360, ph = 135;
+    ctx.fillStyle = 'rgba(0,0,0,0.88)';
     ctx.fillRect(10, 10, pw, ph);
     ctx.drawImage(spriteImg, 10, 10, pw, ph);
+    const gx = 10 + pw * sheetCal.left;
+    const gw = pw * (sheetCal.right - sheetCal.left);
     ctx.strokeStyle = '#ffeb3b';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(10 + pw * sheetCal.left, 10, pw * (sheetCal.right - sheetCal.left), ph);
+    ctx.strokeRect(gx, 10, gw, ph);
+    const colW = gw / Math.max(6, sheetCal.cols);
+    ctx.strokeStyle = 'rgba(114,239,221,0.55)';
+    ctx.lineWidth = 1;
+    for (let c = 1; c < sheetCal.cols; c++) {
+      ctx.beginPath(); ctx.moveTo(gx + c * colW, 10); ctx.lineTo(gx + c * colW, 10 + ph); ctx.stroke();
+    }
+    const rowH = ph / SHEET_ROWS;
+    ctx.strokeStyle = 'rgba(255,112,166,0.55)';
+    for (let r = 1; r < SHEET_ROWS; r++) {
+      ctx.beginPath(); ctx.moveTo(10, 10 + r * rowH); ctx.lineTo(10 + pw, 10 + r * rowH); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ff4d6d';
+    ctx.strokeRect(10, 10 + selectedCat.row * rowH, pw, rowH);
   }
 
   // Efecto Linterna en la oscuridad (Mundo 4: Biblioteca Prohibida)
@@ -979,13 +1002,24 @@ bindAction('btn-magic', 'magic');
 
 function updateCalLabels() {
   document.getElementById('cal-left-val').textContent = sheetCal.left.toFixed(3);
+  document.getElementById('cal-right-val').textContent = sheetCal.right.toFixed(3);
   document.getElementById('cal-cols-val').textContent = String(sheetCal.cols);
   document.getElementById('cal-inset-val').textContent = sheetCal.inset.toFixed(2);
 }
 window.adjCal = function(key, delta) {
   if (key === 'left') sheetCal.left = Math.max(0, Math.min(0.5, sheetCal.left + delta));
+  if (key === 'right') sheetCal.right = Math.max(0.5, Math.min(1.0, sheetCal.right + delta));
   if (key === 'cols') sheetCal.cols = Math.max(6, Math.min(20, sheetCal.cols + delta));
   if (key === 'inset') sheetCal.inset = Math.max(0, Math.min(0.35, sheetCal.inset + delta));
+  saveCal();
+  updateCalLabels();
+};
+window.resetCal = function() {
+  sheetCal.left = 0.168;
+  sheetCal.right = 0.992;
+  sheetCal.cols = 12;
+  sheetCal.inset = 0.06;
+  sheetCal.yPad = 0.08;
   saveCal();
   updateCalLabels();
 };
