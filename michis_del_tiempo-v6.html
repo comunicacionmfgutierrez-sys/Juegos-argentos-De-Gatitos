@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v13 Recorte Fino X/Y/Ancho)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v15 Viajes en el Tiempo + Trivias Pop)</p>
   </div>
 
   <div class="world-bar">
@@ -178,6 +178,7 @@
       <div class="hud-badge" id="hud-level">Mundo 1-1</div>
       <div class="hud-badge" id="hud-obj">Objetivo: 0/3</div>
       <div class="hud-badge" id="hud-progress">Avance: 0%</div>
+      <div class="hud-badge" id="hud-era" style="color:#ffe066;">Época</div>
       <div class="hud-badge" id="hud-twist" style="color:#c7b8ff;">Modo</div>
     </div>
     <div class="hud-group">
@@ -204,6 +205,11 @@
     <button class="btn" style="padding:3px 7px;" onclick="resetCal()">Reset</button>
   </div>
   <div class="canvas-wrap">
+    <div id="time-jump-banner" style="display:none;position:absolute;inset:0;background:radial-gradient(circle,rgba(155,114,255,0.45),rgba(10,6,24,0.92));z-index:20;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;pointer-events:none;">
+      <div style="font-size:13px;letter-spacing:2px;color:#72efdd;text-transform:uppercase;margin-bottom:6px;">⏳ Salto Temporal</div>
+      <div id="tj-era" style="font-size:28px;font-weight:800;color:#f6c453;text-shadow:0 0 18px rgba(246,196,83,0.7);"></div>
+      <div id="tj-sub" style="font-size:14px;color:#f5f1ff;margin-top:6px;"></div>
+    </div>
     <canvas id="gameCanvas" width="960" height="480"></canvas>
   </div>
 
@@ -218,6 +224,16 @@
       <button class="action-btn btn-magic" id="btn-magic" aria-label="Magia">✨<span>MAGIA</span></button>
       <button class="action-btn btn-jump" id="btn-jump" aria-label="Saltar">▲<span>SALTO</span></button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL DE TRIVIA POP MÁGICA (80s, 90s, 2000s) -->
+<div id="trivia-overlay" class="overlay" style="z-index:35;">
+  <div class="modal" style="max-width:480px;">
+    <div style="font-size:12px;color:#72efdd;font-weight:700;letter-spacing:1px;margin-bottom:4px;" id="trivia-tag">TRIVIA TEMPORAL</div>
+    <h2 id="trivia-q" style="font-size:18px;line-height:1.35;"></h2>
+    <div id="trivia-opts" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+    <p id="trivia-feedback" style="margin:0;min-height:20px;font-weight:700;"></p>
   </div>
 </div>
 
@@ -260,23 +276,64 @@ let bakedRows = [];
 function bakeSingleFrames(img) {
   const rows = [];
   const rowH = img.height / SHEET_ROWS;
+  const off = document.createElement('canvas');
+  off.width = img.width;
+  off.height = img.height;
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  octx.drawImage(img, 0, 0);
+
   for (let r = 0; r < SHEET_ROWS; r++) {
     const rowCanvases = [];
-    const sy = Math.max(0, r * rowH + rowH * (0.08 + sheetCal.shiftY));
-    const sh = Math.max(10, rowH * 0.84);
+    const sy = Math.max(0, r * rowH + rowH * (0.06 + sheetCal.shiftY));
+    const sh = Math.max(10, rowH * 0.88);
     for (let c = 0; c < BASE_CELLS.length; c++) {
       let [x0, x1] = BASE_CELLS[c];
-      x0 = Math.max(0, Math.min(0.95, x0 + sheetCal.shiftX + sheetCal.trimX));
-      x1 = Math.max(x0 + 0.015, Math.min(1.0, x1 + sheetCal.shiftX - sheetCal.trimX));
-      const sx = x0 * img.width;
-      const sw = Math.max(8, (x1 - x0) * img.width);
+      // Jump (7..8) y Magia (9..12) tienen efectos más anchos: damos un pelín menos de recorte lateral
+      const extraTrim = (c >= 7) ? sheetCal.trimX * 0.5 : sheetCal.trimX;
+      x0 = Math.max(0, Math.min(0.95, x0 + sheetCal.shiftX + extraTrim));
+      x1 = Math.max(x0 + 0.015, Math.min(1.0, x1 + sheetCal.shiftX - extraTrim));
+      const sx = Math.floor(x0 * img.width);
+      const sw = Math.max(8, Math.floor((x1 - x0) * img.width));
+      const syInt = Math.floor(sy);
+      const shInt = Math.max(8, Math.floor(sh));
+
+      // Recorte interior suave para centrar el gato y evitar bordes blancos/vecinos
+      let minX = 0, maxX = sw - 1, minY = 0, maxY = shInt - 1;
+      try {
+        const px = octx.getImageData(sx, syInt, sw, shInt).data;
+        let found = false;
+        let lx = sw, rx = 0, ty = shInt, by = 0;
+        for (let y = 0; y < shInt; y++) {
+          for (let x = 0; x < sw; x++) {
+            const i = (y * sw + x) * 4;
+            const a = px[i + 3];
+            const isWhite = a > 235 && px[i] > 240 && px[i + 1] > 240 && px[i + 2] > 240;
+            if (a > 30 && !isWhite) {
+              found = true;
+              if (x < lx) lx = x;
+              if (x > rx) rx = x;
+              if (y < ty) ty = y;
+              if (y > by) by = y;
+            }
+          }
+        }
+        if (found && (rx - lx) > 8 && (by - ty) > 8) {
+          minX = lx; maxX = rx; minY = ty; maxY = by;
+        }
+      } catch (_) {}
+
+      const cw = Math.max(1, maxX - minX + 1);
+      const ch = Math.max(1, maxY - minY + 1);
 
       const fc = document.createElement('canvas');
       fc.width = 96; fc.height = 96;
       const fctx = fc.getContext('2d');
-      const scale = Math.min(fc.width / sw, fc.height / sh) * 0.9;
-      const dw = sw * scale, dh = sh * scale;
-      fctx.drawImage(img, sx, sy, sw, sh, (fc.width - dw) / 2, (fc.height - dh) / 2, dw, dh);
+      const scale = Math.min(fc.width / cw, fc.height / ch) * 0.88;
+      const dw = cw * scale, dh = ch * scale;
+      // Anclar la base cerca del piso del frame para que el salto no pegue tirones
+      const dx = (fc.width - dw) / 2;
+      const dy = fc.height - dh - 5;
+      fctx.drawImage(off, sx + minX, syInt + minY, cw, ch, dx, dy, dw, dh);
       rowCanvases.push(fc);
     }
     rows.push(rowCanvases);
@@ -322,33 +379,33 @@ const CATS = [
 const WORLDS = [
   { name: 'Armario de las Tías (90s)', sky1: '#1d1135', sky2: '#432864', ground: '#5c4033', plat: '#8d6e63',
     mode: 'classic', modeLabel: 'Clásico', gravity: 0.55, wind: 0, slippery: false,
-    subs: ['Pasillo de Cuadros', 'Cocina de Tostadas', 'Aspiradora Embrujada'] },
+    era: '1996 · Años 90', subs: ['Pasillo de Cuadros', 'Cocina de Tostadas', 'Aspiradora Embrujada'] },
   { name: 'Expreso 9 y ¾ (1991)', sky1: '#131d33', sky2: '#334a6b', ground: '#3e2723', plat: '#6d4c41',
     mode: 'runner', modeLabel: 'Te persigue el humo', gravity: 0.55, wind: -0.4, slippery: false,
-    subs: ['Andén de Niebla', 'Vagones en Movimiento', 'Dementor de Humo'] },
+    era: '1991 · Expreso Mágico', subs: ['Andén de Niebla', 'Vagones en Movimiento', 'Dementor de Humo'] },
   { name: 'Bosque de Hadas', sky1: '#0d241c', sky2: '#1f4e3d', ground: '#2e4a2b', plat: '#4c7542',
     mode: 'bounce', modeLabel: 'Setas Trampolín', gravity: 0.50, wind: 0, slippery: false,
-    subs: ['Setas Saltarinas', 'Pantano de Calderos', 'Troll de Piedra'] },
+    era: 'Siglo XII · Edad Media', subs: ['Setas Saltarinas', 'Pantano de Calderos', 'Troll de Piedra'] },
   { name: 'Biblioteca Prohibida', sky1: '#231510', sky2: '#4f2c20', ground: '#4a2f1d', plat: '#805334',
     mode: 'dark', modeLabel: 'A oscuras (Linterna)', gravity: 0.55, wind: 0, slippery: false,
-    subs: ['Libros Mordedores', 'Torre del Reloj', 'Guardián de Tinta'] },
+    era: '1520 · Renacimiento', subs: ['Libros Mordedores', 'Torre del Reloj', 'Guardián de Tinta'] },
   { name: 'Baile de Invierno (1994)', sky1: '#10253f', sky2: '#2d6187', ground: '#3a5f7d', plat: '#7eb2d6',
     mode: 'ice', modeLabel: 'Hielo + Nieve', gravity: 0.55, wind: 0.15, slippery: true,
-    subs: ['Jardines de Hielo', 'Candiles Flotantes', 'Caballero de Cristal'] },
+    era: '1994 · Invierno 90s', subs: ['Jardines de Hielo', 'Candiles Flotantes', 'Caballero de Cristal'] },
   { name: 'Tienda de Pócimas', sky1: '#2b1038', sky2: '#6b226f', ground: '#4d2b57', plat: '#91469c',
     mode: 'lowgrav', modeLabel: 'Gravedad Lunar', gravity: 0.28, wind: 0, slippery: false,
-    subs: ['Caramelos Explosivos', 'Sótano Invertido', 'Golem de Dulces'] },
+    era: '2002 · Dosmiles', subs: ['Caramelos Explosivos', 'Sótano Invertido', 'Golem de Dulces'] },
   { name: 'Laberinto del Giratiempo', sky1: '#132620', sky2: '#2d5749', ground: '#264234', plat: '#487860',
     mode: 'gaps', modeLabel: 'Pozos sin piso', gravity: 0.55, wind: 0, slippery: false,
-    subs: ['Setos Móviles', 'Fuente de Deseos', 'Esfinge del Tiempo'] },
+    era: '1924 · Giratiempo', subs: ['Setos Móviles', 'Fuente de Deseos', 'Esfinge del Tiempo'] },
   { name: 'Depto. de Misterios (2099)', sky1: '#081226', sky2: '#122f5e', ground: '#1a2f4a', plat: '#2d6ba1',
     mode: 'blinking', modeLabel: 'Plataformas Fantasma', gravity: 0.52, wind: 0, slippery: false,
-    subs: ['Profecías de Neón', 'Sala Espacio-Tiempo', 'Cronos Mecánico'] },
+    era: '2099 · Futuro Neón', subs: ['Profecías de Neón', 'Sala Espacio-Tiempo', 'Cronos Mecánico'] },
   { name: 'El Otro Reino', sky1: '#291242', sky2: '#7b2cbf', ground: '#432069', plat: '#9d4edd',
     mode: 'rain', modeLabel: 'Lluvia de Meteoritos', gravity: 0.44, wind: 0.2, slippery: false,
-    subs: ['Carretera de Nubes', 'Palacio del Consejo', 'Jueza Suprema'] },
+    era: 'Fuera del Tiempo · Otro Reino', subs: ['Carretera de Nubes', 'Palacio del Consejo', 'Jueza Suprema'] },
   { name: 'Fin de los Tiempos', sky1: '#1a0a10', sky2: '#5c1423', ground: '#2e161d', plat: '#78263b',
-    mode: 'arena', modeLabel: 'Duelo en Arena', gravity: 0.56, wind: -0.25, slippery: true,
+    mode: 'arena', modeLabel: 'Duelo en Arena', gravity: 0.56, wind: -0.25, slippery: true, era: 'Año ∞ · Fin de los Tiempos',
     subs: ['Escalera Móvil', 'Techo de Tormenta', 'Duelo vs Lord Kronos'] }
 ];
 
@@ -367,6 +424,70 @@ let camX = 0, rafId = null, gameActive = false, tick = 0;
 
 let player, platforms = [], hazards = [], enemies = [], goals = [], projectiles = [], enemyShots = [], particles = [], meteors = [], snow = [], portal;
 let wallX = -180; // Muro de humo que te persigue en el Mundo 2
+let triviaUsed = new Set();
+let triviaOpen = false;
+let timeWarpAlpha = 0;
+
+const TRIVIA_BANK = [
+  { era: '90s · Serie', q: 'En "Sabrina, la bruja adolescente", ¿cómo se llamaba su gato sarcástico?', opts: ['Salem', 'Crookshanks', 'Binx'], ans: 0 },
+  { era: '90s · Película', q: 'En Harry Potter, ¿qué objeto permite viajar atrás en el tiempo?', opts: ['El Giratiempo', 'La Capa de Invisibilidad', 'El Pensadero'], ans: 0 },
+  { era: '80s · Película', q: 'En "Volver al Futuro", ¿a qué velocidad debe ir el DeLorean para viajar en el tiempo?', opts: ['88 mph', '60 mph', '100 mph'], ans: 0 },
+  { era: '80s · Música', q: '¿Qué banda cantó "Every Little Thing She Does Is Magic" en 1981?', opts: ['The Police', 'A-ha', 'Tears for Fears'], ans: 0 },
+  { era: '90s · Música', q: '¿Qué dúo pop argentino lanzó "Bailan Rochas" y "Luna de miel" en los 90/2000?', opts: ['Miranda!', 'Illya Kuryaki', 'Bandana'], ans: 0 },
+  { era: '2000s · Película', q: '¿Cómo se llama la tienda de bromas y magia de los gemelos Weasley en Harry Potter?', opts: ['Sortilegios Weasley', 'Honeydukes', 'Ollivanders'], ans: 0 },
+  { era: '90s · Serie', q: '¿Qué hermana mayor cuida a Sabrina en la sitcom de los 90?', opts: ['Zelda', 'Daphne', 'Prue'], ans: 0 },
+  { era: '80s · Película', q: 'En "Los Cazafantasmas" (1984), ¿cómo se llama el edificio embrujado?', opts: ['550 Central Park West', 'Baker Street', 'Elm Street'], ans: 0 },
+  { era: '2000s · Música', q: '¿Qué canción de 2000s de Evanescence tiene estética gótica/mágica?', opts: ['Bring Me to Life', 'Hung Up', 'Toxic'], ans: 0 },
+  { era: '90s · Película', q: 'En "Practical Magic" (Hechizo de amor, 1998), ¿quiénes protagonizan como hermanas brujas?', opts: ['Sandra Bullock y Nicole Kidman', 'Winona Ryder y Cher', 'Julia Roberts y Meg Ryan'], ans: 0 }
+];
+
+function triggerTrivia(reason) {
+  if (triviaOpen || !gameActive) return;
+  const available = TRIVIA_BANK.map((_, i) => i).filter(i => !triviaUsed.has(i));
+  if (available.length === 0) triviaUsed.clear();
+  const pool = TRIVIA_BANK.map((_, i) => i).filter(i => !triviaUsed.has(i));
+  const idx = pool[Math.floor(Math.random() * pool.length)];
+  triviaUsed.add(idx);
+  const item = TRIVIA_BANK[idx];
+
+  triviaOpen = true;
+  gameActive = false;
+  keys.left = keys.right = keys.jump = keys.magic = false;
+
+  document.getElementById('trivia-tag').textContent = `TRIVIA · ${item.era} (${reason})`;
+  document.getElementById('trivia-q').textContent = item.q;
+  const fb = document.getElementById('trivia-feedback');
+  fb.textContent = '';
+  const optsDiv = document.getElementById('trivia-opts');
+  optsDiv.innerHTML = '';
+
+  item.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.style.textAlign = 'left';
+    btn.textContent = opt;
+    btn.onclick = () => {
+      if (i === item.ans) {
+        fb.style.color = '#7ef2a6';
+        fb.textContent = '¡Correcto! +1 ❤️ y salto temporal estabilizado.';
+        player.hp = Math.min(3, player.hp + 1);
+        timeWarpAlpha = 1;
+        updateHud();
+      } else {
+        fb.style.color = '#ff70a6';
+        fb.textContent = `Casi: era "${item.opts[item.ans]}". ¡Seguimos!`;
+      }
+      setTimeout(() => {
+        document.getElementById('trivia-overlay').classList.remove('active');
+        triviaOpen = false;
+        gameActive = true;
+        loop();
+      }, 1150);
+    };
+    optsDiv.appendChild(btn);
+  });
+  document.getElementById('trivia-overlay').classList.add('active');
+}
 
 function seededRand(seed) {
   let s = seed % 2147483647;
@@ -530,6 +651,12 @@ function startLevel() {
   portal = { x: WORLD_W - 130, y: 310, w: 66, h: 110 };
 
   updateHud();
+  const banner = document.getElementById('time-jump-banner');
+  document.getElementById('tj-era').textContent = w.era;
+  document.getElementById('tj-sub').textContent = `Mundo ${worldIdx + 1}-${subIdx + 1}: ${w.subs[subIdx]} · ${w.modeLabel}`;
+  banner.style.display = 'flex';
+  timeWarpAlpha = 1;
+  setTimeout(() => { banner.style.display = 'none'; }, 1350);
   gameActive = true;
   if (rafId) cancelAnimationFrame(rafId);
   loop();
@@ -550,6 +677,7 @@ function updateHud() {
     : `${selectedCat.objLabel}: <strong>${player.progress}/${player.target}</strong>`;
   const pct = Math.min(100, Math.round((player.x / (WORLD_W - 140)) * 100));
   document.getElementById('hud-progress').innerHTML = `Avance: <strong>${pct}%</strong>`;
+  document.getElementById('hud-era').textContent = w.era;
   document.getElementById('hud-twist').textContent = w.modeLabel;
   document.getElementById('hud-hp').textContent = '❤️'.repeat(Math.max(0, player.hp)) || '💔';
 }
@@ -749,6 +877,7 @@ function update() {
   for (const g of goals) {
     if (!g.collected && player.x + player.w > g.x - 16 && player.x < g.x + 16 && player.y + player.h > g.y - 16 && player.y < g.y + 16) {
       g.collected = true; player.progress++; spawnBurst(g.x, g.y, '#f6c453', 14); updateHud();
+      if (player.progress % 2 === 0 && player.progress < player.target) { triggerTrivia('Portal de Trivia'); return; }
     }
   }
 
@@ -816,6 +945,24 @@ function draw() {
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, w.sky1); grad.addColorStop(1, w.sky2);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  // Relojes del tiempo flotantes en el fondo
+  ctx.save();
+  ctx.strokeStyle = 'rgba(246,196,83,0.14)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const cx = ((i * 290 - camX * 0.2) % (W + 120) + (W + 120)) % (W + 120) - 40;
+    const cy = 110 + (i % 2) * 85;
+    ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.stroke();
+    const ang = tick * 0.025 + i;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang)*24, cy + Math.sin(ang)*24); ctx.stroke();
+  }
+  if (timeWarpAlpha > 0.02) {
+    ctx.strokeStyle = `rgba(114,239,221,${timeWarpAlpha * 0.65})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(W/2, H/2, (1 - timeWarpAlpha) * 320 + 40, 0, Math.PI * 2); ctx.stroke();
+    timeWarpAlpha *= 0.93;
+  }
+  ctx.restore();
 
   ctx.save(); ctx.translate(-camX, 0);
 
@@ -897,8 +1044,11 @@ function draw() {
       let desiredIdx = 0;
       if (player.anim === 'idle') desiredIdx = Math.floor(player.animTime / 14) % 4;
       else if (player.anim === 'walk') desiredIdx = 4 + (Math.floor(player.animTime / 8) % 3);
-      else if (player.anim === 'jump') desiredIdx = 7 + (Math.floor(player.animTime / 10) % 2);
-      else desiredIdx = 9 + (Math.floor(player.animTime / 6) % 4);
+      else if (player.anim === 'jump') desiredIdx = (player.vy < 0) ? 7 : 8;
+      else {
+        const mPhase = Math.max(0, Math.min(3, Math.floor((18 - player.magicCd) / 4.5)));
+        desiredIdx = 9 + mPhase;
+      }
 
       const fc = bakedRows[selectedCat.row][desiredIdx] || bakedRows[selectedCat.row][0];
       const size = (player.w + 16) * sheetCal.zoom;
