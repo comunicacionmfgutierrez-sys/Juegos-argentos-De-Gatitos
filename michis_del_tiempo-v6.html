@@ -166,13 +166,14 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v26 Fondos Ilustrados Continuos por Mundo)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v27 Diagnóstico de Fondos + Scroll Continuo)</p>
   </div>
 
   <div class="world-bar">
     <label for="world-select">Mundo inicial:</label>
     <select id="world-select"></select>
     <span id="sprite-status" class="status-pill">Cargando michis_sprites.png...</span>
+    <span id="bg-status" class="status-pill">Fondos: verificando...</span>
     <span id="save-status" class="status-pill" style="color:#ffe066;">Progreso: Mundo 1 · 🔮 0/5 Fragmentos</span>
     <button id="btn-audio-menu" class="btn" style="padding:6px 10px;font-size:12px;">🔊 Audio</button>
     <button id="btn-reset-save" class="btn" style="padding:6px 10px;font-size:12px;">↺ Reset Progreso</button>
@@ -1394,15 +1395,26 @@ const WORLD_BG_FILES = [
   'fondo_m12_dorado.png'
 ];
 
+function updateBgStatus() {
+  const el = document.getElementById('bg-status');
+  if (!el) return;
+  const ok = worldBgImgs.filter(i => i.ready).length;
+  el.textContent = `Fondos: ${ok}/${WORLD_BG_FILES.length} OK`;
+  el.style.color = ok === WORLD_BG_FILES.length ? '#7ef2a6' : (ok > 0 ? '#ffe066' : '#f6c453');
+}
+
 const worldBgImgs = WORLD_BG_FILES.map((file, idx) => {
   const img = new Image();
   img.ready = false;
-  img.onload = () => { img.ready = true; };
+  img.triedJpg = false;
+  img.onload = () => { img.ready = true; updateBgStatus(); };
   img.onerror = () => {
-    if (img.src.endsWith('.png')) {
+    if (!img.triedJpg) {
+      img.triedJpg = true;
       img.src = file.replace('.png', '.jpg') + '?v=' + Date.now();
     } else {
       img.ready = false;
+      updateBgStatus();
     }
   };
   img.src = file + '?v=' + Date.now();
