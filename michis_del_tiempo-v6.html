@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v17 Audio Retro + Progreso + 12 Mundos + Trivias con Objetivo)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v18 Gatos Más Grandes + Música por Nivel)</p>
   </div>
 
   <div class="world-bar">
@@ -272,7 +272,7 @@ let sheetCal = {
   shiftX: 0,
   trimX: 0.004,
   shiftY: 0,
-  zoom: 1.0,
+  zoom: 1.28,
   showGrid: false,
   forceCells: false
 };
@@ -531,6 +531,45 @@ const SFX = {
   triviaOk: () => { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'triangle', 0.09), i * 65)); },
   triviaFail: () => { playTone(220, 0.16, 'sawtooth', 0.08, 140); setTimeout(() => playTone(150, 0.24, 'sawtooth', 0.08, 95), 140); }
 };
+
+// ================= MÚSICA CHIPTUNE DISTINTA POR MUNDO Y SUBNIVEL =================
+const WORLD_SCALES = [
+  [261.63, 293.66, 329.63, 392.00, 440.00, 523.25], // M1: Do mayor (90s)
+  [293.66, 349.23, 392.00, 440.00, 523.25, 587.33], // M2: Re menor (Expreso)
+  [329.63, 392.00, 493.88, 587.33, 659.25, 783.99], // M3: Mi menor (Bosque)
+  [277.18, 329.63, 369.99, 415.30, 493.88, 554.37], // M4: Do# menor (Biblioteca)
+  [349.23, 440.00, 523.25, 587.33, 698.46, 783.99], // M5: Fa mayor (Invierno)
+  [392.00, 493.88, 587.33, 659.25, 783.99, 880.00], // M6: Sol mayor (Pócimas)
+  [246.94, 293.66, 369.99, 440.00, 493.88, 587.33], // M7: Si menor (Giratiempo)
+  [311.13, 392.00, 466.16, 523.25, 622.25, 783.99], // M8: Mib mayor (2099)
+  [220.00, 261.63, 329.63, 392.00, 440.00, 523.25], // M9: La menor (Otro Reino)
+  [233.08, 277.18, 349.23, 415.30, 466.16, 554.37], // M10: Sib menor (Fin)
+  [261.63, 329.63, 392.00, 493.88, 587.33, 659.25], // M11: Maj7 (80s VHS)
+  [392.00, 523.25, 659.25, 783.99, 987.77, 1046.50] // M12: Dorado
+];
+
+let bgmTimer = null;
+let bgmStep = 0;
+
+function startLevelMusic() {
+  stopLevelMusic();
+  if (sfxMuted) return;
+  const scale = WORLD_SCALES[worldIdx % WORLD_SCALES.length];
+  const tempoMs = Math.max(150, 280 - worldIdx * 8 - subIdx * 22);
+  const wave = (worldIdx % 3 === 0) ? 'triangle' : (worldIdx % 3 === 1 ? 'square' : 'sine');
+
+  bgmTimer = setInterval(() => {
+    if (sfxMuted || !gameActive || triviaOpen) return;
+    const patIdx = (bgmStep * (1 + subIdx) + worldIdx * 2) % scale.length;
+    const freq = scale[patIdx] * (bgmStep % 8 === 7 ? 1.5 : 1);
+    playTone(freq, (tempoMs / 1000) * 0.72, wave, 0.028);
+    bgmStep++;
+  }, tempoMs);
+}
+
+function stopLevelMusic() {
+  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+}
 
 function updateAudioBtns() {
   const icon = sfxMuted ? '🔇' : '🔊';
@@ -829,12 +868,14 @@ function startLevel() {
   timeWarpAlpha = 1;
   setTimeout(() => { banner.style.display = 'none'; }, 1350);
   gameActive = true;
+  startLevelMusic();
   if (rafId) cancelAnimationFrame(rafId);
   loop();
 }
 
 function stopGame() {
   gameActive = false;
+  stopLevelMusic();
   if (rafId) cancelAnimationFrame(rafId);
 }
 
@@ -1229,7 +1270,7 @@ function draw() {
       }
 
       const fc = bakedRows[selectedCat.row][desiredIdx] || bakedRows[selectedCat.row][0];
-      const size = (player.w + 16) * sheetCal.zoom;
+      const size = (player.w + 22) * sheetCal.zoom;
       ctx.drawImage(fc, -size / 2, -size / 2, size, size);
     } else {
       ctx.fillStyle = selectedCat.color; ctx.fillRect(-20, -20, 40, 40);
@@ -1340,7 +1381,7 @@ window.adjCal = function(key, delta) {
   updateCalLabels();
 };
 window.resetCal = function() {
-  sheetCal.shiftX = 0; sheetCal.trimX = 0.004; sheetCal.shiftY = 0; sheetCal.zoom = 1.0;
+  sheetCal.shiftX = 0; sheetCal.trimX = 0.004; sheetCal.shiftY = 0; sheetCal.zoom = 1.28;
   if (spriteReady) bakedRows = bakeSingleFrames(spriteImg);
   updateCalLabels();
 };
@@ -1358,7 +1399,7 @@ document.getElementById('btn-cal').onclick = () => {
   sheetCal.showGrid = next;
   updateCalLabels();
 };
-document.getElementById('btn-audio').onclick = () => { sfxMuted = !sfxMuted; localStorage.setItem('michis_muted', sfxMuted ? '1' : '0'); updateAudioBtns(); };
+document.getElementById('btn-audio').onclick = () => { sfxMuted = !sfxMuted; localStorage.setItem('michis_muted', sfxMuted ? '1' : '0'); updateAudioBtns(); if (!sfxMuted && gameActive) startLevelMusic(); else stopLevelMusic(); };
 document.getElementById('btn-audio-menu').onclick = () => { sfxMuted = !sfxMuted; localStorage.setItem('michis_muted', sfxMuted ? '1' : '0'); updateAudioBtns(); };
 document.getElementById('btn-reset-save').onclick = () => {
   if (confirm('¿Querés reiniciar tu progreso, fragmentos y récord?')) {
