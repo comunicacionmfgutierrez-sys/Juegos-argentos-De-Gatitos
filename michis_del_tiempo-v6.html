@@ -157,7 +157,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v10 Grilla 8x12 + Guía)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v11 Recorte Fino 8x13)</p>
   </div>
 
   <div class="world-bar">
@@ -241,20 +241,20 @@ const SHEET_ROWS = 8;
 
 // Calibración guardada en localStorage para que no tengas que volver a tocarla
 let sheetCal = {
-  left: parseFloat(localStorage.getItem('michis_cal_left_v10') || '0.168'),
-  right: parseFloat(localStorage.getItem('michis_cal_right_v10') || '0.992'),
-  cols: parseInt(localStorage.getItem('michis_cal_cols_v10') || '12', 10),
-  inset: parseFloat(localStorage.getItem('michis_cal_inset_v10') || '0.06'),
-  yPad: parseFloat(localStorage.getItem('michis_cal_ypad_v10') || '0.08'),
+  left: parseFloat(localStorage.getItem('michis_cal_left_v11') || '0.172'),
+  right: parseFloat(localStorage.getItem('michis_cal_right_v11') || '0.985'),
+  cols: parseInt(localStorage.getItem('michis_cal_cols_v11') || '13', 10),
+  inset: parseFloat(localStorage.getItem('michis_cal_inset_v11') || '0.20'),
+  yPad: parseFloat(localStorage.getItem('michis_cal_ypad_v11') || '0.10'),
   showGrid: false
 };
 
 function saveCal() {
-  localStorage.setItem('michis_cal_left_v10', String(sheetCal.left));
-  localStorage.setItem('michis_cal_right_v10', String(sheetCal.right));
-  localStorage.setItem('michis_cal_cols_v10', String(sheetCal.cols));
-  localStorage.setItem('michis_cal_inset_v10', String(sheetCal.inset));
-  localStorage.setItem('michis_cal_ypad_v10', String(sheetCal.yPad));
+  localStorage.setItem('michis_cal_left_v11', String(sheetCal.left));
+  localStorage.setItem('michis_cal_right_v11', String(sheetCal.right));
+  localStorage.setItem('michis_cal_cols_v11', String(sheetCal.cols));
+  localStorage.setItem('michis_cal_inset_v11', String(sheetCal.inset));
+  localStorage.setItem('michis_cal_ypad_v11', String(sheetCal.yPad));
 }
 
 const spriteImg = new Image();
@@ -890,11 +890,11 @@ function draw() {
       const sw = Math.max(8, fw - padX * 2);
       const sh = Math.max(8, fh - padY * 2);
 
-      const scale = Math.min((player.w + 18) / sw, (player.h + 18) / sh);
+      const scale = Math.min((player.w + 10) / sw, (player.h + 10) / sh);
       const dw = sw * scale, dh = sh * scale;
 
       ctx.beginPath();
-      ctx.rect(-player.w / 2 - 12, -player.h / 2 - 12, player.w + 24, player.h + 24);
+      ctx.rect(-player.w / 2 - 4, -player.h / 2 - 6, player.w + 8, player.h + 12);
       ctx.clip();
       ctx.drawImage(spriteImg, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
     } else {
@@ -1015,11 +1015,11 @@ window.adjCal = function(key, delta) {
   updateCalLabels();
 };
 window.resetCal = function() {
-  sheetCal.left = 0.168;
-  sheetCal.right = 0.992;
-  sheetCal.cols = 12;
-  sheetCal.inset = 0.06;
-  sheetCal.yPad = 0.08;
+  sheetCal.left = 0.172;
+  sheetCal.right = 0.985;
+  sheetCal.cols = 13;
+  sheetCal.inset = 0.20;
+  sheetCal.yPad = 0.10;
   saveCal();
   updateCalLabels();
 };
