@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v28 Mundo 12 Fix + Power-ups Trivia + Pisos Temáticos)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v30 Fondo 11 -> fondo_m11_80.jpg)</p>
   </div>
 
   <div class="world-bar">
@@ -962,9 +962,11 @@ function updateHud() {
 
 // ================= BUCLE =================
 function loop() {
-  if (!gameActive) return;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  if (!gameActive || triviaOpen) return;
   tick++;
   update();
+  if (!gameActive || triviaOpen) return;
   draw();
   rafId = requestAnimationFrame(loop);
 }
@@ -1457,7 +1459,7 @@ const WORLD_BG_FILES = [
   'fondo_m8_2099.png',
   'fondo_m9_otro_reino.png',
   'fondo_m10_fin.png',
-  'fondo_m11_80s.png',
+  'fondo_m11_80.jpg',
   'fondo_m12_dorado.png'
 ];
 
@@ -1472,12 +1474,15 @@ function updateBgStatus() {
 const worldBgImgs = WORLD_BG_FILES.map((file, idx) => {
   const img = new Image();
   img.ready = false;
-  img.triedJpg = false;
+  img.fallbackStep = 0;
   img.onload = () => { img.ready = true; updateBgStatus(); };
   img.onerror = () => {
-    if (!img.triedJpg) {
-      img.triedJpg = true;
+    if (img.fallbackStep === 0) {
+      img.fallbackStep = 1;
       img.src = file.replace('.png', '.jpg') + '?v=' + Date.now();
+    } else if (img.fallbackStep === 1) {
+      img.fallbackStep = 2;
+      img.src = file.replace('.png', '.jpeg') + '?v=' + Date.now();
     } else {
       img.ready = false;
       updateBgStatus();
