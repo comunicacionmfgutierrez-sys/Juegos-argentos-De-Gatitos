@@ -166,7 +166,7 @@
 <div id="menu-screen" class="screen active">
   <div class="title-box">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v45 Escudo Mágico Transparente + Michi Visible Adentro)</p>
+    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v46 Angelito Pegado al Piso + Suelo Real en Caminata)</p>
   </div>
 
   <div class="world-bar">
@@ -1648,9 +1648,18 @@ function draw() {
       const fc = bakedRows[selectedCat.row][desiredIdx] || bakedRows[selectedCat.row][0];
       const rawPad = parseFloat(fc.dataset.footPad || '5');
       const baseFootOffset = (rawPad / 96) * drawSize;
-      // Compensar margen inferior de Angelito (fila 7) para que sus patitas toquen el suelo
-      const catGroundBias = (selectedCat.row === 7) ? (drawSize * 0.14) : (baseFootOffset * 0.45);
-      const yOffset = player.grounded ? catGroundBias : Math.min(0, -player.vy * 0.8);
+      // Buscar superficie más cercana bajo los pies (plataforma o suelo 420)
+      let floorY = 420;
+      for (const p of platforms) {
+        if (!p.visible) continue;
+        if (player.x + player.w - 6 > p.x && player.x + 6 < p.x + p.w && p.y >= player.y + player.h - 14) {
+          if (p.y < floorY) floorY = p.y;
+        }
+      }
+      const gapToFloor = Math.max(0, floorY - (player.y + player.h));
+      const isNearFloor = player.grounded || gapToFloor <= 12;
+      const catGroundBias = (selectedCat.row === 7) ? (drawSize * 0.22) : (baseFootOffset * 0.55);
+      const yOffset = isNearFloor ? (gapToFloor + catGroundBias) : Math.min(0, -player.vy * 0.5);
       ctx.save();
       if (selectedCat.row === 1) {
         const topTrim = 0.08 * drawSize;
@@ -1658,7 +1667,7 @@ function draw() {
         ctx.rect(-drawSize * 0.65, -drawSize * 1.15 + topTrim, drawSize * 1.3, drawSize * 1.25 - topTrim);
         ctx.clip();
       }
-      ctx.drawImage(fc, -drawSize * 0.55, -drawSize * 1.02 + yOffset, drawSize * 1.1, drawSize * 1.1);
+      ctx.drawImage(fc, -drawSize * 0.55, -drawSize * 1.04 + yOffset, drawSize * 1.1, drawSize * 1.1);
       ctx.restore();
     } else {
       ctx.fillStyle = selectedCat.color;
