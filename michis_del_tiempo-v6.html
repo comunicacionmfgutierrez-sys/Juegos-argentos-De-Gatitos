@@ -898,12 +898,16 @@ function updateAudioBtns() {
 // ================= GUARDADO DE PROGRESO (localStorage) =================
 const SAVE_KEY = 'michis_del_tiempo_save_v17';
 const SHARDS_TARGET = 5;
-let saveData = { unlockedWorld: 0, bestScore: 0, score: 0, shards: 0, secretUnlocked: false };
+let saveData = { unlockedWorld: 0, bestScore: 0, score: 0, shards: 0, secretUnlocked: false, bossesDefeated: [], levelsCleared: [], triviaStreak: 0, relicBonusWins: 0, triviaBonusWins: 0 };
 
 function loadProgress() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) saveData = Object.assign(saveData, JSON.parse(raw));
+    if (raw) {
+      saveData = Object.assign(saveData, JSON.parse(raw));
+      if (!Array.isArray(saveData.bossesDefeated)) saveData.bossesDefeated = [];
+      if (!Array.isArray(saveData.levelsCleared)) saveData.levelsCleared = [];
+    }
   } catch (_) {}
   updateSaveUI();
 }
@@ -945,7 +949,22 @@ const TRIVIA_BANK = [
   { era: '90s · Película', q: 'En "The Craft" (Jóvenes brujas, 1996), ¿cuántas amigas forman el aquelarre?', opts: ['4', '3', '5'], ans: 0 },
   { era: '2000s · Película', q: 'En "El Viaje de Chihiro" (2001), ¿cómo se llama la bruja dueña de la casa de baños?', opts: ['Yubaba', 'Haku', 'Zeniba'], ans: 0 },
   { era: '80s · Música', q: '¿Quién cantó "Time After Time" en 1984?', opts: ['Cyndi Lauper', 'Madonna', 'Bonnie Tyler'], ans: 0 },
-  { era: '90s · Anime', q: 'En "Sailor Moon", ¿de qué color es la gata Luna?', opts: ['Negra con media luna dorada', 'Blanca', 'Naranja'], ans: 0 }
+  { era: '90s · Anime', q: 'En "Sailor Moon", ¿de qué color es la gata Luna?', opts: ['Negra con media luna dorada', 'Blanca', 'Naranja'], ans: 0 },
+  { era: '90s · Película', q: 'En Harry Potter, ¿qué casa representa la valentía y el coraje?', opts: ['Gryffindor', 'Slytherin', 'Ravenclaw'], ans: 0 },
+  { era: '90s · Serie', q: 'En "Sabrina", ¿qué objeto mágico usaba para viajar entre reinos?', opts: ['Un armario', 'Un espejo', 'Una escoba'], ans: 0 },
+  { era: '80s · Película', q: '¿Cómo se llama el perro de Doc Brown en "Volver al Futuro"?', opts: ['Einstein', 'Copérnico', 'Newton'], ans: 0 },
+  { era: '2000s · Película', q: 'En Harry Potter, ¿qué deporte se juega en escobas voladoras?', opts: ['Quidditch', 'Blitzball', 'Muggleball'], ans: 0 },
+  { era: '90s · Música', q: '¿Qué banda argentina cantó "De música ligera"?', opts: ['Soda Stereo', 'Los Piojos', 'Divididos'], ans: 0 },
+  { era: '80s · Música', q: '¿Qué cantante pop lanzó "Like a Virgin" en 1984?', opts: ['Madonna', 'Cher', 'Cyndi Lauper'], ans: 0 },
+  { era: '2000s · Música', q: '¿Qué dúo argentino lanzó "Luna cautiva" y "Es por amor"?', opts: ['Tan Biónica', 'Miranda!', 'Babasónicos'], ans: 0 },
+  { era: '90s · Anime', q: '¿Cómo se llama el protagonista de "Dragon Ball Z"?', opts: ['Gokú', 'Vegeta', 'Trunks'], ans: 0 },
+  { era: '80s · Cine', q: 'En "Los Cazafantasmas", ¿qué arma usan para atrapar fantasmas?', opts: ['Rayo de protones', 'Varita de sauce', 'Lazo mágico'], ans: 0 },
+  { era: '2000s · Cine', q: 'En "El Señor de los Anillos", ¿quién lleva el Anillo Único?', opts: ['Frodo', 'Legolas', 'Aragorn'], ans: 0 },
+  { era: '90s · Juegos', q: '¿Qué erizo azul corre a supersónica velocidad en Sega?', opts: ['Sonic', 'Mario', 'Crash'], ans: 0 },
+  { era: '80s · Juegos', q: '¿Cómo se llama el fantasma/personaje amarillo que come puntos?', opts: ['Pac-Man', 'Bomberman', 'Kirby'], ans: 0 },
+  { era: '90s · Cultura', q: '¿Qué accesorio de moda se intercambia en conciertos de Taylor Swift?', opts: ['Pulseras de amistad', 'Sombreros de copa', 'Bufandas rojas'], ans: 0 },
+  { era: '2000s · Cine', q: '¿Qué escuela de magia dirige Albus Dumbledore?', opts: ['Hogwarts', 'Beauxbatons', 'Durmstrang'], ans: 0 },
+  { era: '90s · Serie', q: '¿Cómo se llama la tía romántica y soñadora de Sabrina?', opts: ['Hilda', 'Zelda', 'Morgana'], ans: 0 }
 ];
 
 function triggerTrivia(reason) {
@@ -977,14 +996,28 @@ function triggerTrivia(reason) {
       optsDiv.querySelectorAll('button').forEach(b => b.disabled = true);
       if (i === item.ans) {
         SFX.triviaOk();
-        saveData.score += 150;
+        saveData.triviaStreak = (saveData.triviaStreak || 0) + 1;
+        const prizeCycle = saveData.triviaStreak % 4;
+        let prizeMsg = '';
+        if (prizeCycle === 1) {
+          saveData.score += 300;
+          powerup = { type: 'energy', timer: 60 * 14 };
+          prizeMsg = '⚡ Premio Especial: Rayo Inmune (14s) + 300 pts';
+        } else if (prizeCycle === 2) {
+          player.hp = Math.min(3, player.hp + 1);
+          powerup = { type: 'shield', timer: 60 * 14 };
+          prizeMsg = '🛡️ Premio Especial: +1 ❤️ Vida + Escudo (14s)';
+        } else if (prizeCycle === 3) {
+          saveData.score += 500;
+          powerup = { type: 'magnet', timer: 60 * 14 };
+          prizeMsg = '🧲 Premio Especial: Imán Supremo (14s) + 500 pts';
+        } else {
+          saveData.score += 400;
+          if (saveData.shards < SHARDS_TARGET) saveData.shards++;
+          prizeMsg = '🔮 Premio Especial: +1 Fragmento Giratiempo + 400 pts';
+        }
         if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score;
-        player.hp = Math.min(3, player.hp + 1);
         timeWarpAlpha = 1;
-        const pTypes = ['shield', 'energy', 'magnet'];
-        const chosen = powerup.type ? powerup.type : pTypes[Math.floor(Math.random() * pTypes.length)];
-        powerup = { type: chosen, timer: 60 * 12 };
-        const pName = chosen === 'shield' ? 'Escudo Mágico' : (chosen === 'energy' ? 'Rayo (Inmune)' : 'Imán de Reliquias');
         if (saveData.shards < SHARDS_TARGET) {
           saveData.shards++;
           if (saveData.shards >= SHARDS_TARGET && !saveData.secretUnlocked) {
@@ -994,11 +1027,11 @@ function triggerTrivia(reason) {
             fb.textContent = '¡5/5 Fragmentos! ✨ Desbloqueaste el Mundo 12: Torre del Giratiempo Dorado +1 ❤️';
           } else {
             fb.style.color = '#7ef2a6';
-            fb.textContent = `¡Correcto! +1 🔮 Fragmento (${saveData.shards}/${SHARDS_TARGET}), +150 pts, +1 ❤️ y ${pName} (12s).`;
+            fb.textContent = `¡Correcto! ${prizeMsg}.`;
           }
         } else {
           fb.style.color = '#7ef2a6';
-          fb.textContent = `¡Correcto! +150 pts, +1 ❤️ y ${pName} (12s).`;
+          fb.textContent = `¡Correcto! ${prizeMsg}.`;
         }
         saveProgress();
         updateHud();
@@ -1130,7 +1163,8 @@ function startLevel() {
     while (px < WORLD_W - 280) {
       step++;
       let pw = 130 + Math.floor(rand() * 90);
-      let py = 240 + (step % 3) * 52;
+      const subShift = (subIdx * 28) % 84;
+      let py = 185 + ((step + subIdx) % 3) * 58 + (subShift * 0.25);
       let kind = 'normal', moving = false, moveAxis = 'y', amp = 34, spd = 0.03 + subIdx * 0.008;
 
       if (worldIdx === 0) { py = 290 - (step % 2) * 65; pw = 165; } // M1: Pasillo clásico equilibrado
@@ -1213,15 +1247,19 @@ function startLevel() {
 
   portal = { x: WORLD_W - 130, y: 310, w: 66, h: 110 };
 
-  // Portales a diferentes tiempos / Nivel Bonus en todos los niveles normales
+  // Portales a diferentes tiempos + 2 tipos de Bonus (Reliquias y Trivia) en todos los niveles normales
   if (!isBossAct) {
     const targetEraIdx = (worldIdx + 1 + subIdx) % WORLDS.length;
     timePortals.push({
-      x: Math.floor(WORLD_W * 0.34), y: 265, w: 46, h: 74,
-      kind: 'bonus', label: '⭐ BONUS', used: false, color: '#ffe066'
+      x: Math.floor(WORLD_W * 0.28), y: 265, w: 46, h: 74,
+      kind: 'bonus_relics', label: '⭐ RELIQUIAS', used: false, color: '#ffe066'
     });
     timePortals.push({
-      x: Math.floor(WORLD_W * 0.68), y: 255, w: 46, h: 74,
+      x: Math.floor(WORLD_W * 0.52), y: 260, w: 46, h: 74,
+      kind: 'bonus_trivia', label: '🧠 TRIVIA+', used: false, color: '#c77dff'
+    });
+    timePortals.push({
+      x: Math.floor(WORLD_W * 0.76), y: 255, w: 46, h: 74,
       kind: 'era', targetWorld: targetEraIdx, label: `⏳ M${targetEraIdx + 1}`, used: false, color: '#72efdd'
     });
   }
@@ -1542,7 +1580,12 @@ function update() {
     SFX.win();
     saveData.score += player.bossAct ? 600 : 300;
     if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score;
-    const isLast = (worldIdx === WORLDS.length - 1 && subIdx === 3);
+    const actKey = `${worldIdx}-${subIdx}`;
+    if (!saveData.levelsCleared.includes(actKey)) saveData.levelsCleared.push(actKey);
+    if (subIdx === 3 && !saveData.bossesDefeated.includes(worldIdx)) saveData.bossesDefeated.push(worldIdx);
+    const allBossesDone = saveData.bossesDefeated.length >= WORLDS.length;
+    const allLevelsDone = saveData.levelsCleared.length >= WORLDS.length * 4;
+    const isLast = allBossesDone && allLevelsDone;
     if (!isLast && subIdx === 3) saveData.unlockedWorld = Math.max(saveData.unlockedWorld, Math.min(WORLDS.length - 1, worldIdx + 1));
     saveProgress();
     if (isLast) {
@@ -1562,6 +1605,18 @@ function update() {
         document.getElementById('finale-overlay').classList.remove('active');
         showScreen('menu-screen');
       };
+    } else if (worldIdx === WORLDS.length - 1 && subIdx === 3 && (!allBossesDone || !allLevelsDone)) {
+      gameActive = false;
+      stopLevelMusic();
+      const missingBoss = WORLDS.findIndex((_, i) => !saveData.bossesDefeated.includes(i));
+      const targetW = missingBoss >= 0 ? missingBoss : 0;
+      openModal(
+        '¡Faltan Jefes o Mundos!',
+        `Jefes derrotados: ${saveData.bossesDefeated.length}/12 · Actos: ${saveData.levelsCleared.length}/48. Para ganar el juego debés enfrentar los 12 jefes finales.`,
+        `Ir al Mundo ${targetW + 1}`,
+        () => { worldIdx = targetW; subIdx = 0; startLevel(); }
+      );
+      return;
     } else if (subIdx === 3) {
       gameActive = false;
       stopLevelMusic();
@@ -1596,8 +1651,11 @@ function update() {
         tp.used = true;
         SFX.triviaOk();
         timeWarpAlpha = 1;
-        if (tp.kind === 'bonus') {
-          startBonusStage();
+        if (tp.kind === 'bonus_relics') {
+          startBonusStage('relics');
+          return;
+        } else if (tp.kind === 'bonus_trivia') {
+          startBonusStage('trivia');
           return;
         } else if (tp.kind === 'era') {
           worldIdx = tp.targetWorld;
@@ -1929,7 +1987,7 @@ function draw() {
       }
       const gapToFloor = Math.max(0, floorY - (player.y + player.h));
       const isNearFloor = player.grounded || gapToFloor <= 12;
-      const catGroundBias = (selectedCat.row === 7) ? (drawSize * 0.22) : (baseFootOffset * 0.55);
+      const catGroundBias = (selectedCat.row === 7) ? (drawSize * 0.24) : (baseFootOffset * 0.65);
       const yOffset = isNearFloor ? (gapToFloor + catGroundBias) : Math.min(0, -player.vy * 0.5);
       ctx.save();
       if (selectedCat.row === 1) {
@@ -2305,36 +2363,47 @@ function togglePause() {
   }
 }
 
-function startBonusStage() {
+let bonusKind = 'relics';
+
+function startBonusStage(kind = 'relics') {
+  bonusKind = kind;
   returnState = {
-    x: player.x + 80, y: Math.min(280, player.y),
+    x: player.x + 120, y: 280,
     worldIdx, subIdx, progress: player.progress, target: player.target,
     WORLD_W, platforms: platforms.slice(), hazards: hazards.slice(),
     enemies: enemies.slice(), goals: goals.slice(), timePortals: timePortals.slice()
   };
   bonusMode = true;
   bonusTimer = 60 * 14;
+  wallX = -9999; // Evita que el humo de Mundo 2 te mate dentro del Bonus
   WORLD_W = 1400;
   camX = 0;
   platforms = [
     { x: 0, y: 420, w: WORLD_W, h: 60, kind: 'ground' },
-    { x: 180, y: 315, w: 180, h: 18, kind: 'bounce' },
-    { x: 460, y: 245, w: 200, h: 18, kind: 'normal' },
-    { x: 760, y: 195, w: 200, h: 18, kind: 'bounce' },
-    { x: 1040, y: 295, w: 220, h: 18, kind: 'normal' }
+    { x: 180, y: 315, w: 190, h: 18, kind: 'bounce' },
+    { x: 460, y: 245, w: 210, h: 18, kind: 'normal' },
+    { x: 760, y: 195, w: 210, h: 18, kind: 'bounce' },
+    { x: 1040, y: 295, w: 230, h: 18, kind: 'normal' }
   ];
   hazards = [];
   enemies = [];
   goals = [];
   for (let i = 0; i < 10; i++) {
-    goals.push({ x: 160 + i * 115, y: (i % 2 === 0 ? 220 : 320), w: 30, h: 30, collected: false, pRow: i % 3 });
+    goals.push({ x: 160 + i * 115, y: (i % 2 === 0 ? 220 : 320), w: 30, h: 30, collected: false, pRow: kind === 'relics' ? 0 : 1 });
   }
-  player.x = 60; player.y = 320; player.vx = 0; player.vy = 0;
+  player.x = 60; player.y = 320; player.vx = 0; player.vy = 0; player.invuln = 90;
   const banner = document.getElementById('time-jump-banner');
-  document.getElementById('tj-tag').textContent = '⭐ NIVEL BONUS (14s)';
-  document.getElementById('tj-era').textContent = 'Cámara de Reliquias';
-  document.getElementById('tj-sub').textContent = '¡Agarrá todas las que puedas sin enemigos!';
-  document.getElementById('tj-obj').textContent = '+50 pts por cada una';
+  if (kind === 'relics') {
+    document.getElementById('tj-tag').textContent = '⭐ BONUS DE RELIQUIAS (14s)';
+    document.getElementById('tj-era').textContent = 'Cámara de Escudos y Reliquias';
+    document.getElementById('tj-sub').textContent = 'Premio: +100 pts por reliquia + Escudo Dorado';
+    document.getElementById('tj-obj').textContent = '¡Sin enemigos!';
+  } else {
+    document.getElementById('tj-tag').textContent = '🧠 BONUS DE TRIVIA (14s)';
+    document.getElementById('tj-era').textContent = 'Santuario del Giratiempo';
+    document.getElementById('tj-sub').textContent = 'Premio: +1 🔮 Fragmento + Trivia Especial';
+    document.getElementById('tj-obj').textContent = '¡Contestá para ganar premio doble!';
+  }
   banner.style.display = 'flex';
   setTimeout(() => { banner.style.display = 'none'; }, 1350);
   startLevelMusic();
@@ -2342,6 +2411,7 @@ function startBonusStage() {
 }
 
 function finishBonusStage() {
+  const finishedKind = bonusKind;
   bonusMode = false;
   if (returnState) {
     worldIdx = returnState.worldIdx;
@@ -2352,13 +2422,29 @@ function finishBonusStage() {
     enemies = returnState.enemies;
     goals = returnState.goals;
     timePortals = returnState.timePortals;
-    player.x = Math.min(WORLD_W - 140, returnState.x);
-    player.y = returnState.y;
+    player.x = Math.min(WORLD_W - 180, Math.max(240, returnState.x));
+    player.y = 280;
     player.progress = returnState.progress;
     player.target = returnState.target;
-    player.vx = 0; player.vy = 0;
+    player.vx = 0; player.vy = 0; player.invuln = 90;
+    wallX = (WORLDS[worldIdx].mode === 'runner' && subIdx !== 3) ? Math.max(-320, player.x - 520) : -9999;
     returnState = null;
   }
+  if (finishedKind === 'relics') {
+    saveData.relicBonusWins = (saveData.relicBonusWins || 0) + 1;
+    saveData.score += 350;
+    powerup = { type: 'shield', timer: 60 * 14 };
+  } else {
+    saveData.triviaBonusWins = (saveData.triviaBonusWins || 0) + 1;
+    if (saveData.shards < SHARDS_TARGET) saveData.shards++;
+    saveProgress();
+    startLevelMusic();
+    updateHud();
+    triggerTrivia('Bonus de Trivia');
+    return;
+  }
+  if (saveData.score > saveData.bestScore) saveData.bestScore = saveData.score;
+  saveProgress();
   startLevelMusic();
   updateHud();
 }
