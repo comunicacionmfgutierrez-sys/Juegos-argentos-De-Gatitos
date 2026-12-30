@@ -197,12 +197,84 @@
     border-color: #72efdd; max-width: 360px;
   }
 
+
+  /* PORTADA INICIAL DE VERDAD */
+  #splash-screen {
+    background:
+      radial-gradient(circle at 20% 20%, rgba(246, 196, 83, 0.22), transparent 40%),
+      radial-gradient(circle at 80% 30%, rgba(114, 239, 221, 0.18), transparent 42%),
+      radial-gradient(circle at 50% 80%, rgba(155, 114, 255, 0.30), transparent 50%),
+      linear-gradient(160deg, #0c0720 0%, #1c1042 48%, #090514 100%);
+    justify-content: center; align-items: center; text-align: center; padding: 20px;
+  }
+  .splash-card {
+    width: 100%; max-width: 680px; padding: 34px 24px 30px;
+    border-radius: 24px;
+    background: rgba(22, 15, 48, 0.86);
+    border: 2px solid rgba(246, 196, 83, 0.65);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(155, 114, 255, 0.32);
+    backdrop-filter: blur(8px);
+  }
+  .splash-kicker {
+    display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 2.5px;
+    text-transform: uppercase; color: #72efdd; margin-bottom: 10px;
+    padding: 5px 14px; border-radius: 999px; background: rgba(114, 239, 221, 0.12);
+    border: 1px solid rgba(114, 239, 221, 0.35);
+  }
+  .splash-card h1 {
+    margin: 4px 0 8px; font-size: clamp(32px, 7vw, 56px); line-height: 1.05;
+    background: linear-gradient(90deg, #fff3b0, #f6c453, #c77dff, #72efdd);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 18px rgba(155, 114, 255, 0.45));
+  }
+  .splash-card .splash-sub {
+    color: #e6defa; font-size: 15px; max-width: 500px; margin: 0 auto 18px; line-height: 1.45;
+  }
+  .splash-features {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px; margin: 0 auto 22px; max-width: 560px;
+  }
+  .splash-feat {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 8px 6px; font-size: 12px; color: #f5f1ff; font-weight: 600;
+  }
+  .splash-feat span { display: block; font-size: 18px; margin-bottom: 2px; }
+  .btn-play-big {
+    background: linear-gradient(135deg, #ffe066, #f6c453 45%, #d98218);
+    color: #1b112e; border: none; border-radius: 16px;
+    padding: 15px 42px; font-size: 20px; font-weight: 900; letter-spacing: 0.8px;
+    cursor: pointer; box-shadow: 0 8px 28px rgba(246, 196, 83, 0.45);
+    transition: transform .15s, filter .15s;
+  }
+  .btn-play-big:hover { transform: translateY(-2px) scale(1.02); filter: brightness(1.08); }
+  .btn-play-big:active { transform: scale(0.97); }
+  .splash-note { margin-top: 12px; font-size: 12px; color: #b8aed6; }
+
 </style>
 </head>
 <body>
 
+<!-- PANTALLA 0: PORTADA DE INICIO -->
+<div id="splash-screen" class="screen active">
+  <div class="splash-card">
+    <div class="splash-kicker">✨ Crónicas de la Bruja y la Varita ✨</div>
+    <h1>Los Michis del Tiempo</h1>
+    <p class="splash-sub">
+      Viajá por 12 épocas mágicas con tus 8 gatitos, esquivá trampas, entrá a portales temporales y niveles bonus, y derrotá a los 12 jefes finales.
+    </p>
+    <div class="splash-features">
+      <div class="splash-feat"><span>🐱</span>8 Michis</div>
+      <div class="splash-feat"><span>⏳</span>12 Épocas</div>
+      <div class="splash-feat"><span>🌀</span>Portales &amp; Bonus</div>
+      <div class="splash-feat"><span>🎵</span>Música Única</div>
+    </div>
+    <button id="splash-play-btn" class="btn-play-big">▶ COMENZAR</button>
+    <div class="splash-note">Tocá para elegir tu michi y el mundo inicial · Teclas: ◀ ▶, Espacio, X, P (Pausa)</div>
+  </div>
+</div>
+
 <!-- PANTALLA 1: SELECCIÓN -->
-<div id="menu-screen" class="screen active">
+<div id="menu-screen" class="screen">
   <div class="hero-header">
     <h1>Los Michis del Tiempo</h1>
     <p class="hero-subtitle">Crónicas de la Bruja y la Varita · 12 Mundos, Portales Temporales &amp; Niveles Bonus</p>
@@ -659,7 +731,7 @@ const WORLDS = [
     mode: 'classic', modeLabel: 'Clásico', gravity: 0.55, wind: 0, slippery: false,
     era: '1996 · Años 90', subs: ['Pasillo de Cuadros', 'Cocina de Tostadas', 'Aspiradora Embrujada'] },
   { name: 'Expreso 9 y ¾ (1991)', sky1: '#131d33', sky2: '#334a6b', ground: '#3e2723', plat: '#6d4c41',
-    mode: 'runner', modeLabel: 'Te persigue el humo', gravity: 0.55, wind: -0.4, slippery: false,
+    mode: 'runner', modeLabel: 'Persecución (Suave)', gravity: 0.55, wind: 0, slippery: false,
     era: '1991 · Expreso Mágico', subs: ['Andén de Niebla', 'Vagones en Movimiento', 'Dementor de Humo'] },
   { name: 'Bosque de Hadas', sky1: '#0d241c', sky2: '#1f4e3d', ground: '#2e4a2b', plat: '#4c7542',
     mode: 'bounce', modeLabel: 'Setas Trampolín', gravity: 0.50, wind: 0, slippery: false,
@@ -1020,7 +1092,7 @@ function startLevel() {
   const rand = seededRand((worldIdx + 1) * 1009 + (subIdx + 1) * 317);
   const isBossAct = (subIdx === 3);
   WORLD_W = (w.mode === 'arena' || isBossAct) ? 1400 : (3600 + worldIdx * 160 + subIdx * 320);
-  camX = 0; tick = 0; wallX = -160; sheetCal.showGrid = false; powerup = { type: null, timer: 0 }; isPaused = false; bonusMode = false; bonusTimer = 0; returnState = null; timePortals = [];
+  camX = 0; tick = 0; wallX = -320; sheetCal.showGrid = false; powerup = { type: null, timer: 0 }; isPaused = false; bonusMode = false; bonusTimer = 0; returnState = null; timePortals = [];
   projectiles = []; enemyShots = []; particles = []; hazards = []; platforms = []; meteors = []; snow = [];
 
   if (w.mode === 'ice') {
@@ -1061,11 +1133,16 @@ function startLevel() {
       let py = 240 + (step % 3) * 52;
       let kind = 'normal', moving = false, moveAxis = 'y', amp = 34, spd = 0.03 + subIdx * 0.008;
 
-      if (w.mode === 'bounce') { kind = (step % 2 === 0) ? 'bounce' : 'normal'; pw = 115; }
-      else if (w.mode === 'ice') { kind = 'ice'; pw = 200; }
-      else if (w.mode === 'blinking') { kind = (step % 2 === 0) ? 'blink' : 'normal'; }
-      else if (w.mode === 'lowgrav') { py = 150 + Math.floor(rand() * 190); moving = true; }
-      else if (w.mode === 'runner') { py = 310 - (step % 2) * 75; pw = 220; }
+      if (worldIdx === 0) { py = 290 - (step % 2) * 65; pw = 165; } // M1: Pasillo clásico equilibrado
+      else if (w.mode === 'runner') { py = 315 - (step % 3) * 45; pw = 240; } // M2: Vagones largos y rápidos
+      else if (w.mode === 'bounce') { kind = (step % 2 === 0) ? 'bounce' : 'normal'; py = 300 - (step % 3) * 58; pw = 110; } // M3: Setas altas
+      else if (worldIdx === 3) { py = 220 + (step % 4) * 42; pw = 115; moving = (step % 4 === 0); } // M4: Estanterías escalonadas
+      else if (w.mode === 'ice') { kind = 'ice'; py = 295 - (step % 2) * 50; pw = 225; } // M5: Pistas largas de hielo
+      else if (w.mode === 'lowgrav') { py = 140 + Math.floor(rand() * 200); moving = true; amp = 48; pw = 125; } // M6: Gravedad lunar flotante
+      else if (worldIdx === 6) { py = 260 + Math.sin(step * 0.9) * 70; pw = 140; moving = (step % 2 === 0); moveAxis = 'x'; } // M7: Laberinto horizontal
+      else if (w.mode === 'blinking') { kind = (step % 2 === 0) ? 'blink' : 'normal'; py = 200 + (step % 3) * 62; pw = 135; } // M8/M11: Fantasma neón
+      else if (worldIdx === 8) { py = 240 - (step % 3) * 42; pw = 155; } // M9: Nubes altas contra meteoritos
+      else if (worldIdx === 11) { py = 175 + (step % 3) * 60; kind = (step % 3 === 0) ? 'bounce' : 'normal'; moving = true; pw = 145; } // M12: Dorado aéreo
       else if (step % 3 === 0) { moving = true; moveAxis = (step % 6 === 0) ? 'x' : 'y'; }
 
       platforms.push({
@@ -1241,7 +1318,7 @@ function update() {
 
   // Muro de humo perseguidor (Mundo 2): se detiene en la arena del Jefe Final
   if (w.mode === 'runner' && subIdx !== 3) {
-    wallX += 2.1 + subIdx * 0.35;
+    wallX += 1.05 + subIdx * 0.18;
     if (player.x < wallX + 120 && player.invuln === 0) {
       damagePlayer(false);
       player.vx = 7;
@@ -2301,6 +2378,13 @@ document.getElementById('pause-menu').onclick = () => {
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
 });
+
+
+document.getElementById('splash-play-btn').onclick = () => {
+  ensureAudio();
+  SFX.pickup();
+  showScreen('menu-screen');
+};
 
 loadProgress();
 updateAudioBtns();
