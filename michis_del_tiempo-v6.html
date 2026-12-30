@@ -377,6 +377,7 @@
       <div class="hud-badge" id="hud-twist" style="color:#c7b8ff;">Modo</div>
     </div>
     <div class="hud-group">
+      <div class="hud-badge" id="hud-bosses" title="Jefes finales derrotados">⚔️ 0/12</div>
       <div class="hud-badge" id="hud-shards" title="Fragmentos del Giratiempo (Trivias)">🔮 0/5</div>
       <div class="hud-badge" id="hud-powerup" style="display:none;color:#72efdd;">⚡ 0s</div>
       <div class="hud-badge" id="hud-score">★ 0</div>
@@ -1544,7 +1545,10 @@ function updateHud() {
     document.getElementById('hud-era').textContent = 'Santuario Bonus';
     document.getElementById('hud-twist').textContent = 'Sin enemigos';
     document.getElementById('hud-shards').textContent = `🔮 ${saveData.shards}/${SHARDS_TARGET}`;
-    document.getElementById('hud-score').textContent = `★ ${saveData.score}`;
+    const bCount = Array.isArray(saveData.bossesDefeated) ? saveData.bossesDefeated.length : 0;
+  const bEl = document.getElementById('hud-bosses');
+  if (bEl) bEl.textContent = `⚔️ ${bCount}/${WORLDS.length}`;
+  document.getElementById('hud-score').textContent = `★ ${saveData.score}`;
     document.getElementById('hud-hp').textContent = '❤️'.repeat(Math.max(0, player.hp)) || '💔';
     return;
   }
@@ -1897,7 +1901,7 @@ function update() {
         ? `Superaste ${WORLDS[worldIdx].subs[subIdx]}. ¡Ahora entra a la arena del Jefe Final del Mundo ${worldIdx + 1}!`
         : `Superaste ${WORLDS[worldIdx].subs[subIdx]} con ${selectedCat.name}.`;
       openModal(modalTitle, modalBody, nextName, () => {
-        subIdx = Math.min(3, subIdx + 1);
+        subIdx = isEnteringBoss ? 3 : Math.min(3, subIdx + 1);
         startLevel();
       });
     }
@@ -1919,6 +1923,12 @@ function update() {
           startBonusStage('trivia');
           return;
         } else if (tp.kind === 'era') {
+          const bossDone = Array.isArray(saveData.bossesDefeated) && saveData.bossesDefeated.includes(worldIdx);
+          if (!bossDone) {
+            subIdx = 3;
+            startLevel();
+            return;
+          }
           worldIdx = tp.targetWorld;
           subIdx = 0;
           startLevel();
@@ -2605,7 +2615,7 @@ document.getElementById('btn-audio').onclick = () => { sfxMuted = !sfxMuted; loc
 document.getElementById('btn-audio-menu').onclick = () => { sfxMuted = !sfxMuted; localStorage.setItem('michis_muted', sfxMuted ? '1' : '0'); updateAudioBtns(); };
 document.getElementById('btn-reset-save').onclick = () => {
   if (confirm('¿Querés reiniciar tu progreso, fragmentos y récord?')) {
-    saveData = { unlockedWorld: 0, bestScore: 0, score: 0, shards: 0, secretUnlocked: false };
+    saveData = { unlockedWorld: 0, bestScore: 0, score: 0, shards: 0, secretUnlocked: false, bossesDefeated: [], levelsCleared: [], triviaStreak: 0, relicBonusWins: 0, triviaBonusWins: 0 };
     saveProgress();
   }
 };
