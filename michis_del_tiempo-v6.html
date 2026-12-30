@@ -158,15 +158,61 @@
   .modal h2 { margin: 0 0 8px; color: var(--accent); }
   .modal p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.4; }
   .modal-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  /* PANTALLA DE INICIO PRODUCIDA */
+  #menu-screen {
+    background: radial-gradient(circle at 50% 15%, rgba(155, 114, 255, 0.34), rgba(15, 12, 29, 0.96) 62%),
+                linear-gradient(180deg, #160e33 0%, #0b0718 100%);
+  }
+  .hero-header {
+    width: 100%; max-width: 920px; text-align: center; padding: 18px 16px 14px;
+    margin: 4px 0 12px; border-radius: 18px;
+    background: linear-gradient(135deg, rgba(44, 28, 86, 0.85), rgba(20, 14, 42, 0.92));
+    border: 2px solid rgba(246, 196, 83, 0.45);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5), inset 0 0 24px rgba(155, 114, 255, 0.25);
+    position: relative; overflow: hidden;
+  }
+  .hero-header::before {
+    content: '✨ ⏳ ✨'; display: block; font-size: 14px; letter-spacing: 6px;
+    color: #ffe066; margin-bottom: 4px; opacity: 0.9;
+  }
+  .hero-header h1 {
+    margin: 0; font-size: clamp(26px, 5.5vw, 44px);
+    background: linear-gradient(90deg, #ffe066, #f6c453, #c77dff, #ffe066);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 20px rgba(155, 114, 255, 0.45);
+    letter-spacing: 0.6px;
+  }
+  .hero-subtitle {
+    margin: 6px 0 0; color: #dcd3f7; font-size: 14px; font-weight: 500;
+  }
+  .hero-badges {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px;
+  }
+  .hero-badge {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.09); border: 1px solid rgba(246,196,83,0.35); color: #ffe066;
+  }
+  #pause-overlay .modal {
+    border-color: #72efdd; max-width: 360px;
+  }
+
 </style>
 </head>
 <body>
 
 <!-- PANTALLA 1: SELECCIÓN -->
 <div id="menu-screen" class="screen active">
-  <div class="title-box">
+  <div class="hero-header">
     <h1>Los Michis del Tiempo</h1>
-    <p>Crónicas de la Bruja y la Varita · 10 Mundos con Reglas y Modos Distintos (v57 Trivia Respeta el Power-up Recogido)</p>
+    <p class="hero-subtitle">Crónicas de la Bruja y la Varita · 12 Mundos, Portales Temporales &amp; Niveles Bonus</p>
+    <div class="hero-badges">
+      <span class="hero-badge">🐱 8 Michis Jugables</span>
+      <span class="hero-badge">🌀 Portales en cada nivel</span>
+      <span class="hero-badge">⭐ Niveles Bonus</span>
+      <span class="hero-badge">🎵 Música por Época</span>
+      <span class="hero-badge">⚔️ 12 Jefes Finales</span>
+    </div>
   </div>
 
   <div class="world-bar">
@@ -200,6 +246,7 @@
       <div class="hud-badge" id="hud-powerup" style="display:none;color:#72efdd;">⚡ 0s</div>
       <div class="hud-badge" id="hud-score">★ 0</div>
       <div class="hud-badge" id="hud-hp">❤️❤️❤️</div>
+      <button id="btn-pause" class="btn" style="padding:5px 10px;font-size:12px;border-color:#72efdd;color:#b8fff3;" title="Pausar juego (P)">⏸️ Pausa</button>
       <button id="btn-audio" class="btn" style="padding:5px 9px;font-size:12px;" title="Activar/Silenciar audio">🔊</button>
       <button id="btn-boss" class="btn" style="padding:5px 10px;font-size:12px;border-color:#ff4d6d;color:#ffd6e0;" title="Ir directo a la arena del Jefe Final">⚔️ Jefe</button>
       <button id="btn-cal" class="btn" style="padding:5px 10px;font-size:12px;">✂️ Recorte</button>
@@ -281,6 +328,21 @@
     <div class="modal-btns">
       <button id="finale-restart" class="btn btn-primary">Jugar de Nuevo (M1)</button>
       <button id="finale-menu" class="btn">Volver al Menú</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE PAUSA -->
+<div id="pause-overlay" class="overlay" style="z-index:40;">
+  <div class="modal">
+    <div style="font-size:12px;color:#72efdd;font-weight:700;letter-spacing:1.5px;margin-bottom:4px;">⏸️ JUEGO EN PAUSA</div>
+    <h2>Descanso Temporal</h2>
+    <p>Tu progreso en este acto está congelado en el tiempo.</p>
+    <div class="modal-btns">
+      <button id="pause-resume" class="btn btn-primary">▶ Reanudar</button>
+      <button id="pause-restart" class="btn">↺ Reiniciar Acto</button>
+      <button id="pause-menu" class="btn">Menú</button>
     </div>
   </div>
 </div>
@@ -649,7 +711,12 @@ let wallX = -180; // Muro de humo que te persigue en el Mundo 2
 let powerup = { type: null, timer: 0 }; // 'shield' | 'rapid' | 'magnet'
 let triviaUsed = new Set();
 let triviaOpen = false;
+let isPaused = false;
 let timeWarpAlpha = 0;
+let timePortals = []; // Portales intermedios a diferentes tiempos / bonus en cada nivel
+let bonusMode = false;
+let bonusTimer = 0;
+let returnState = null;
 
 // ================= AUDIO RETRO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS) =================
 let audioCtx = null;
@@ -711,18 +778,35 @@ const WORLD_SCALES = [
 let bgmTimer = null;
 let bgmStep = 0;
 
+const WORLD_MUSIC_PROFILES = [
+  { tempo: 245, wave: 'triangle', pat: [0, 2, 4, 2, 1, 3, 5, 4] }, // M1: 90s misterioso
+  { tempo: 175, wave: 'square',   pat: [0, 0, 3, 2, 4, 3, 5, 2] }, // M2: Expreso veloz
+  { tempo: 295, wave: 'sine',     pat: [0, 2, 3, 5, 4, 2, 1, 0] }, // M3: Bosque místico
+  { tempo: 265, wave: 'sawtooth', pat: [0, 1, 3, 2, 5, 4, 2, 1] }, // M4: Biblioteca tensa
+  { tempo: 310, wave: 'sine',     pat: [0, 4, 2, 5, 3, 4, 1, 2] }, // M5: Invierno cristalino
+  { tempo: 210, wave: 'triangle', pat: [0, 2, 1, 3, 2, 4, 5, 3] }, // M6: Pócimas juguetón
+  { tempo: 225, wave: 'square',   pat: [0, 3, 1, 4, 2, 5, 3, 0] }, // M7: Laberinto tic-tac
+  { tempo: 165, wave: 'sawtooth', pat: [0, 2, 4, 5, 4, 2, 3, 5] }, // M8: 2099 synth rápido
+  { tempo: 270, wave: 'triangle', pat: [0, 5, 3, 4, 1, 2, 4, 0] }, // M9: Otro Reino etéreo
+  { tempo: 155, wave: 'square',   pat: [0, 1, 4, 2, 5, 3, 4, 5] }, // M10: Batalla final
+  { tempo: 185, wave: 'sawtooth', pat: [0, 2, 2, 4, 5, 4, 3, 1] }, // M11: 80s VHS retro
+  { tempo: 200, wave: 'triangle', pat: [0, 2, 4, 5, 4, 2, 5, 4] }  // M12: Dorado épico
+];
+
 function startLevelMusic() {
   stopLevelMusic();
   if (sfxMuted) return;
+  const prof = WORLD_MUSIC_PROFILES[worldIdx % WORLD_MUSIC_PROFILES.length];
   const scale = WORLD_SCALES[worldIdx % WORLD_SCALES.length];
-  const tempoMs = Math.max(150, 280 - worldIdx * 8 - subIdx * 22);
-  const wave = (worldIdx % 3 === 0) ? 'triangle' : (worldIdx % 3 === 1 ? 'square' : 'sine');
+  const tempoMs = Math.max(130, bonusMode ? 140 : (prof.tempo - subIdx * 16));
+  const wave = bonusMode ? 'square' : prof.wave;
 
   bgmTimer = setInterval(() => {
-    if (sfxMuted || !gameActive || triviaOpen) return;
-    const patIdx = (bgmStep * (1 + subIdx) + worldIdx * 2) % scale.length;
-    const freq = scale[patIdx] * (bgmStep % 8 === 7 ? 1.5 : 1);
-    playTone(freq, (tempoMs / 1000) * 0.72, wave, 0.028);
+    if (sfxMuted || !gameActive || triviaOpen || isPaused) return;
+    const noteIdx = prof.pat[(bgmStep + subIdx) % prof.pat.length];
+    const octaveMult = (bgmStep % 8 === 7) ? 1.5 : ((bonusMode && bgmStep % 2 === 0) ? 1.25 : 1);
+    const freq = scale[noteIdx % scale.length] * octaveMult;
+    playTone(freq, (tempoMs / 1000) * 0.68, wave, bonusMode ? 0.032 : 0.025);
     bgmStep++;
   }, tempoMs);
 }
@@ -936,7 +1020,7 @@ function startLevel() {
   const rand = seededRand((worldIdx + 1) * 1009 + (subIdx + 1) * 317);
   const isBossAct = (subIdx === 3);
   WORLD_W = (w.mode === 'arena' || isBossAct) ? 1400 : (3600 + worldIdx * 160 + subIdx * 320);
-  camX = 0; tick = 0; wallX = -160; sheetCal.showGrid = false; powerup = { type: null, timer: 0 };
+  camX = 0; tick = 0; wallX = -160; sheetCal.showGrid = false; powerup = { type: null, timer: 0 }; isPaused = false; bonusMode = false; bonusTimer = 0; returnState = null; timePortals = [];
   projectiles = []; enemyShots = []; particles = []; hazards = []; platforms = []; meteors = []; snow = [];
 
   if (w.mode === 'ice') {
@@ -1052,6 +1136,19 @@ function startLevel() {
 
   portal = { x: WORLD_W - 130, y: 310, w: 66, h: 110 };
 
+  // Portales a diferentes tiempos / Nivel Bonus en todos los niveles normales
+  if (!isBossAct) {
+    const targetEraIdx = (worldIdx + 1 + subIdx) % WORLDS.length;
+    timePortals.push({
+      x: Math.floor(WORLD_W * 0.34), y: 265, w: 46, h: 74,
+      kind: 'bonus', label: '⭐ BONUS', used: false, color: '#ffe066'
+    });
+    timePortals.push({
+      x: Math.floor(WORLD_W * 0.68), y: 255, w: 46, h: 74,
+      kind: 'era', targetWorld: targetEraIdx, label: `⏳ M${targetEraIdx + 1}`, used: false, color: '#72efdd'
+    });
+  }
+
   updateHud();
   const banner = document.getElementById('time-jump-banner');
   const actLabel = isBossAct ? `JEFE FINAL · ${w.name}` : `Mundo ${worldIdx + 1}-${subIdx + 1}: ${w.subs[subIdx]}`;
@@ -1113,11 +1210,11 @@ function updateHud() {
 // ================= BUCLE =================
 function loop() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-  if (!gameActive || triviaOpen) return;
+  if (!gameActive || triviaOpen || isPaused) return;
   try {
     tick++;
     update();
-    if (!gameActive || triviaOpen) return;
+    if (!gameActive || triviaOpen || isPaused) return;
     draw();
   } catch (err) {
     console.error('Loop error:', err);
@@ -1414,6 +1511,33 @@ function update() {
     return;
   }
 
+  // Portales temporales y de nivel bonus
+  if (!bonusMode) {
+    for (const tp of timePortals) {
+      if (tp.used) continue;
+      if (rectHit(player, tp)) {
+        tp.used = true;
+        SFX.triviaOk();
+        timeWarpAlpha = 1;
+        if (tp.kind === 'bonus') {
+          startBonusStage();
+          return;
+        } else if (tp.kind === 'era') {
+          worldIdx = tp.targetWorld;
+          subIdx = 0;
+          startLevel();
+          return;
+        }
+      }
+    }
+  } else {
+    bonusTimer--;
+    if (bonusTimer <= 0) {
+      finishBonusStage();
+      return;
+    }
+  }
+
   camX = Math.max(0, Math.min(WORLD_W - W, player.x - W * 0.35));
   if (tick % 10 === 0) updateHud();
 }
@@ -1543,8 +1667,18 @@ function draw() {
       // Dorado con filigrana
       ctx.fillStyle = 'rgba(255,243,176,0.45)'; ctx.fillRect(p.x, p.y, p.w, 5);
     }
+    // Textura de relieve extra en pisos y plataformas
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    for (let tx = p.x + 6; tx < p.x + p.w - 4; tx += 18) {
+      ctx.fillRect(tx, p.y + p.h - 6, 4, 4);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    for (let tx = p.x + 12; tx < p.x + p.w - 6; tx += 24) {
+      ctx.fillRect(tx, p.y + 7, 6, 2);
+    }
     ctx.restore();
-    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(p.x, p.y, p.w, 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(p.x, p.y, p.w, 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(p.x, p.y + p.h - 2, p.w, 2);
   });
 
   // Trampas
@@ -1595,6 +1729,23 @@ function draw() {
       ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = selectedCat.magicColor; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
     }
+    ctx.restore();
+  });
+
+  // Portales a diferentes tiempos y Bonus
+  timePortals.forEach(tp => {
+    if (tp.used) return;
+    ctx.save();
+    ctx.translate(tp.x + tp.w / 2, tp.y + tp.h / 2);
+    const pulse = 1 + Math.sin(tick * 0.1 + tp.x) * 0.08;
+    ctx.strokeStyle = tp.color;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, 0, 20 * pulse, 34 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = tp.kind === 'bonus' ? 'rgba(255,224,102,0.28)' : 'rgba(114,239,221,0.25)';
+    ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(tp.label, 0, -40);
+    ctx.textAlign = 'left';
     ctx.restore();
   });
 
@@ -2062,6 +2213,95 @@ document.getElementById('btn-reset-save').onclick = () => {
     saveProgress();
   }
 };
+
+function togglePause() {
+  if (!gameActive && !isPaused) return;
+  if (triviaOpen) return;
+  isPaused = !isPaused;
+  const ov = document.getElementById('pause-overlay');
+  if (isPaused) {
+    keys.left = keys.right = keys.jump = keys.magic = false;
+    if (ov) ov.classList.add('active');
+  } else {
+    if (ov) ov.classList.remove('active');
+    loop();
+  }
+}
+
+function startBonusStage() {
+  returnState = {
+    x: player.x + 80, y: Math.min(280, player.y),
+    worldIdx, subIdx, progress: player.progress, target: player.target,
+    WORLD_W, platforms: platforms.slice(), hazards: hazards.slice(),
+    enemies: enemies.slice(), goals: goals.slice(), timePortals: timePortals.slice()
+  };
+  bonusMode = true;
+  bonusTimer = 60 * 14;
+  WORLD_W = 1400;
+  camX = 0;
+  platforms = [
+    { x: 0, y: 420, w: WORLD_W, h: 60, kind: 'ground' },
+    { x: 180, y: 315, w: 180, h: 18, kind: 'bounce' },
+    { x: 460, y: 245, w: 200, h: 18, kind: 'normal' },
+    { x: 760, y: 195, w: 200, h: 18, kind: 'bounce' },
+    { x: 1040, y: 295, w: 220, h: 18, kind: 'normal' }
+  ];
+  hazards = [];
+  enemies = [];
+  goals = [];
+  for (let i = 0; i < 10; i++) {
+    goals.push({ x: 160 + i * 115, y: (i % 2 === 0 ? 220 : 320), w: 30, h: 30, collected: false, pRow: i % 3 });
+  }
+  player.x = 60; player.y = 320; player.vx = 0; player.vy = 0;
+  const banner = document.getElementById('time-jump-banner');
+  document.getElementById('tj-tag').textContent = '⭐ NIVEL BONUS (14s)';
+  document.getElementById('tj-era').textContent = 'Cámara de Reliquias';
+  document.getElementById('tj-sub').textContent = '¡Agarrá todas las que puedas sin enemigos!';
+  document.getElementById('tj-obj').textContent = '+50 pts por cada una';
+  banner.style.display = 'flex';
+  setTimeout(() => { banner.style.display = 'none'; }, 1350);
+  startLevelMusic();
+  updateHud();
+}
+
+function finishBonusStage() {
+  bonusMode = false;
+  if (returnState) {
+    worldIdx = returnState.worldIdx;
+    subIdx = returnState.subIdx;
+    WORLD_W = returnState.WORLD_W;
+    platforms = returnState.platforms;
+    hazards = returnState.hazards;
+    enemies = returnState.enemies;
+    goals = returnState.goals;
+    timePortals = returnState.timePortals;
+    player.x = Math.min(WORLD_W - 140, returnState.x);
+    player.y = returnState.y;
+    player.progress = returnState.progress;
+    player.target = returnState.target;
+    player.vx = 0; player.vy = 0;
+    returnState = null;
+  }
+  startLevelMusic();
+  updateHud();
+}
+
+document.getElementById('btn-pause').onclick = togglePause;
+document.getElementById('pause-resume').onclick = togglePause;
+document.getElementById('pause-restart').onclick = () => {
+  isPaused = false;
+  document.getElementById('pause-overlay').classList.remove('active');
+  startLevel();
+};
+document.getElementById('pause-menu').onclick = () => {
+  isPaused = false;
+  document.getElementById('pause-overlay').classList.remove('active');
+  stopGame(); showScreen('menu-screen');
+};
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+});
+
 loadProgress();
 updateAudioBtns();
 </script>
