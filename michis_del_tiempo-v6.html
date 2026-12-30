@@ -250,6 +250,62 @@
   .btn-play-big:active { transform: scale(0.97); }
   .splash-note { margin-top: 12px; font-size: 12px; color: #b8aed6; }
 
+
+  /* PANTALLA DE HISTORIA ANTES DE CADA NIVEL */
+  #story-overlay {
+    background: radial-gradient(circle at 50% 40%, rgba(72, 42, 130, 0.92), rgba(8, 5, 18, 0.97));
+    z-index: 42;
+  }
+  .story-card {
+    background: linear-gradient(160deg, #211742, #120b29);
+    border: 2px solid var(--accent);
+    border-radius: 20px;
+    padding: 22px 22px 18px;
+    max-width: 560px; width: 100%;
+    text-align: left;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 28px rgba(155, 114, 255, 0.35);
+  }
+  .story-top {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
+  }
+  .story-portrait {
+    width: 78px; height: 78px; flex-shrink: 0; border-radius: 50%;
+    border: 3px solid var(--accent);
+    background: radial-gradient(circle, rgba(155,114,255,0.35), rgba(18,12,38,0.95));
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    box-shadow: 0 0 18px rgba(246, 196, 83, 0.4);
+  }
+  .story-portrait canvas { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; }
+  .story-meta { flex: 1; }
+  .story-chapter {
+    font-size: 11px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase;
+    color: #72efdd; margin-bottom: 3px;
+  }
+  .story-speaker {
+    font-size: 20px; font-weight: 800; color: var(--accent); margin: 0;
+  }
+  .story-text {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 14px 16px;
+    color: #f5f1ff;
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0 0 14px;
+  }
+  .story-goal {
+    font-size: 13px; color: #ffe066; font-weight: 700;
+    background: rgba(246, 196, 83, 0.12);
+    border: 1px solid rgba(246, 196, 83, 0.35);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+  }
+  .story-actions {
+    display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+  }
+
 </style>
 </head>
 <body>
@@ -404,6 +460,26 @@
   </div>
 </div>
 
+
+
+<!-- PANTALLA DE HISTORIA (NARRADA POR EL MICHI ANTES DE CADA NIVEL) -->
+<div id="story-overlay" class="overlay">
+  <div class="story-card">
+    <div class="story-top">
+      <div class="story-portrait" id="story-portrait"></div>
+      <div class="story-meta">
+        <div class="story-chapter" id="story-chapter">Capítulo 1</div>
+        <h2 class="story-speaker" id="story-speaker">Michi</h2>
+      </div>
+    </div>
+    <p class="story-text" id="story-text"></p>
+    <div class="story-goal" id="story-goal"></div>
+    <div class="story-actions">
+      <button id="story-skip" class="btn">Saltar</button>
+      <button id="story-go" class="btn btn-primary">¡Ir a la aventura! ▶</button>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL DE PAUSA -->
 <div id="pause-overlay" class="overlay" style="z-index:40;">
@@ -1120,6 +1196,163 @@ function showScreen(id) {
 }
 
 // ================= GENERADOR DE NIVELES DIFERENTES =================
+
+// ================= HISTORIA PRINCIPAL (NARRADA POR EL MICHI) =================
+const WORLD_STORIES = [
+  {
+    intro: '¡Miau! ¡Qué lío! Lord Kronos rompió el Giratiempo y las épocas se mezclaron. Empezamos en el Armario de las Tías (1996): acá se esconden los primeros hechizos para arreglar la línea temporal.',
+    acts: [
+      'Los cuadros del pasillo cobran vida. Recogé tus objetivos mágicos y entrá al Portal del final para avanzar.',
+      '¡La cocina está loca de tostadas voladoras! Usá tu magia ✨ y el salto ▲ para cruzar sin lastimarte.',
+      'Ya casi salimos del armario... pero algo ruge al fondo. ¡Preparate para el primer jefe!'
+    ],
+    boss: '¡Es la Aspiradora Embrujada de las Tías! Esquivá sus disparos, saltale encima o tirale magia hasta vaciar su barra de vida.'
+  },
+  {
+    intro: 'Subimos al Expreso 9 y ¾ (1991). La niebla mágica trae un humo oscuro que nos pisa los talones, así que no te frenes demasiado.',
+    acts: [
+      'El andén está cubierto de niebla. Si ves el portal ⭐ RELIQUIAS o 🧠 TRIVIA+, ¡aprovechalo para ganar premios!',
+      '¡Los vagones se mueven rápido! Saltá sobre ellos para escapar del humo y juntar lo que necesitás.',
+      'La locomotora está por frenar en la estación secreta. ¡Se acerca el guardián de humo!'
+    ],
+    boss: '¡El Dementor de Humo bloquea las vías! Mantené la calma, usá tus power-ups y derrotalo para seguir viajando.'
+  },
+  {
+    intro: 'Llegamos al Bosque de Hadas del Siglo XII. Acá las setas gigantes nos impulsan por el aire como trampolines.',
+    acts: [
+      'Probá las setas verdes saltarinas para alcanzar las reliquias más altas.',
+      'El pantano de calderos es traicionero: mirá bien el piso antes de caer.',
+      'Los árboles susurran que el Troll de Piedra despertó...'
+    ],
+    boss: '¡El Troll de Piedra defiende la salida del bosque! Usá el rebote y la magia a distancia para vencerlo.'
+  },
+  {
+    intro: 'Año 1520: la Biblioteca Prohibida. La luz se apagó, así que solo tu linterna mágica ilumina el camino.',
+    acts: [
+      'Avanzá despacio: los libros mordedores salen de las sombras.',
+      'Subí por las estanterías escalonadas hacia la Torre del Reloj.',
+      'La tinta encantada se está acumulando en la sala principal...'
+    ],
+    boss: '¡Es el Guardián de Tinta! Esquivá sus manchas oscuras y golpealo cuando se acerque a tu luz.'
+  },
+  {
+    intro: '¡Brrr! Volvimos a 1994, al Baile de Invierno. El piso está cubierto de hielo resbaladizo y nieva sin parar.',
+    acts: [
+      'Frená un poquito antes de saltar porque el hielo te hace deslizar.',
+      'Los candiles flotantes nos guían hacia el salón de cristal.',
+      'Un eco metálico retumba en el hielo: ¡viene el caballero!'
+    ],
+    boss: '¡El Caballero de Cristal no nos va a dejar pasar fácil! Apuntale con magia y aprovechá el rayo si te aparece.'
+  },
+  {
+    intro: '2002: la Tienda de Pócimas. Algo se derramó en el suelo y ahora la gravedad es súper liviana, como en la luna.',
+    acts: [
+      'Aprovechá los saltos altos para llegar a las plataformas flotantes.',
+      'Cuidado con los caramelos explosivos del sótano invertido.',
+      'El azúcar mágico está tomando forma de gigante...'
+    ],
+    boss: '¡Es el Golem de Dulces! Saltá alto para esquivar sus golpes y lánzale hechizos desde el aire.'
+  },
+  {
+    intro: '1924: el Laberinto del Giratiempo. Hay pozos sin fondo y setos que se mueven de lado a lado.',
+    acts: [
+      'No te apures en los pozos: esperá a que la plataforma se acerque.',
+      'La Fuente de Deseos esconde portales bonus llenos de puntos.',
+      'La Esfinge del Tiempo custodia el centro del laberinto...'
+    ],
+    boss: '¡La Esfinge del Tiempo nos pone a prueba! Esquivá sus disparos y demostrá tu agilidad gatuna.'
+  },
+  {
+    intro: '¡Salto al futuro! Año 2099, Departamento de Misterios. Las plataformas de neón aparecen y desaparecen.',
+    acts: [
+      'Mirá bien el parpadeo de las plataformas fantasma antes de saltar.',
+      'Las profecías brillan en la sala espacio-tiempo: ¡juntá tus objetivos!',
+      'Se escuchan engranajes gigantes... es Cronos Mecánico.'
+    ],
+    boss: '¡Cronos Mecánico controla los relojes del futuro! Derrotalo para recuperar otra parte del tiempo.'
+  },
+  {
+    intro: 'Fuera del tiempo: El Otro Reino. El cielo está vivo y caen meteoritos mágicos mientras avanzamos.',
+    acts: [
+      'Usá las plataformas altas de nubes para esquivar la lluvia de fuego.',
+      'El Palacio del Consejo está cerca. ¡Cada reliquia nos acerca a la victoria!',
+      'La Jueza Suprema nos espera al final del camino...'
+    ],
+    boss: '¡La Jueza Suprema protege la ley del tiempo! Demostrale que los michis son imparables.'
+  },
+  {
+    intro: 'Año ∞: el Fin de los Tiempos. Es el último gran escenario antes de los mundos retro y dorado.',
+    acts: [
+      'Todo se mueve y resbala en esta arena de tormenta. ¡No te rindas!',
+      'Ya casi completamos la misión principal: activá el portal.',
+      'Una sombra gigante cae sobre la arena... ¡Lord Kronos!'
+    ],
+    boss: '¡Lord Kronos en persona! Acordate: para ganar el juego definitivo debemos vencer a los 12 jefes.'
+  },
+  {
+    intro: '¡Viaje bonus a 1985! El Salón de los 80s (VHS) está lleno de luces neón y plataformas fantasma.',
+    acts: [
+      'Seguí el ritmo de la música retro y cruzá el arcade de medianoche.',
+      'La pista de patines es pura adrenalina: ¡usá tus saltos!',
+      'El DJ del Tiempo preparó el remix final...'
+    ],
+    boss: '¡El DJ del Tiempo mezcla hechizos y beats! Esquivá sus ondas y apagale la consola.'
+  },
+  {
+    intro: 'Año 0: la Torre del Giratiempo Dorado. ¡El origen de toda la magia y el último desafío!',
+    acts: [
+      'La gravedad dorada te deja flotar entre los relojes antiguos.',
+      'Cruzá el Puente de Arena con cuidado para no perder vidas.',
+      '¡El Arquitecto del Tiempo nos espera en la cima!'
+    ],
+    boss: '¡El Arquitecto del Tiempo! Derrotalo (junto con los otros 11 jefes) para salvar para siempre el tiempo.'
+  }
+];
+
+function showStoryModal(onContinue) {
+  const w = WORLDS[worldIdx];
+  const st = WORLD_STORIES[worldIdx % WORLD_STORIES.length];
+  const isBoss = (subIdx === 3);
+
+  const portrait = document.getElementById('story-portrait');
+  portrait.innerHTML = '';
+  if (spriteReady && bakedRows[selectedCat.row] && bakedRows[selectedCat.row][0]) {
+    const pc = document.createElement('canvas');
+    pc.width = 96; pc.height = 96;
+    const pctx = pc.getContext('2d');
+    pctx.drawImage(bakedRows[selectedCat.row][0], 0, 0, 96, 96);
+    portrait.appendChild(pc);
+  } else {
+    portrait.style.background = selectedCat.color;
+  }
+
+  document.getElementById('story-chapter').textContent = isBoss
+    ? `⚔️ Capítulo ${worldIdx + 1} · Jefe Final · ${w.era}`
+    : `📖 Capítulo ${worldIdx + 1}-${subIdx + 1} · ${w.name}`;
+  document.getElementById('story-speaker').textContent = selectedCat.name;
+
+  let bodyText = '';
+  if (isBoss) bodyText = st.boss;
+  else if (subIdx === 0) bodyText = st.intro;
+  else bodyText = st.acts[subIdx] || st.acts[0];
+
+  document.getElementById('story-text').textContent = `"${bodyText}"`;
+  document.getElementById('story-goal').textContent = isBoss
+    ? '🎯 Cómo ganar: Vencé al jefe usando magia ✨ o saltándole encima, y entrá al Portal.'
+    : `🎯 Cómo jugar: ${selectedCat.objLabel} · Después entrá al Portal dorado del final.`;
+
+  const ov = document.getElementById('story-overlay');
+  ov.classList.add('active');
+  gameActive = false;
+
+  const finish = () => {
+    ov.classList.remove('active');
+    onContinue();
+  };
+  document.getElementById('story-go').onclick = finish;
+  document.getElementById('story-skip').onclick = finish;
+}
+
 function startLevel() {
   const w = WORLDS[worldIdx];
   const rand = seededRand((worldIdx + 1) * 1009 + (subIdx + 1) * 317);
@@ -1265,19 +1498,22 @@ function startLevel() {
   }
 
   updateHud();
-  const banner = document.getElementById('time-jump-banner');
-  const actLabel = isBossAct ? `JEFE FINAL · ${w.name}` : `Mundo ${worldIdx + 1}-${subIdx + 1}: ${w.subs[subIdx]}`;
-  document.getElementById('tj-tag').textContent = isBossAct ? '⚔️ ARENA DE JEFE' : '⏳ APERTURA DE NIVEL';
-  document.getElementById('tj-era').textContent = w.era;
-  document.getElementById('tj-sub').textContent = `${actLabel} · ${w.modeLabel}`;
-  document.getElementById('tj-obj').textContent = isBossAct ? 'Objetivo: Derrotar al Monstruo Final' : `Objetivo: ${selectedCat.objLabel}`;
-  banner.style.display = 'flex';
-  timeWarpAlpha = 1;
-  setTimeout(() => { banner.style.display = 'none'; }, 1650);
-  gameActive = true;
-  startLevelMusic();
   if (rafId) cancelAnimationFrame(rafId);
-  loop();
+  draw(); // Muestra el escenario de fondo detrás de la pantalla de historia
+  showStoryModal(() => {
+    const banner = document.getElementById('time-jump-banner');
+    const actLabel = isBossAct ? `JEFE FINAL · ${w.name}` : `Mundo ${worldIdx + 1}-${subIdx + 1}: ${w.subs[subIdx]}`;
+    document.getElementById('tj-tag').textContent = isBossAct ? '⚔️ ARENA DE JEFE' : '⏳ ¡A JUGAR!';
+    document.getElementById('tj-era').textContent = w.era;
+    document.getElementById('tj-sub').textContent = `${actLabel} · ${w.modeLabel}`;
+    document.getElementById('tj-obj').textContent = isBossAct ? 'Objetivo: Derrotar al Monstruo Final' : `Objetivo: ${selectedCat.objLabel}`;
+    banner.style.display = 'flex';
+    timeWarpAlpha = 1;
+    setTimeout(() => { banner.style.display = 'none'; }, 1100);
+    gameActive = true;
+    startLevelMusic();
+    loop();
+  });
 }
 
 function stopGame() {
