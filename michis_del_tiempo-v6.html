@@ -344,8 +344,15 @@
   </div>
 
   <div class="world-bar">
-    <label for="world-select">Mundo inicial:</label>
+    <label for="world-select">Mundo:</label>
     <select id="world-select"></select>
+    <label for="act-select">Acto:</label>
+    <select id="act-select">
+      <option value="0">Acto 1</option>
+      <option value="1">Acto 2</option>
+      <option value="2">Acto 3</option>
+      <option value="3">⚔️ Jefe Final</option>
+    </select>
     <span id="sprite-status" class="status-pill">Cargando michis_sprites.png...</span>
     <span id="bg-status" class="status-pill">Fondos: verificando...</span>
     <span id="extra-status" class="status-pill">Extras: verificando...</span>
@@ -1179,7 +1186,8 @@ renderCatCards();
 
 document.getElementById('start-btn').onclick = () => {
   worldIdx = parseInt(worldSelect.value, 10) || 0;
-  subIdx = 0;
+  const actSel = document.getElementById('act-select');
+  subIdx = actSel ? (parseInt(actSel.value, 10) || 0) : 0;
   showScreen('game-screen');
   startLevel();
 };
@@ -1528,6 +1536,18 @@ function updateHud() {
   const subLabel = (subIdx === 3) ? 'JEFE' : (subIdx + 1);
   const subTitle = (subIdx === 3) ? `Arena de ${w.name}` : w.subs[subIdx];
   document.getElementById('hud-level').innerHTML = `M${worldIdx + 1}-${subLabel}: <strong>${subTitle}</strong>`;
+  if (bonusMode) {
+    const secsLeft = Math.max(0, Math.ceil(bonusTimer / 60));
+    const kindLabel = bonusKind === 'relics' ? '⭐ Bonus Reliquias' : '🧠 Bonus Trivia+';
+    document.getElementById('hud-obj').innerHTML = `<strong style="color:#ffe066">${kindLabel}: ${secsLeft}s para volver</strong>`;
+    document.getElementById('hud-progress').innerHTML = `Avance: <strong>BONUS</strong>`;
+    document.getElementById('hud-era').textContent = 'Santuario Bonus';
+    document.getElementById('hud-twist').textContent = 'Sin enemigos';
+    document.getElementById('hud-shards').textContent = `🔮 ${saveData.shards}/${SHARDS_TARGET}`;
+    document.getElementById('hud-score').textContent = `★ ${saveData.score}`;
+    document.getElementById('hud-hp').textContent = '❤️'.repeat(Math.max(0, player.hp)) || '💔';
+    return;
+  }
   const done = player.progress >= player.target;
   if (player.bossAct) {
     document.getElementById('hud-obj').innerHTML = done
@@ -1870,8 +1890,13 @@ function update() {
       };
       document.getElementById('world-congrats-overlay').classList.add('active');
     } else {
-      const nextName = (subIdx === 2) ? `⚔️ Jefe Final de ${WORLDS[worldIdx].name}` : 'Siguiente Acto';
-      openModal('¡Portal Abierto!', `Superaste ${WORLDS[worldIdx].subs[subIdx]} con ${selectedCat.name}.`, nextName, () => {
+      const isEnteringBoss = (subIdx === 2);
+      const nextName = isEnteringBoss ? `⚔️ Enfrentar a Jefe M${worldIdx + 1}` : 'Siguiente Acto';
+      const modalTitle = isEnteringBoss ? '¡Jefe Final Desbloqueado!' : '¡Portal Abierto!';
+      const modalBody = isEnteringBoss
+        ? `Superaste ${WORLDS[worldIdx].subs[subIdx]}. ¡Ahora entra a la arena del Jefe Final del Mundo ${worldIdx + 1}!`
+        : `Superaste ${WORLDS[worldIdx].subs[subIdx]} con ${selectedCat.name}.`;
+      openModal(modalTitle, modalBody, nextName, () => {
         subIdx = Math.min(3, subIdx + 1);
         startLevel();
       });
@@ -2625,7 +2650,8 @@ function startBonusStage(kind = 'relics') {
   enemies = [];
   goals = [];
   for (let i = 0; i < 10; i++) {
-    goals.push({ x: 160 + i * 115, y: (i % 2 === 0 ? 220 : 320), w: 30, h: 30, collected: false, pRow: kind === 'relics' ? 0 : 1 });
+    const row = (kind === 'relics') ? (i % 3) : 1;
+    goals.push({ x: 160 + i * 115, y: (i % 2 === 0 ? 220 : 320), w: 30, h: 30, collected: false, pRow: row });
   }
   player.x = 60; player.y = 320; player.vx = 0; player.vy = 0; player.invuln = 90;
   const banner = document.getElementById('time-jump-banner');
@@ -2666,10 +2692,17 @@ function finishBonusStage() {
     wallX = (WORLDS[worldIdx].mode === 'runner' && subIdx !== 3) ? Math.max(-320, player.x - 520) : -9999;
     returnState = null;
   }
+  const banner = document.getElementById('time-jump-banner');
   if (finishedKind === 'relics') {
     saveData.relicBonusWins = (saveData.relicBonusWins || 0) + 1;
     saveData.score += 350;
     powerup = { type: 'shield', timer: 60 * 14 };
+    document.getElementById('tj-tag').textContent = '✅ BONUS TERMINADO';
+    document.getElementById('tj-era').textContent = '¡Regresaste al Nivel!';
+    document.getElementById('tj-sub').textContent = 'Premio: +350 pts + Escudo (14s)';
+    document.getElementById('tj-obj').textContent = 'Seguí tu camino hacia el Portal';
+    banner.style.display = 'flex';
+    setTimeout(() => { banner.style.display = 'none'; }, 1300);
   } else {
     saveData.triviaBonusWins = (saveData.triviaBonusWins || 0) + 1;
     if (saveData.shards < SHARDS_TARGET) saveData.shards++;
